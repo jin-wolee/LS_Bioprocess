@@ -35,5 +35,7 @@ Each record states a context, at least two real options, a proposed decision, it
 | [0020](0020-tenth-flag-equipment-links.md) | Tenth flag: equipment links (amends ADR-0005) | Accepted |
 | [0021](0021-interactive-3d-virtual-plant.md) | The lab centres on an interactive 3D virtual plant | Accepted |
 | [0022](0022-author-track-written-by-ai-clean-room.md) | The author's track written by AI, clean-room from the specification (supersedes ADR-0010's assignment of five files) | Accepted |
+| [0023](0023-s4-scope-profiles-after-v1.md) | S4 scope: cell-line and operating-mode profiles move after v1.0 (amends ADR-0013's schedule) | Proposed |
+| [0024](0024-eleventh-flag-derivation-links.md) | Eleventh flag: derivation links (amends ADR-0005) | Proposed |
 
 Keep this table in step with the files. A status other than `Proposed` appears here only after the author's own commit.

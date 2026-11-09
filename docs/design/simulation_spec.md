@@ -1166,3 +1166,101 @@ Added on 2026-11-03. The plant opens one of the five bundled cases (`docs/design
 | C42 | S12 | The run of a seed is two steps in `assembly/breakout.ts`: `breakoutTruth` (the truth run, its hash, the input of the recorders, the decision settings and the first signals) and `investigateArchitectures` (for a list of architectures: record, validate, review, investigate and score each). `investigateBreakoutSeed` is the two steps over all the architectures of the request and the read of the hash after them, as before; the plant calls the second step for one architecture at a time on the truth of the first, so its halls are built progressively (plant_ui.md section 5.5). The architectures do not read each other (the answer key is written once and each cell reads the part of its own architecture), so the cell of an architecture is the same in either call: a test compares the digest of each cell of the plant with the one of `investigateBreakoutSeed`. |
 | C43 | S6, S10 | The plan of a case is projected from the observable events and from what the investigation of a record did (plant_ui.md section 4.1). Lots and equipment items are the ids that an `inoculation` (`seed_lot_id`), a `medium_addition` and an `equipment_use` name; the master data of the topology (a lot's preparation time, an equipment name) and the hidden `contaminated_at` are not in it, and neither is the origin, so a contaminated lot is an entry like a clean one. A confirming test's outcome is the observable `confirm_result` (rule S3: the tests report the truth), shown from its instant like a QC outcome. The holds are per record because the investigation is (rule S9): a record without a link flag holds no lot. |
 | C44 | S1 to S4 | The truth the overlay reveals (`{ breakout: true }`) is the event as the report prints it (`eventOf`: type, profile, origin kind and id, horizon, `contaminated_at`) and the units it reached with the instant each became contaminated (the onset of rule S1, C3), read from the `contamination_onset` events of the truth log. Nothing the report does not already print or derive is added, and nothing of it is in a message before the reader asks. |
+
+## 12. What S4 builds: pool genealogy and HPLC contention (design of the S4 batches)
+
+Status: design draft of 2026-11-09 on base `b5347dd`, for ADR-0023 (S4 scope) and ADR-0024 (the eleventh flag, `derivation_links`), both accepted by the author in chat on 2026-11-09 (their status lines are the author's), with D1 to D4 of section 12.6 decided the same day. It states no simulation result. Section 11 keeps the design of the cell-line and operating-mode profiles; under ADR-0023 they, SC9, SC11, SC13 and SC14 move after v1.0.
+
+### 12.1 Scope: built in S4, or not
+
+| Item | S4 | What exactly, or why not |
+|---|---|---|
+| Downstream block of a scenario | built | A `downstream` block (cycle plan A232, pooling plan A233, pool sample delay A234; the SEC HMW share is A231 (provisional)). With no block nothing below exists, every earlier scenario produces the same event log, and the goldens are checked, never regenerated (rule R12). |
+| Harvest item | built | One per harvested batch, `H-<batch>`, at the instant of the existing `harvest` process event (scheduled or by the rule A013 (provisional)). A unit stopped by a break-out has no harvest. The existing `harvest` event keeps its fields. |
+| Protein A cycles | built | The harvest is split over the cycles of the scenario's plan (A232); the eluate of cycle i is `C-<batch>-<i>`. Count and times have no source (A052 says "several cycles", no number). |
+| Pools, also across batches | built | A pool merges the eluates the pooling plan names (A233); a pool with eluates of two batches makes the lineage many-to-many (data_model section 12). |
+| Pool sample on the shared HPLC | built | One sample per pool, measured for titer (method `protein_a_titer`, A028 (provisional)) and SEC purity (method `sec_purity`, A229 (provisional)) on the HPLC that also measures the routine titer of the reactors. |
+| Changeover between the two methods | built | The existing sequence-dependent setup (section 4.4; `engine/src/analysis.ts`) with A030 in both directions; the HPLC becomes one instrument shared by two methods (rule R5). |
+| Eleventh flag `derivation_links` end to end | built | ADR-0024; every place of section 11.8.6 gains the entry. Presets A off, B off, C on (D2). |
+| Origin query and forward closure over derivation edges | built | Rules R7 and R9; the many-to-many query test (fixture FX10a) is the S4 gate. A descendants query beside `reference/sql/queries/lineage_recursive.sql`, written by AI clean-room under ADR-0022, with a `tests/user_track/` acceptance test. |
+| SC10 metric | built | Lineage-query exact reconstruction of pool results (rule R8). |
+| Walk-back through pools | built | The closure runs from every sibling batch of direction 3 and from the signalling batch (rule R10). |
+| `T` and the extension metrics downstream | built | Harvests, pools, pool samples and their results that contain material of an affected unit after its onset (section 11.6); rule R11. |
+| `sc12_pool` and `sc10_pool_genealogy` scenarios; SC15 | built | Section 12.5. |
+| Lab: lineage of a pool sample, downstream items of a walk-back | built | `lab_ui.md` gains the text with the lab batch; the 3D plant gets no downstream area (YAGNI). |
+| Harvest windows, perfusion, SC9 | not built | After v1.0 (ADR-0023). |
+| HCP, DNA, endotoxin, residual Protein A | not built | No analyzer in the model measures them and their turnaround is unset (A055). |
+| Steps after the pool (low pH, CEX, AEX, UF/DF), downstream lots, lot withdrawal | not built | A pool is the last item; A187 (provisional) moves after v1.0. |
+| Pool hold limit as a rule | not built | A054 (provisional) is an example from a trade article, not a limit. |
+| Queue policy `method_grouping` | built | D3: the requests of the method loaded on an instrument go first; the method changes only when none of them waits (A035, rule R5). It changes the L3 semantics, so `reference/simpy/sim_core.py` (AI clean-room, ADR-0022) and the parity fixtures follow. |
+| `site/infographic/` | unchanged | Until S4 has results, and then only figures resting on `main-reread` sources. |
+
+### 12.2 Modelling rules fixed for S4
+
+Truth run (shared by every architecture):
+
+- **R1 Harvest.** With a `downstream` block, the `harvest` process event of a batch also creates the harvest item `H-<batch>` (truth event `harvest_item_created`, observable). The scripted stop of a break-out never creates one.
+- **R2 Cycles.** For each harvest the plan (A232) gives the cycle count and, per cycle, the start and the end as offsets from the harvest; `harvest_split` at the first start, `cycle_eluted` at each end. The loader refuses a harvest that the plan names but the run never produces (a stopped unit, or a harvest beyond the horizon), overlapping cycles of one harvest, and an end before its start.
+- **R3 Pools.** The pooling plan (A233) lists pools, each with its member cycles and the offset of its forming from the last member's end; `pool_formed` at that instant. The loader refuses a cycle in two pools, a cycle in no pool, and a pool formed after the horizon.
+- **R4 Pool sample.** At `pool_formed` plus A234 one sample `<pool>-S1` is drawn (`pool_sample_drawn`, with one aliquot), by an operator drawn with the new purpose `pool_draw` keyed by the sample id, so no existing draw moves. Its request asks for `titer` and `sec_hmw` (the share of high-molecular-weight species); the true values are A230 (20 g/L) and A231 (provisional) (1.3 %). The HPLC profile has no precision value, so no noise is drawn (as today). A pool sample has no unit and no batch; its truth context is the pool.
+- **R5 Shared HPLC.** A route stage names its `method_id`; instruments are made one per group, not one per stage, so the stages `protein_a_titer` and `sec_purity` of the HPLC profile share one instrument. The setup table holds A030 for each ordered pair of different methods of a group. A pool sample is measured in two visits, titer first. Under the policy `method_grouping` (A035, D3) an idle instrument takes, among the requests it may serve, the earliest queued one whose method is loaded; only when none waits does it take the earliest queued request of any method and pay the setup. There is no cap on how long the other method waits (no source for one); its `hold_time` by method shows the cost. The policy enters the trace schema's policy list, `engine/src/analysis.ts` and `reference/simpy/sim_core.py`, with new hand parity fixtures; FIFO and the other policies keep their semantics, so the existing parity fixtures and goldens do not change.
+- **R6 Horizon.** The loader computes the latest pool sample draw and refuses a horizon that does not contain it; the queue is not cut at the horizon (as today), so a scenario keeps its pool draws at least a day before it.
+
+Recorded world:
+
+- **R7 Recording under `derivation_links`.** On: rows `harvest`, `chromatography_cycle` and `pool` with their keys, and the edges `harvested_from` (batch to harvest), `split_into` (harvest to cycle), `pooled_into` (cycle to pool) and `drawn_as` (pool to pool sample), each with `occurred_at` and, with the flag `available_at`, its `available_at`. Off: no such row or edge; the batch row gains `downstream_note`, a free-text list of the pooled harvests, which a query cannot join; the pool sample row keeps its label. The pool sample row and its request and results are written in every architecture under the existing flags.
+- **R8 SC10 metric.** For each pool-sample result, the record's origin set (rule R9 walked backward to batch rows, as of the end of the horizon) equals the truth origin set. Denominator: all pool-sample results. Printed beside it: the share with no origin and the share with an extra origin. No composite score.
+- **R9 Origin query and closure.** Backward: from an item along the derivation edges to batch rows (data_model section 12). Forward (the closure of data_model section 15.4, step 2): along `harvested_from`, `split_into`, `pooled_into` and `drawn_as`, then from a pool sample to its request and every version of its results. The closure never walks backward, so a pool that merges an affected batch with a clean one is reached and the clean batch is not implicated.
+- **R10 Walk-back.** Direction 3 runs the closure from each sibling batch it reaches, as data_model section 15.4 says; direction 2 runs it from the signalling batch. In batch modes the signalling unit stops at `signal_at + d1` and is never harvested, so direction 2 is empty in S4 and its metrics print "no items" with the reason; every downstream item of S4 belongs to direction 3 (section 11.6). Holds land on a harvest not yet split and on a pool; a pool result released before containment gets the retro-flag of rule S11.
+- **R11 Truth set `T`.** The harvest of an affected unit whose onset is before its harvest, the cycles and pools that hold its eluate, their pool samples and every result of those samples. The direction follows section 11.6. Cycles are consumed when their pool forms, a harvest when its last cycle starts, so neither is in hand after that (section 11.6, time to containment).
+- **R12 Off by default.** With no `downstream` block no event, row, column or edge above exists (absent, not null), the eleventh flag is read nowhere, and the three goldens stay byte-identical.
+
+### 12.3 Inputs and their standing
+
+| Input | Id | Standing |
+|---|---|---|
+| Titer run, injection | A028 (provisional), A029 (provisional) | vendor method, agent-read |
+| SEC run | A229 (provisional) | vendor method, agent-read; upper end graded A |
+| Changeover and system suitability | A030 | assumed, no source; swept over 30, 60 and 120 min in SC15 |
+| Protein A loading and cycles | A052 | main-reread (S017); gives no count or time |
+| Pool titer | A230 | main-reread (S017), one value |
+| Pool SEC HMW share | A231 (provisional) | 1.3 % for one IgG1, abstract only (S134 (provisional)); D4 |
+| Cycle plan, pooling plan, pool sample delay | A232, A233, A234 | scenario inputs without a default |
+| Pool hold | A054 (provisional) | not used as a limit |
+| Downstream assay turnaround | A055 | unset; the pool sample queues on the in-lab HPLC instead |
+
+### 12.4 Fixtures typed by hand before any run (EDD)
+
+- **FX10a Many-to-many (the S4 gate).** Batches B1, B2, B3. H-B1 splits into C-B1-1 and C-B1-2, H-B2 into C-B2-1 and C-B2-2, H-B3 into C-B3-1. P1 = {C-B1-1, C-B1-2, C-B2-1}, P2 = {C-B2-2, C-B3-1}. With `derivation_links` on: the origins of every result of P1-S1 are {B1, B2} and of P2-S1 {B2, B3}; the closure of B2 is {H-B2, C-B2-1, C-B2-2, P1, P2, P1-S1, P2-S1 and their results}; the closure of B1 holds P1 and not P2, B2 or B3. With it off: every origin set is empty and every closure is empty past the batch. Run on the TS query and on the SQL queries.
+- **FX10b SC10 metric.** Two pool results with the plan of FX10a: C 2 of 2 exact; C minus `derivation_links` 0 of 2, both "no origin"; A 0 of 2.
+- **FX12p Pool walk-back.** A medium lot consumed by an early-cohort unit less than one lag (A139 (provisional), default 12 h) before its scheduled harvest, so it is harvested before its signal and pooled with a clean unit's cycle, and by a later-cohort unit that signals. The walk-back of C reaches the lot, the harvested sibling, its harvest, the pool and the pool results, and not the clean unit. Times are typed in batch 1 from the scenario file, before any run.
+- **FX15 Changeover.** On one HPLC with titer loaded: a titer request, a SEC request and a titer request queued in that order at the same instant, A030 = 60 min. FIFO: titer, setup, SEC, setup, titer (two setups). `method_grouping`: titer, titer, setup, SEC (one setup). Start and end times typed by hand as in F5 (`tests/fixtures/hand/F5_setup_change.json`), and run as parity fixtures on the SimPy core.
+
+### 12.5 Scenarios
+
+| ID | Question | Settings (ids) | Main metrics | Session |
+|---|---|---|---|---|
+| SC10 Pool genealogy (`sc10_pool_genealogy`) | What happens at merges across batch boundaries? | a mixed fleet with the HPLC measuring routine titer (ADR-0015); a downstream block whose pools merge cycles of two batches (A052, A230, A231 (provisional), A232, A233, A234) | lineage-query exact reconstruction, with the no-origin and extra-origin shares | S4 |
+| SC12 pool variant (`sc12_pool`) | Does the walk-back reach a pool that took material from an affected sibling? | FX12p on the medium-lot origin; lag, response delays and lot topology as SC12 (A139 (provisional), A176 (provisional), A177 (provisional)) | identification recall, precision and false-alarm rate by direction; time to containment of pools; retro-flag completeness | S4 |
+| SC15 Shared HPLC | What does one HPLC cost when titer and purity share it? | the SC10 run; A028 (provisional), A229 (provisional), A030 swept over 30, 60 and 120 min, crossed with the policies FIFO and `method_grouping` (A035) | `hold_time` median and p90 by method; changeovers per day; setup share of the HPLC's busy time; utilisation with and without setup (section 4.5) | S4 |
+
+### 12.6 Batches and decisions
+
+Stage S4: Tidy First + DRY + SRP + TDD, plus SDD for the schema batch (`docs/prompts/PRINCIPLES.md`). Every batch: red tests first from the fixtures above, green, then a mutation that reverts the fix and fails a test.
+
+| Batch | Content | Done when |
+|---|---|---|
+| 0 | Structure only: split `engine/src/experiments/assembly/lab/breakout.ts` (300 lines) and `engine/src/analysis.ts` (273 lines, the queue policy grows it) before they grow | tests green before and after, no behaviour change |
+| 1 | Schemas (scenario `downstream`, events, architecture flag), generated types, data dictionary, red tests of FX10a, FX10b, FX15 and FX12p | red for the stated reasons |
+| 2 | Truth run: R1 to R6, shared HPLC, `method_grouping` in the engine and the SimPy core | FX15 green on both, goldens and existing parity fixtures byte-identical |
+| 3 | Recorder and the eleventh flag through every place of section 11.8.6 | forced cells and ablation green |
+| 4 | Queries, SC10 metric, the SQL descendants query and its user-track test | FX10a and FX10b green on TS and SQL |
+| 5 | Investigation: closure, holds, retro-flags, `T`; `sc12_pool` | FX12p green, SC12 pins unchanged |
+| 6 | Lab: pool lineage view, walk-back lists, scenario picker, page QA | `check_all.sh --manual --lab` |
+| 7 | Review: three angles with refutation, `sim-adversary`, `fact-checker` | the gate of `.claude/CLAUDE.md` invariant 12 |
+
+Decisions of the author (chat, 2026-11-09, verbatim labels):
+
+- **D1, D2** "둘 다 수락, B 끔 (Recommended)": ADR-0023 and ADR-0024 accepted, preset B off.
+- **D3** "묶기 정책도 S4에": the policy `method_grouping` is built in S4 (rule R5), not parked.
+- **D4** "출처 찾아.": the SEC value is sourced, not left as an input; the share reported by SEC is the HMW share, so the analyte is `sec_hmw` and A231 (provisional) is 1.3 % from S134 (provisional) (abstract only; the publisher page returned 403, so it stays below `main-reread`).

@@ -563,7 +563,7 @@ Acceptance tests (`tests/user_track/`, run with `pytest -m user_track`) are spec
 5. Representation of the source zone: offset, zone name, or both.
 6. How `from_item_id` and `to_item_id` identify the kind of item they point to (a prefix in the id, or a kind column). The target of a `quality_hold` (section 15.1) has the same question.
 7. Do architectures A and B store a row-creation stamp (`ingested_at`)? VR-003, VR-004 and the rule table of the simulation spec section 5 read it. Decided in S2b (section 7, "Recorder rules decided in S2a", row `ingested_at` and `available_at`): a row-creation stamp is stored whenever at least one flag is on, so A (all off) stores none and B, C and the ablations of C store the envelope's `received_at`. With the raw layer on, B and C store the envelope's `received_at` as `ingested_at` (section 16.3) as before.
-8. Lot and derivation links (section 15): do the eight flags cover them, or do A and B keep lots as free text and only C stores the edges, or is a ninth flag needed (an amendment to ADR-0005, see ADR-0013)? Answered for lot links: a ninth flag, `material_lot_links` (ADR-0017, Accepted), presets A off, B off, C on; section 15.6 says what it stores. Equipment links (`used_in`, section 15.1) are the same kind of link and have their own flag, the tenth, `equipment_links` (ADR-0020, accepted by the author in chat on 2026-10-30; its status line is the author's), presets A off, B on, C on: equipment use is a batch-record fact that B keeps, while B's lots stay unlinked. Derivation links for pools and harvest windows (`harvested_from`, `split_into`, `pooled_into`) stay open until S4.
+8. Lot and derivation links (section 15): do the eight flags cover them, or do A and B keep lots as free text and only C stores the edges, or is a ninth flag needed (an amendment to ADR-0005, see ADR-0013)? Answered for lot links: a ninth flag, `material_lot_links` (ADR-0017, Accepted), presets A off, B off, C on; section 15.6 says what it stores. Equipment links (`used_in`, section 15.1) are the same kind of link and have their own flag, the tenth, `equipment_links` (ADR-0020, accepted by the author in chat on 2026-10-30; its status line is the author's), presets A off, B on, C on: equipment use is a batch-record fact that B keeps, while B's lots stay unlinked. Derivation links for pools and harvest windows (`harvested_from`, `split_into`, `pooled_into`) stay open until S4. For S4 an eleventh flag, `derivation_links` (ADR-0024, accepted by the author in chat on 2026-11-09): presets A off, B off, C on; section 17 says what it stores. Harvest windows wait for perfusion, after v1.0 (ADR-0023).
 9. What an analyzer row stamp means (start or end of the run) is not in the ledger; the adapter entry declares it (`stamp_means`) and the default, end of run, is an assumption (A161 (provisional), A166 (provisional), S003 (provisional)).
 10. With the raw layer on the canonical tag carries a role (`U03.pH.PV`); with it off the L1 series keeps the plain form (`U03.pH`). Whether the plain form is renamed everywhere is deferred until the layer is built.
 
@@ -836,3 +836,36 @@ stateDiagram-v2
 | VR-026 | a blank value for an analyte the method requires, with no range or error note | warning | hold |
 
 These rules read what the adapter stage knows, so they fire in every architecture whose capture path is `adapter_ingest` (B and C by default; on `manual_transcription` they read "not applicable"). Like every rule they change a state and never a value. Acceptance hooks follow section 13: K19 to K23 and the four rules are test queries that return no row on good data and at least one on a bad-data fixture (a file replayed with a changed row, a stamp read under the wrong order, a transition from `held` straight to `running`, a blank cell without a note).
+
+## 17. Downstream items: harvest, Protein A cycles and pools (designed for S4)
+
+Read with `docs/design/simulation_spec.md` section 12. Everything here exists only when the scenario has a `downstream` block; with none, no table, column or edge below is present (absent, not null). ADR-0023 and ADR-0024 were accepted by the author in chat on 2026-11-09.
+
+### 17.1 Entities and changes
+
+| Entity | Grain | Key | Main attributes | Notes |
+|---|---|---|---|---|
+| `harvest` | the clarified harvest of one batch | `harvest_id` (`H-<batch>`) | `batch_id`, `harvested_at` | one per batch in batch modes; the harvest window of section 15.1 replaces it in perfusion, after v1.0 |
+| `chromatography_cycle` | one Protein A cycle of one harvest | `cycle_id` (`C-<batch>-<i>`) | `harvest_id`, `started_at`, `eluted_at` | count and times from the cycle plan (A232) |
+| `pool` | one merged eluate | `pool_id` | `formed_at` | its member cycles are its `pooled_into` edges, not a column; a pool of two batches has two origin batches (section 12) |
+
+| Entity | Change |
+|---|---|
+| `lineage_edge` | `relation` gains `harvested_from` (batch to harvest), `split_into` (harvest to cycle), `pooled_into` (cycle to pool) and `drawn_as` (pool to pool sample); `from_kind` and `to_kind` gain `batch`, `harvest`, `chromatography_cycle`, `pool` and `sample` |
+| `sample` | a pool sample has `unit_id` and `batch_id` null in every architecture; its pool is reached only through `drawn_as` |
+| `batch` | `downstream_note`: free text naming the pooled harvests, stored only with `derivation_links` off |
+| `quality_hold` | `target_kind` gains `harvest` and `pool` |
+| `method` | gains `sec_purity` (A229 (provisional)) beside `protein_a_titer` |
+
+### 17.2 What S4 stores, and which flag decides it
+
+| Table or column | Content | Decided by |
+|---|---|---|
+| `harvest`, `chromatography_cycle`, `pool` rows | keys and times above | `derivation_links` on; off: the tables are empty |
+| `lineage_edge` rows of the four relations | `edge_id`, `from_kind`, `from_id`, `to_kind`, `to_id`, `relation`, `occurred_at`; `available_at` only with the flag `available_at` | `derivation_links` on |
+| `batch.downstream_note` | free-text list of the pooled harvests | `derivation_links` off |
+| pool sample, its request, runs and results | as routine samples, analytes `titer` and `sec_hmw` | every architecture, under the existing flags |
+| `quality_hold` on a harvest or a pool | as section 15.6 | every architecture; the target exists only with `derivation_links` on |
+
+The origin query of section 12 and the forward closure of section 15.4 read these edges (spec section 12.2, rule R9). The DDL (`reference/sql/schema.sql`, written by AI under ADR-0022) already lists the four relations in its `lineage_edge.relation` check; its tables for harvests, cycles and pools follow with the SQL batch.
+

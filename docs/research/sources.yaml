@@ -159,7 +159,7 @@ sources:
     type: paper
     supports: "Production culture 13-17 d (processes 13-15 d and 16-17 d), initial density 0.5-1.5e6/mL, glucose kept above 1.0 g/L by discrete feeds, harvest viability 40-80%; N-1 seed 2-4 d (200 L) and 3-5 d (1000-3000 L); Protein A input <=5 g/L, load 10-50 g/L over several cycles with pooled eluates, pool about 20 g/L with HCP about 7,200 ppm (3,000-12,000). Pool hold data are 'not shown'. No peak viable cell density is given."
     verification: main-reread
-    used_in: [A003, A004, A005, A007, A010, A052, A053, A086, A154, A155]
+    used_in: [A003, A004, A005, A007, A010, A052, A053, A086, A154, A155, A230]
   - id: S018
     title: "Validation of Intermediate Hold Times"
     publisher: "BioProcess International"
@@ -251,6 +251,24 @@ sources:
     supports: "Protein A titer of CHO supernatant with a 1 min run time, about 60 samples/h, injection 5-50 uL at 1.5 mL/min (best-case vendor method)."
     verification: agent-read
     used_in: [A028, A029, A071]
+  - id: S133
+    title: "Rapid Size Variant Analysis of Monoclonal Antibodies Using SEC Columns (application note summary)"
+    publisher: "Waters Corporation, hosted on Pharmaceutical Online"
+    url: "https://www.pharmaceuticalonline.com/doc/rapid-size-variant-analysis-of-monoclonal-antibodies-using-sec-columns-0001"
+    accessed: 2026-11-09
+    type: vendor-doc
+    supports: "Rapid SEC of mAb size variants in 2.1 to 3.0 min on 150 mm columns of 1.7 um and 2.5 um particles, on UPLC and HPLC systems (best-case vendor method); flow rate not stated on the page."
+    verification: agent-read
+    used_in: [A229]
+  - id: S134
+    title: "Feasibility Assessment of a Single-pH Connected Polishing Train for Monoclonal Antibody Purification Using Mildly Acidic Protein A Elution and an Acidic-Window Anion Exchange Membrane (Aiso T, Muto H, Suzuki K, Masuda Y, Kakihara H, Sonoyama M; PMID 42894435)"
+    publisher: "Biotechnology and Bioengineering (Wiley), 2026"
+    url: "https://doi.org/10.1002/bit.70415"
+    accessed: 2026-11-09
+    type: paper
+    supports: "High-molecular-weight species fall from 1.3% (the mild-pH Protein A eluate that loads the polishing block) to below 1% in the final product pool of one IgG1; abstract only, read through Europe PMC (the publisher page returned 403)."
+    verification: snippet
+    used_in: [A231]
   # ---- regulation and standards ----
   - id: S027
     title: "EudraLex Volume 4 - Good Manufacturing Practice guidelines (Annex list)"

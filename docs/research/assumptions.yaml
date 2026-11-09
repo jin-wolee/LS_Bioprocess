@@ -249,6 +249,15 @@ assumptions:
     grade: A
     sources: []
     notes: "Time lost when one HPLC alternates between a titer column and a purity column (equilibration, system suitability). No source found; placeholder. Do not cite."
+  - id: A229
+    name: hplc_sec_run_min
+    default: 3.0
+    range: [2.1, 35]
+    range_grade: A
+    unit: min
+    grade: S
+    sources: [S133]
+    notes: "Best-case vendor method for SEC purity (size variants) of a mAb: 2.1 to 3.0 min per run on short columns (S133); the default takes the slower end, as A028 takes a best-case titer method. The 35 min upper end is a legacy HPLC method seen only in a search summary, hence range_grade A. A purity sample from a downstream pool runs on the same HPLC as titer, with the changeover A030 between the two methods."
   - id: A031
     name: qc_window_maintenance_failures
     default: "30 min QC per analyzer per day; maintenance and failures set per scenario"
@@ -284,11 +293,11 @@ assumptions:
   - id: A035
     name: queue_policy_default
     default: FIFO
-    range: [FIFO, priority, EDF, SLA]
+    range: [FIFO, priority, EDF, SLA, method_grouping]
     unit: category
     grade: A
     sources: []
-    notes: "Design choice."
+    notes: "Design choice. method_grouping (S4, spec section 12.2, rule R5) serves the requests of the method loaded on an instrument first and changes method only when none of them waits; chosen by the author on 2026-11-09 to show the changeover cost of a shared HPLC (A030) against FIFO."
   - id: A036
     name: analyzer_interface_default
     default: "shared-folder CSV drop"
@@ -455,6 +464,46 @@ assumptions:
     grade: A
     sources: []
     notes: "Turnaround of SEC, HCP, ELISA, endotoxin and bioburden tests: no sourced figure found. Do not cite any."
+  - id: A230
+    name: protein_a_pool_titer_g_per_l
+    default: 20
+    range: "n/a"
+    unit: g/L
+    grade: S
+    sources: [S017]
+    notes: "Range n/a because one value is read. The A-Mab Protein A pool is about 20 g/L (S017, Table 4.2, as recorded for A053). In S4 it is the true titer of every pool sample (spec section 12.2, rule R4); the model does not derive it from the harvest titers."
+  - id: A231
+    name: pool_sec_hmw_pct
+    default: 1.3
+    range: "n/a"
+    unit: "%"
+    grade: S
+    sources: [S134]
+    notes: "Range n/a because one value is read. High-molecular-weight species 1.3% in the mild-pH Protein A eluate of one IgG1 that loads the polishing block, below 1% after it (S134, abstract only). In S4 it is the true SEC HMW share of every pool sample (spec section 12.2, rule R4); no spread across products is sourced."
+  - id: A232
+    name: protein_a_cycle_plan
+    default: "unset"
+    range: "n/a"
+    unit: "cycles and min"
+    grade: A
+    sources: []
+    notes: "How many Protein A cycles one harvest is split over, and when each starts and ends. A052 (S017) says only that one harvest runs over several cycles and that the eluates are pooled; no count or time is sourced. A required scenario input without a default (spec section 12.2, rule R2)."
+  - id: A233
+    name: pooling_plan
+    default: "unset"
+    range: "n/a"
+    unit: "cycles per pool and min"
+    grade: A
+    sources: []
+    notes: "Which cycle eluates are merged into which pool, and when the pool is formed. A merge across batch boundaries is what makes lineage many-to-many (A052). No source; a required scenario input without a default (spec section 12.2, rule R3)."
+  - id: A234
+    name: pool_sample_draw_delay_min
+    default: "unset"
+    range: "n/a"
+    unit: min
+    grade: A
+    sources: []
+    notes: "Time from the forming of a pool to the draw of its sample. No source; a required scenario input without a default (spec section 12.2, rule R4)."
   - id: A056
     name: ipc_system_of_record
     default: "configurable: MES/EBR or LIMS"
