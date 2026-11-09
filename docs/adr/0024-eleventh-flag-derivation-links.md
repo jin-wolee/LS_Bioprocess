@@ -1,5 +1,5 @@
 # ADR-0024: Eleventh flag: derivation links (amends ADR-0005)
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-11-09
 ## Context
 
@@ -49,4 +49,4 @@ Proposed: option 2.
 > "둘 다 수락, B 끔 (Recommended)" (chat, 2026-11-09, asked to decide ADR-0023 and ADR-0024 with the presets A off, B off, C on)
 
 ## Decider's note
-_(author only — Claude never writes here)_
+Decided by the author in chat on 2026-11-09: "둘 다 수락, B 끔 (Recommended)" (presets A off, B off, C on).

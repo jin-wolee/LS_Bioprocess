@@ -1,0 +1,12 @@
+{
+  "0023": {
+    "status": "Accepted",
+    "chosen_option": "둘 다 수락, B 끔 (Recommended)",
+    "decider_note": "Decided by the author in chat on 2026-11-09: \"둘 다 수락, B 끔 (Recommended)\" (asked together with ADR-0024; this record accepted as proposed)."
+  },
+  "0024": {
+    "status": "Accepted",
+    "chosen_option": "둘 다 수락, B 끔 (Recommended)",
+    "decider_note": "Decided by the author in chat on 2026-11-09: \"둘 다 수락, B 끔 (Recommended)\" (presets A off, B off, C on)."
+  }
+}

@@ -1,5 +1,5 @@
 # ADR-0023: S4 scope: cell-line and operating-mode profiles move after v1.0 (amends ADR-0013's schedule)
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-11-09
 ## Context
 
@@ -56,4 +56,4 @@ Proposed: option 2 (the author's choice in chat).
 > "계획표 S4 먼저 (Recommended)" (chat, 2026-11-09, the chosen label of a choice list; the option read: SC10 many-to-many pool lineage, walk-back direction 2 and HPLC contention first, then S5 and v1.0; SC9, SC11, SC13 and SC14 after v1.0)
 
 ## Decider's note
-_(author only — Claude never writes here)_
+Decided by the author in chat on 2026-11-09: "둘 다 수락, B 끔 (Recommended)" (asked together with ADR-0024; this record accepted as proposed).
