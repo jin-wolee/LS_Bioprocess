@@ -1,6 +1,9 @@
+import { headIndex } from "./analysis_queue.ts";
+import type { QueuePolicy } from "./analysis_queue.ts";
+import { setupFor, setupTable } from "./analysis_setup.ts";
 import { PRIORITY, createEventQueue } from "./clock.ts";
 import type { Event } from "./generated/event.schema";
-import { SEP, createRng } from "./rng.ts";
+import { createRng } from "./rng.ts";
 import type { StreamKey } from "./rng.ts";
 
 // L3 analysis core (spec section 2.3; contract in docs/prompts/10 Step 1). Plain input objects in, truth log and runs out:
@@ -8,6 +11,7 @@ import type { StreamKey } from "./rng.ts";
 //
 // Modelling choices recorded in docs/progress.md: no backfill (strict head of line); a run is checked against the windows of its
 // analyzer over its whole occupancy [t, t + setup + service); a later visit or a rerun joins the queue by arrival time, then seq.
+// The choice of the next request is analysis_queue.ts; the setup table is analysis_setup.ts.
 
 /** `over_range_unresolved` ends a visit still above the range at the last dilution: no rerun, no number (spec 2.3; audit A1, F3). */
 export type Outcome = "qc_passed" | "qc_failed" | "over_range" | "over_range_unresolved";
@@ -45,7 +49,7 @@ export interface L3Input {
   schema_version: "1";
   engine_version: string;
   seed: number;
-  policy: "fifo" | "edf";
+  policy: QueuePolicy;
   analyzers: { id: string; group: string; initial_method: string | null }[];
   setup: { from_method: string; to_method: string; seconds: number }[];
   windows: L3Window[];
@@ -151,33 +155,19 @@ export const runL3 = (input: L3Input, opts: { onKey?: (key: StreamKey) => void; 
   const machines: Machine[] = input.analyzers.map((a) => ({ id: a.id, group: a.group, loaded: a.initial_method, busy: false, windows: input.windows.filter((w) => w.analyzer === a.id) }));
   const queues = new Map<string, Entry[]>(input.analyzers.map((a) => [a.group, []]));
   const forced = new Map(input.forced_outcomes.map((f) => [`${f.request_id}#${f.attempt}#${f.visit}`, f.outcome]));
-  const setupSeconds = new Map(input.setup.map((s) => [`${s.from_method}${SEP}${s.to_method}`, s.seconds]));
+  const setups = setupTable(input.setup);
   const q = createEventQueue<Payload>();
   // Request seqs come from the input; every seq assigned from here on (events, reruns) is above all of them.
   let seq = input.requests.reduce((m, r) => Math.max(m, r.seq), 0) + 1;
   let dispatchAt = -1;
 
   const visitOf = (e: Entry): L3Visit => e.request.visits[e.visit - 1] as L3Visit;
-  const setupFor = (m: Machine, v: L3Visit): number => {
-    if (v.method_id === undefined || m.loaded === null || m.loaded === v.method_id) return 0;
-    const s = setupSeconds.get(`${m.loaded}${SEP}${v.method_id}`);
-    must(s !== undefined, `no setup entry for ${m.loaded} -> ${v.method_id} on ${m.id}`);
-    return s as number;
-  };
   // Half-open: [from, from + duration) meets [start_s, end_s) iff from < end_s and start_s < from + duration.
   const clear = (m: Machine, from: number, duration: number): boolean => !m.windows.some((w) => from < w.end_s && w.start_s < from + duration);
-  const earlier = (a: Entry, b: Entry): boolean => {
-    if (input.policy === "edf") {
-      const da = a.request.deadline_s ?? Infinity;
-      const db = b.request.deadline_s ?? Infinity;
-      if (da !== db) return da < db;
-    }
-    return a.arrival !== b.arrival ? a.arrival < b.arrival : a.seq < b.seq;
-  };
 
   const start = (m: Machine, e: Entry, t: number): void => {
     const v = visitOf(e);
-    const setup = setupFor(m, v);
+    const setup = setupFor(setups, m, v);
     const begin = t + setup;
     const ids = { request_id: e.request.request_id, attempt: e.attempt, visit: e.visit, analyzer: m.id };
     m.busy = true;
@@ -189,13 +179,10 @@ export const runL3 = (input: L3Input, opts: { onKey?: (key: StreamKey) => void; 
   const dispatch = (t: number): void => {
     for (const [group, queue] of queues) {
       while (queue.length > 0) {
-        let head = 0;
-        queue.forEach((e, i) => {
-          if (earlier(e, queue[head] as Entry)) head = i;
-        });
+        const head = headIndex(queue, input.policy);
         const entry = queue[head] as Entry;
         const v = visitOf(entry);
-        const m = machines.find((x) => x.group === group && !x.busy && clear(x, t, setupFor(x, v) + v.service_s));
+        const m = machines.find((x) => x.group === group && !x.busy && clear(x, t, setupFor(setups, x, v) + v.service_s));
         if (!m) break; // strict head of line: nothing behind the head may start
         queue.splice(head, 1);
         start(m, entry, t);

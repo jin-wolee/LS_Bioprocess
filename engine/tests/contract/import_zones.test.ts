@@ -5,7 +5,7 @@ import { ROOT } from "../support/paths.ts";
 // S2 Step 0: the import zones of eslint.config.js. Each rule is shown on a planted import: the file path is virtual (lintText),
 // so nothing is written. The truth modules of this repo are flat files in engine/src (spec section 3, rule 2).
 
-const TRUTH = ["process", "sampling", "analysis", "measure", "instrument", "stability", "sensors", "run"] as const;
+const TRUTH = ["process", "sampling", "analysis", "analysis_queue", "analysis_setup", "measure", "instrument", "stability", "sensors", "run"] as const;
 /** Directories whose files may not read truth (the brief names the first six; the others are new folders that the rule covers by default). */
 const BLOCKED = ["record", "ingest", "raw", "inject", "export", "experiments/arms"] as const;
 /** The folders that may read truth: the observe side, the evaluator and the two truth-aware parts of the experiments. */

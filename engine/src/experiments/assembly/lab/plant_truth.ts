@@ -1,7 +1,7 @@
 import type { ScenarioRun } from "../../../run.ts";
 import type { Challenges } from "./challenges.ts";
 import { unitIdOf } from "../../../process.ts";
-import type { BreakoutResult } from "./breakout.ts";
+import type { BreakoutResult } from "./breakout_view.ts";
 import { lineageView } from "./lineage.ts";
 import type { LineageColumn, LineageView } from "./lineage.ts";
 import { sampleTruth } from "./pick.ts";

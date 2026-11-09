@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { answerBreakout } from "../../src/experiments/assembly/lab/breakout.ts";
-import type { BreakoutResult } from "../../src/experiments/assembly/lab/breakout.ts";
+import type { BreakoutResult } from "../../src/experiments/assembly/lab/breakout_view.ts";
 import type { PlantKept } from "../../src/experiments/assembly/lab/plant.ts";
 import { answerPlantCase, checkCaseSpec } from "../../src/experiments/assembly/lab/plant_case.ts";
 import type { ScenePlan } from "../../src/experiments/assembly/lab/plant_plan.ts";

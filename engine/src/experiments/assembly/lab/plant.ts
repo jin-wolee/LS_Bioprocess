@@ -13,7 +13,7 @@ import type { RecordedDataset } from "../../../record/types.ts";
 import { ACTION_CLASS, applyActions, canonicalActions, parseActions } from "./actions.ts";
 import type { Action, PlantBase, PlantRefusal } from "./actions.ts";
 import { checkBounds } from "./action_bounds.ts";
-import type { BreakoutResult } from "./breakout.ts";
+import type { BreakoutResult } from "./breakout_view.ts";
 import { checkSeed } from "./challenges.ts";
 import type { Challenges } from "./challenges.ts";
 import { layoutSpec, plannedIds, scenePlan } from "./plant_plan.ts";

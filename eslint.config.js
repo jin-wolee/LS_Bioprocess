@@ -23,7 +23,7 @@ const NODE_PATTERN = { group: ["node:*"], message: "No Node-only imports in engi
 const restrict = (...zone) => ["error", { paths: NODE_ONLY, patterns: [NODE_PATTERN, ...zone] }];
 
 // The truth modules of this repo are flat files in engine/src: L1, L2, L3 and the run that returns the truth log.
-const TRUTH = "process|sampling|analysis|measure|instrument|stability|sensors|run";
+const TRUTH = "process|sampling|analysis|analysis_queue|analysis_setup|measure|instrument|stability|sensors|run";
 const TRUTH_MESSAGE =
   "Truth module: only the observe side, engine/src/evaluate, experiments/assembly and experiments/oracle may import it (the recorded world never reads the truth world).";
 // 2026-10-30 S2f F7: a module specifier may end in .ts, .js (or the m and c variants) or in nothing, and it may reach engine/src through src/ or by going up and down again. Every pattern

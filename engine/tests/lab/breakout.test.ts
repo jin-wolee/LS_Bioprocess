@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { MYCOPLASMA_NOTE } from "../../src/experiments/assembly/breakout_report.ts";
 import { answerBreakout, BREAKOUT_NEEDS, breakoutOffer } from "../../src/experiments/assembly/lab/breakout.ts";
-import type { BreakoutAnswer, BreakoutResult } from "../../src/experiments/assembly/lab/breakout.ts";
+import type { BreakoutAnswer } from "../../src/experiments/assembly/lab/breakout.ts";
+import type { BreakoutResult } from "../../src/experiments/assembly/lab/breakout_view.ts";
 import { FLAG_NAMES } from "../../src/record/architecture.ts";
 import { runScenario } from "../../src/run.ts";
 import { loadScenario } from "../../src/scenario.ts";
