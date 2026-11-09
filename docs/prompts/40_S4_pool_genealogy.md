@@ -19,6 +19,7 @@ Decisions already made by the author (do not reopen them): S4 scope and the move
 
 `engine/src/`, `engine/tests/`, `src/`, `data/scenarios/`, `data/schemas/`, `tests/` (not `tests/golden/`), `reference/simpy/` and `reference/sql/` only in the batches that name them (ADR-0022: written clean-room from the specification, never from `engine/src/` or `src/`), `scripts/qa/`, `docs/design/` only for the "as built" clarifications a batch names.
 Never touch: `docs/research/*.yaml` (a new number goes to the orchestrator as a ledger request), `docs/adr/`, `docs/private/`, `site/infographic/`, `tests/golden/`.
+One exception, batch 3 only (the author's approval D6 of spec section 12.6, 2026-11-10): `README.md`, `README.ko.md` and `site/infographic/**` change their flag count and flag list only, and `tests/fixtures/trace/single_sample_trace.json`, its `CHECKSUMS.txt` and `docs/design/single_sample_trace.md` are regenerated for the flag list and checksum only. Any other change to them stops the batch.
 
 ## Step 0 (every batch)
 

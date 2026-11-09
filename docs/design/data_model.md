@@ -21,7 +21,7 @@ Ledger ids (`S###`, `A###`) follow the conventions in `docs/design/simulation_sp
 | `unit` | one vessel (ISA-88 unit) | `unit_id` | area, bay, bioreactor profile reference, working volume with UCUM unit, `unit_tag` | master data; profile ids per A065 (provisional) to A068 (provisional); `unit_tag` is the historian tag prefix of the unit, and a historian tag is `unit_tag`, a dot and a signal name (for example `U03.pH`; with the raw layer on the signal name ends in a role, `U03.pH.PV`, section 16.4) |
 | `batch` | one culture run on a unit | `batch_id` | `unit_id`, process mode (A003 (provisional)), `inoculated_at`, `harvested_at` (null while the batch is open), seed-train parent via a lineage edge | at most one open batch per unit at a time |
 | `process_event` | one event in a batch | `event_id` | `batch_id`, `unit_id`, type (feed, temperature shift, alarm, harvest), `occurred_at`, amount with unit, source | feeds are discrete (A010, S017) |
-| `sample` | one physical draw | `sample_id` | `unit_id`, `batch_id`, `sampled_at`, `arrived_at`, `planned_at`, `volume_ul`, sampler `operator_id`, container, label method, state | `sampled_at` lives here and only here, and is stored only when `two_clocks` is on; `planned_at` is recorded only where a sampling plan issues the label (`system_issued_id`); `arrived_at` is the receipt at the analyzer bench, the instant of the event `sample_received`; `volume_ul` is the volume drawn (UCUM `uL`) and is summed per unit against the volume budget (A057 (provisional), cap A207 (provisional)) |
+| `sample` | one physical draw | `sample_id` | `unit_id`, `batch_id`, `sampled_at`, `arrived_at`, `planned_at`, `volume_ul`, sampler `operator_id`, container, label method, state | `sampled_at` lives here and only here, and is stored only when `two_clocks` is on; `planned_at` is recorded only where a sampling plan issues the label (`system_issued_id`); `arrived_at` is the receipt at the analyzer bench, the instant of the event `sample_received`; `volume_ul` is the volume drawn (UCUM `uL`) and is summed per unit against the volume budget (A057 (provisional), cap A207 (provisional)); a pool sample (section 17) has no unit and no batch, so its `unit_id` is null and its `volume_ul` is null |
 | `aliquot` | one portion of a sample | `aliquot_id` | `sample_id`, storage condition (A021), `volume_ul` (nullable), state | the non-null portions sum to at most `sample.volume_ul`; `volume_ul` is null where the volume is not known (a subset schema, principle 7) |
 | `analysis_request` | one analyte panel asked of one aliquot | `request_id` | `aliquot_id`, analytes, `method_id`, `control_id`, priority or deadline, requested time, state | denominator unit for the metrics; `control_id` identifies the bridging or control sample: requests that share it measure the same material on different instruments or instrument states, and it is null for ordinary requests |
 | `instrument` | one analyzer | `instrument_id` | class (A069 (provisional) to A071 (provisional)), serial, interface (A036 (provisional)), configured time zone | |
@@ -30,11 +30,11 @@ Ledger ids (`S###`, `A###`) follow the conventions in `docs/design/simulation_sp
 | `method` | one versioned analytical method | `method_id` + version | analytes, expected units, dilution rule, effective dates | immutable once used |
 | `result` | one analyte value for a request, one version | `result_id`; unique on (`request_id`, analyte, version) | `run_id`, value, original and canonical unit (UCUM), `measured_at`, `ingested_at`, `reviewed_at`, `available_at`, state, supersedes link, raw reference | the value is null for a result of a run whose QC outcome is `over_range_unresolved` (section 7, "Run QC outcome") and for a confirming result (section 15.1) |
 | `process_context` (view) | one result or sample at one as-of time | derived | process state at `sampled_at` from the historian and events, as known at the as-of time | versioned projection, joined with an as-of join |
-| `lineage_edge` | one derivation step between two items | `edge_id` | `from_item_id`, `to_item_id`, `relation`, `activity`, `occurred_at`, `available_at` | items are samples, aliquots, results or process materials; `relation` is one of the eight values of section 12, plus two in section 15.1 when extensions are on |
+| `lineage_edge` | one derivation step between two items | `edge_id` | `from_item_id`, `to_item_id`, `relation`, `activity`, `occurred_at`, `available_at` | items are samples, aliquots, results or process materials; `relation` is one of the eight values of section 12, plus three in section 15.1 when extensions are on |
 
 Supporting entities: `operator` (pseudonymous id, role, shift, `qualified`: the training status in the truth world, true for the `experienced` staff profile and false for `trainee`, A072 (provisional), A073 (provisional); the recorded counterpart is `qualification`), `qualification` (operator, scope, level such as experienced or trainee per A072 (provisional) and A073 (provisional), valid from and to), `source_event` (ingestion envelope, section 7), `audit_event` (who, when, what changed, reason, old and new version), `validation_finding` (rule, target, severity, action, status), `historian_value` (`tag`, `ts`, `value`, `quality`, `ingested_at`; rows are not versioned, a late or corrected value arrives as a new row with a later `ingested_at`). With the raw layer on, section 16 adds `adapter`, `raw_file`, `raw_record`, `parse_error`, `alarm_event` and `batch_phase_record`.
 
-**Mixed fleets (simulation_spec section 4.5, ADR-0015).** No entity is added and no key changes; four attributes may vary inside one run. `unit`: the bioreactor profile is that of the unit's bay, so units of different bays may carry different profiles, working volumes and containers. `instrument`: the class (A069 (provisional) to A071 (provisional)) may differ between the instruments of one run, and one analyzer of a profile with several stages is one `instrument` per stage. `analysis_request`: still one per sample; under routing rule B of the spec (ruled) its analytes are those of the stages of every distinct listed analyzer profile, each analyte from exactly one profile, so (`request_id`, analyte, version) stays unique. `aliquot`: still one per sample, with the storage condition of the first stage; an aliquot and a request per condition are planned for later (spec section 4.5.4). With the scenario fields absent every attribute is as before.
+**Mixed fleets (simulation_spec section 4.5, ADR-0015).** No entity is added and no key changes; four attributes may vary inside one run. `unit`: the bioreactor profile is that of the unit's bay, so units of different bays may carry different profiles, working volumes and containers. `instrument`: the class (A069 (provisional) to A071 (provisional)) may differ between the instruments of one run, and one analyzer of a profile with several stages is one `instrument` per group of its stages (a group that holds several stages is one instrument, section 17.1). `analysis_request`: still one per sample; under routing rule B of the spec (ruled) its analytes are those of the stages of every distinct listed analyzer profile that apply to its kind of sample (spec section 12.2, rule R5), each analyte from exactly one profile, so (`request_id`, analyte, version) stays unique. `aliquot`: still one per sample, with the storage condition of the first stage; an aliquot and a request per condition are planned for later (spec section 4.5.4). With the scenario fields absent every attribute is as before.
 
 ## 3. Entity-relationship sketch
 
@@ -104,14 +104,14 @@ erDiagram
 | K2 | `result.measured_at` and `result.run_id` are not null. A result cannot exist without a run. |
 | K3 | `sampled_at` is stored on `sample` only, and only when `two_clocks` is on. Results reach it by join; `hold_time` and `turnaround` are derived (section 5). |
 | K4 | `sampled_at <= arrived_at <= run_started_at <= measured_at` is a truth-world invariant. In recorded data it is a validation rule (VR-002) because clocks and typing can violate it. |
-| K5 | `sample.sample_id`, `sample.unit_id` and `sample.batch_id` are never re-keyed after write (flag `write_time_keys`, VR-018). `sampled_at` is never overwritten either; a correction is a new version (principle 4). |
+| K5 | `sample.sample_id`, `sample.unit_id` and `sample.batch_id` are never re-keyed after write (flag `write_time_keys`, VR-018); a pool sample has no unit and no batch (section 17.4). `sampled_at` is never overwritten either; a correction is a new version (principle 4). |
 | K6 | A unit has at most one open batch at any time. |
 | K7 | An instrument does not process two runs at once. Checked by an acceptance query rather than a database constraint. |
 | K8 | A released result is immutable. A change creates a new version that supersedes it. |
 | K9 | (`source_system`, `source_event_id`) is unique in `source_event`, and so is `idempotency_key`. |
 | K10 | `lineage_edge` is acyclic. Checked by an acceptance query. |
 | K11 | A numeric result stores the original value and unit and a canonical value and unit, both as UCUM codes. |
-| K12 | The non-null `aliquot.volume_ul` of a sample sum to at most `sample.volume_ul`; this ties to the volume budget (A057 (provisional), cap A207 (provisional)). |
+| K12 | The non-null `aliquot.volume_ul` of a sample sum to at most `sample.volume_ul`; this ties to the volume budget (A057 (provisional), cap A207 (provisional)); a sample with a null `volume_ul`, a pool sample, is skipped (section 17.4). |
 | K13 | A method version is immutable once a run has used it. |
 | K14 | All instants are stored as UTC with the source's local offset or zone name beside them. |
 
@@ -546,7 +546,7 @@ flowchart LR
   R0["Run R0 (QC failed)"] -->|rerun_of| R1["Run R1"]
 ```
 
-Edge relations: `harvested_from`, `split_into`, `pooled_into`, `drawn_as`, `aliquot_of`, `measured_in`, `superseded_by`, `rerun_of`. Two more relations (`consumed_in`, `seeded_from`) exist when extensions are on (section 15.1). Edges point in the direction of derivation. The origin batches of any item are found by walking edges backwards to batch nodes; the walk is a recursive query on the edge table and terminates because the graph is acyclic (K10). Pool hold limits are product-specific, and the public teaching case shows no hold data (A054 (provisional), S017); downstream assay turnaround has no sourced value (A055). The recursive query is `reference/sql/queries/lineage_recursive.sql`, written by AI under ADR-0022.
+Edge relations: `harvested_from`, `split_into`, `pooled_into`, `drawn_as`, `aliquot_of`, `measured_in`, `superseded_by`, `rerun_of`. Three more relations (`consumed_in`, `seeded_from`, `used_in`) exist when extensions are on (section 15.1). Edges point in the direction of derivation. The origin batches of any item are found by walking edges backwards to batch nodes; the walk is a recursive query on the edge table and terminates because the graph is acyclic (K10). Pool hold limits are product-specific, and the public teaching case shows no hold data (A054 (provisional), S017); downstream assay turnaround has no sourced value (A055). The recursive query is `reference/sql/queries/lineage_recursive.sql`, written by AI under ADR-0022.
 
 ## 13. Acceptance hooks for the DDL
 
@@ -839,23 +839,25 @@ These rules read what the adapter stage knows, so they fire in every architectur
 
 ## 17. Downstream items: harvest, Protein A cycles and pools (designed for S4)
 
-Read with `docs/design/simulation_spec.md` section 12. Everything here exists only when the scenario has a `downstream` block; with none, no table, column or edge below is present (absent, not null). ADR-0023 and ADR-0024 were accepted by the author in chat on 2026-11-09.
+Read with `docs/design/simulation_spec.md` section 12. Everything here exists only when the scenario has a `downstream` block; with none, no table, column, event or edge below is present (absent, not null). ADR-0023 and ADR-0024 were accepted by the author in chat on 2026-11-09; the rulings of 2026-11-10 (spec section 12.6, D5 and D6, and the orchestrator's) are written into this section.
 
 ### 17.1 Entities and changes
 
 | Entity | Grain | Key | Main attributes | Notes |
 |---|---|---|---|---|
-| `harvest` | the clarified harvest of one batch | `harvest_id` (`H-<batch>`) | `batch_id`, `harvested_at` | one per batch in batch modes; the harvest window of section 15.1 replaces it in perfusion, after v1.0 |
-| `chromatography_cycle` | one Protein A cycle of one harvest | `cycle_id` (`C-<batch>-<i>`) | `harvest_id`, `started_at`, `eluted_at` | count and times from the cycle plan (A232) |
+| `harvest` | the clarified harvest of one batch that the cycle plan names | `harvest_id` (`H-<batch>`) | `batch_id`, `harvested_at` | one per such batch in batch modes; the harvest window of section 15.1 replaces it in perfusion, after v1.0 |
+| `chromatography_cycle` | one Protein A cycle of one harvest | `cycle_id` (`C-<batch>-<i>`) | `harvest_id`, `started_at`, `eluted_at` | count and times from the cycle plan (A232); the row is written at the elution, which carries the start |
 | `pool` | one merged eluate | `pool_id` | `formed_at` | its member cycles are its `pooled_into` edges, not a column; a pool of two batches has two origin batches (section 12) |
 
 | Entity | Change |
 |---|---|
-| `lineage_edge` | `relation` gains `harvested_from` (batch to harvest), `split_into` (harvest to cycle), `pooled_into` (cycle to pool) and `drawn_as` (pool to pool sample); `from_kind` and `to_kind` gain `batch`, `harvest`, `chromatography_cycle`, `pool` and `sample` |
-| `sample` | a pool sample has `unit_id` and `batch_id` null in every architecture; its pool is reached only through `drawn_as` |
+| `lineage_edge` | `relation` gains `harvested_from` (batch to harvest), `split_into` (harvest to cycle), `pooled_into` (cycle to pool) and `drawn_as` (pool to pool sample); `from_kind` and `to_kind` gain `batch`, `harvest`, `chromatography_cycle`, `pool` and `sample` (they already hold `material_lot`, `equipment` and `process_event`). The pool sample is reached from its pool only through `drawn_as`: this is how "the sample drawn from a pool stores the pool id as a key" (ADR-0024) is realised, and `sample` has no `pool_id` column |
+| `sample` | a pool sample has `unit_id` and `batch_id` null in every architecture, so `unit_id` is nullable (the TS type `string or null`; the DDL follows in batch 4). Its `sampled_at` is the draw (with `two_clocks`), `arrived_at` equals it, and `volume_ul`, `planned_at` and the label method are null: there is no volume, no sampling plan and no label event. Its `operator_id` is stored with `audit_trail`, as for any draw |
+| `analysis_request` | `purpose` gains `pool`; the column exists with a break-out block or a downstream block (section 15.1 added it with the break-out block alone). A pool sample's request asks for `titer` and `sec_hmw` and has one run per visit, titer first |
 | `batch` | `downstream_note`: free text naming the pooled harvests, stored only with `derivation_links` off |
-| `quality_hold` | `target_kind` gains `harvest` and `pool` |
-| `method` | gains `sec_purity` (A229 (provisional)) beside `protein_a_titer` |
+| `quality_hold` | `target_kind` gains `harvest` and `pool`; a cycle and a pool sample have no hold (their results are held one by one) |
+| `method` | gains `sec_purity` (A229 (provisional)) beside `protein_a_titer`; the analyte `sec_hmw` has the unit `%` (UCUM `%`) and the plausible range 0 to 100 for VR-005 and VR-006 on a typed entry |
+| `instrument` | one `instrument` per group of a profile's stages, not per stage (spec section 12.2, rule R5): the HPLC with its two methods is one instrument with two methods and a setup between them |
 
 ### 17.2 What S4 stores, and which flag decides it
 
@@ -864,8 +866,41 @@ Read with `docs/design/simulation_spec.md` section 12. Everything here exists on
 | `harvest`, `chromatography_cycle`, `pool` rows | keys and times above | `derivation_links` on; off: the tables are empty |
 | `lineage_edge` rows of the four relations | `edge_id`, `from_kind`, `from_id`, `to_kind`, `to_id`, `relation`, `occurred_at`; `available_at` only with the flag `available_at` | `derivation_links` on |
 | `batch.downstream_note` | free-text list of the pooled harvests | `derivation_links` off |
-| pool sample, its request, runs and results | as routine samples, analytes `titer` and `sec_hmw` | every architecture, under the existing flags |
+| pool sample, its request, runs and results | as routine samples, analytes `titer` and `sec_hmw`, `purpose` `pool` | every architecture, under the existing flags |
 | `quality_hold` on a harvest or a pool | as section 15.6 | every architecture; the target exists only with `derivation_links` on |
 
-The origin query of section 12 and the forward closure of section 15.4 read these edges (spec section 12.2, rule R9). The DDL (`reference/sql/schema.sql`, written by AI under ADR-0022) already lists the four relations in its `lineage_edge.relation` check; its tables for harvests, cycles and pools follow with the SQL batch.
+The origin query of section 12 and the forward closure of section 15.4 read these edges (spec section 12.2, rules R8 and R9).
 
+### 17.3 Events and the instants of the edges
+
+All five events are observable except the hidden field named; the recorder reads them only with a downstream block, as it reads the break-out events only with a break-out block. They are new types of `data/schemas/event.schema.json`; `process_event.kind` gains no value, and the existing `harvest` event keeps its fields.
+
+| Event | Instant | Payload |
+|---|---|---|
+| `harvest_item_created` | the harvest instant | `harvest_id`, `batch_id`, `unit_id` |
+| `harvest_split` | the start of the first cycle | `harvest_id`, `cycle_ids` (every cycle of the plan for this harvest, in order) |
+| `cycle_eluted` | the end of the cycle | `cycle_id`, `harvest_id`, `started_at` |
+| `pool_formed` | the last member's end plus the plan's offset | `pool_id`, `cycle_ids` |
+| `pool_sample_drawn` | `pool_formed` plus A234 | `sample_id`, `pool_id`, `operator_id`, `aliquot_id`, `true_state` (hidden: {`titer`, `sec_hmw`}, listed in `HIDDEN_FIELDS` and annotated in the schema) |
+
+The request of a pool sample enters the queue with the usual `request_queued` at the draw instant. No `sample_planned`, `label_bound` or `sample_received` is emitted for it (spec 12.2, rule R4).
+
+| Relation | From, to | `occurred_at` (and `available_at` with its flag) |
+|---|---|---|
+| `harvested_from` | batch to harvest | the instant of `harvest_item_created` |
+| `split_into` | harvest to cycle | the instant of `harvest_split`, for every cycle of the harvest at once |
+| `pooled_into` | cycle to pool | the instant of `pool_formed`, for every member cycle at once |
+| `drawn_as` | pool to pool sample | the instant of `pool_sample_drawn` |
+
+A cycle that has not eluted yet has a `split_into` edge and no row; readers go by the ids. A row is written at its event: `harvest` at `harvest_item_created`, `chromatography_cycle` at `cycle_eluted`, `pool` at `pool_formed`.
+
+### 17.4 Constraints and rules
+
+- K5 reads "never re-keyed after write" for a sample that has the key; a pool sample has no unit and no batch. The DDL makes `sample.unit_id` nullable in batch 4 and keeps its foreign key.
+- K12 skips a sample whose `volume_ul` is null, which a pool sample is.
+- VR-009, VR-010, VR-014 and VR-020 and the section 8 request metrics read requests whose `purpose` is routine only (spec 12.2, rule R15); a pool request is outside them, as a confirming request is (spec 11.8.9, C16). VR-005 and VR-006 apply to a typed `sec_hmw` and `titer` as to any analyte. No new rule is added: a harvest, cycle or pool recorded without its edge is not checked (YAGNI).
+- K10 holds: the derivation graph is acyclic by construction (a batch, then its harvest, cycles, pool and sample, each later in time than the one before it).
+
+### 17.5 Reading the edges: the recorded tables and the SQL
+
+The recorded tables of the engine read a sample to its request and results by key (`request_id` equals `sample_id`, section 15.6); they store no `aliquot_of` or `measured_in` edge. The SQL fixtures of `tests/fixtures/sql/` carry those two relations as edges, as the DDL allows, so the SQL form of FX10a joins on them; the origin set is the same. The origin query returns ancestors of any kind, and the origin set is the ones that are `batch` rows; the descendants query takes the four derivation relations and no other (no N-1 batch exists in S4, so `seeded_from` cannot lead to a batch). The names of the columns of `lineage_edge` are `from_item_id` and `to_item_id` in the DDL (section 2 and question 6 of section 14) and `from_id` and `to_id` in the row type of the recorder (section 15.6); the DDL names are the stored names and the export maps them in batch 4. The DDL already lists the four relations in its `lineage_edge.relation` check; its tables for harvests, cycles and pools follow with the SQL batch.

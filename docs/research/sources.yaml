@@ -250,7 +250,7 @@ sources:
     type: vendor-doc
     supports: "Protein A titer of CHO supernatant with a 1 min run time, about 60 samples/h, injection 5-50 uL at 1.5 mL/min (best-case vendor method)."
     verification: agent-read
-    used_in: [A028, A029, A071]
+    used_in: [A028, A029, A071, A235]
   - id: S133
     title: "Rapid Size Variant Analysis of Monoclonal Antibodies Using SEC Columns (application note summary)"
     publisher: "Waters Corporation, hosted on Pharmaceutical Online"
@@ -259,7 +259,7 @@ sources:
     type: vendor-doc
     supports: "Rapid SEC of mAb size variants in 2.1 to 3.0 min on 150 mm columns of 1.7 um and 2.5 um particles, on UPLC and HPLC systems (best-case vendor method); flow rate not stated on the page."
     verification: agent-read
-    used_in: [A229]
+    used_in: [A229, A235]
   - id: S134
     title: "Feasibility Assessment of a Single-pH Connected Polishing Train for Monoclonal Antibody Purification Using Mildly Acidic Protein A Elution and an Acidic-Window Anion Exchange Membrane (Aiso T, Muto H, Suzuki K, Masuda Y, Kakihara H, Sonoyama M; PMID 42894435)"
     publisher: "Biotechnology and Bioengineering (Wiley), 2026"

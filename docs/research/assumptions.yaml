@@ -666,6 +666,15 @@ assumptions:
     sources: [S026, S037]
     components: [A028, A029, A117, A030]
     notes: "Titer is not measured by the at-line analyzers; it runs on a shared HPLC after the supernatant is spun down (A117, second-hand). Chromatography is quick (A028, A029) but the column and its system-suitability routine (A030, assumed) are the shared resource."
+  - id: A235
+    name: profile_analyzer_hplc_titer_sec
+    default: "HPLC shared by Protein A titer and SEC purity (HMW share); reactor samples visit titer, pool samples titer then SEC"
+    range: "bundle"
+    unit: bundle
+    grade: A
+    sources: [S026, S133]
+    components: [A028, A029, A030, A229]
+    notes: "The S4 profile of spec section 12.2, rule R5. Titer and SEC runs are best-case vendor methods (A028, A229); the changeover between the two columns with its system suitability (A030) is assumed and is what the two methods contend for."
   - id: A072
     name: profile_staff_expert
     default: "experienced operator"
