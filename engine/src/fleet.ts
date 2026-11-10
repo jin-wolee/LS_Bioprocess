@@ -4,12 +4,13 @@ import type { Profile, ProfileKind, ProfileLookup } from "./profiles.ts";
 // Mixed fleets (ADR-0015, spec section 4.5): a profile per bay and a profile per analyzer. Routing rule B: an analyte has one profile, and a sample visits each distinct
 // listed analyzer profile once, in the order of first appearance in the list, stage by stage. The plan is built here at load; the L3 core and the trace schema do not change
 // (a visit names one group, an instrument carries one group). Nothing here branches on a profile id. The stages of a profile are read by the caller's `routeOf` (measure.ts),
-// so this module stays out of the truth modules' import zone.
+// so this module stays out of the truth modules' import zone. S4 (spec 12.2 rule R5): an instrument is one per group of a profile's stages, so two stages that name one group are one
+// instrument with two methods; which request visits which stage is the stage field `applies_to`, read where the visits are built (run.ts).
 
 export interface Instrument {
-  /** AN-1, AN-2, ... stage by stage and, inside a stage, in the list order of the analyzers that have the stage (spec 4.5.2). */
+  /** AN-1, AN-2, ... group by group and, inside a group, in the list order of the analyzers that have the group (spec 4.5.2). */
   id: string;
-  /** The index of the stage of the plan this instrument serves. */
+  /** The index in the plan of the first stage of the group this instrument serves: its group, and (rule R5) the method it starts with. */
   stage: number;
   /** The analyzer profile whose analyzer this instrument belongs to. */
   profile: string;
@@ -120,23 +121,51 @@ const messageOf = (problem: FleetProblem): string => {
   }
 };
 
-const fleetOf = <S>(analyzers: string[], distinct: readonly Profile[], routeOf: (profile: Profile) => S[]): Fleet<S> => {
+/** What this module reads of a stage of the plan: its group, and its method and analytes to name it in a message. */
+interface PlanStage {
+  group: string;
+  method_id?: string;
+  analytes: { id: string }[];
+}
+
+const fleetOf = <S extends PlanStage>(analyzers: string[], distinct: readonly Profile[], routeOf: (profile: Profile) => S[]): Fleet<S> => {
   const plan: S[] = [];
-  const first = new Map<string, { offset: number; stages: number }>();
+  const firsts = new Map<string, number[]>(); // per profile, the plan index of the first stage of each of its groups, in order
   for (const profile of distinct) {
     const stages = routeOf(profile);
-    first.set(profile.profile_id, { offset: plan.length, stages: stages.length });
+    const seen = new Set<string>();
+    const first: number[] = [];
+    stages.forEach((st, k) => {
+      if (!seen.has(st.group)) first.push(plan.length + k);
+      seen.add(st.group);
+    });
+    firsts.set(profile.profile_id, first);
     plan.push(...stages);
   }
-  const depth = Math.max(...[...first.values()].map((f) => f.stages));
+  const depth = Math.max(...[...firsts.values()].map((f) => f.length));
   const instruments: Instrument[] = [];
-  for (let s = 0; s < depth; s++) {
+  for (let g = 0; g < depth; g++) {
     for (const profile of analyzers) {
-      const f = first.get(profile) as { offset: number; stages: number };
-      if (s < f.stages) instruments.push({ id: `AN-${instruments.length + 1}`, stage: f.offset + s, profile });
+      const stage = (firsts.get(profile) as number[])[g];
+      if (stage !== undefined) instruments.push({ id: `AN-${instruments.length + 1}`, stage, profile });
     }
   }
   return { analyzers, plan, instruments };
+};
+
+/** The name of a stage in a message: its method, or its analytes when it names none. */
+const stageName = (st: PlanStage): string => st.method_id ?? st.analytes.map((a) => a.id).join("+");
+
+/** Rule R14: the raw layer maps one instrument to one stage, so it is refused for a group that holds two stages of one instrument (`plan` is `Fleet.plan`). */
+export const refuseRawSharedGroup = (scenario: string, plan: readonly PlanStage[]): void => {
+  const held = new Map<string, PlanStage>();
+  for (const st of plan) {
+    const other = held.get(st.group);
+    if (other !== undefined) {
+      throw new Error(`scenario ${scenario}: raw_layer cannot be combined with the group ${st.group}, which holds the stages ${stageName(other)} and ${stageName(st)} of one instrument; the raw layer maps one instrument to one stage (spec section 12.2, rule R14)`);
+    }
+    held.set(st.group, st);
+  }
 };
 
 /**
@@ -144,7 +173,7 @@ const fleetOf = <S>(analyzers: string[], distinct: readonly Profile[], routeOf: 
  * With a list: the length is `analyzer_count`; a group name belongs to one profile; every analyte of the menu (the route of `profiles.analyzer`) is measured by some
  * listed analyzer; no analyte is measured by two listed profiles (rule B), which also keeps the noise keys of one sample apart (the key names the analyte).
  */
-export const loadFleet = <S>(scenario: string, listed: readonly string[] | undefined, menu: Profile, count: number, lookup: ProfileLookup, routeOf: (profile: Profile) => S[]): Fleet<S> => {
+export const loadFleet = <S extends PlanStage>(scenario: string, listed: readonly string[] | undefined, menu: Profile, count: number, lookup: ProfileLookup, routeOf: (profile: Profile) => S[]): Fleet<S> => {
   if (listed === undefined) return fleetOf(Array.from({ length: count }, () => menu.profile_id), [menu], routeOf);
   if (listed.length !== count) {
     throw new Error(`scenario ${scenario}: analyzer_profiles names ${plural(listed.length, "analyzer profile")} but analyzer_count is ${count}; name one analyzer profile per analyzer, analyzer 1 first (spec section 4.5)`);

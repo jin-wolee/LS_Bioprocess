@@ -1,5 +1,5 @@
 import { runL3 } from "./analysis.ts";
-import type { L3Input, L3Run, L3Window } from "./analysis.ts";
+import type { L3Input, L3Run, L3Visit, L3Window } from "./analysis.ts";
 import { breakoutEvents } from "./breakout/events.ts";
 import type { BreakoutPlan } from "./breakout/plan.ts";
 import { checkStops, scriptOf, withScript } from "./breakout/script.ts";
@@ -8,7 +8,7 @@ import type { Event } from "./generated/event.schema";
 import { buildInstruments } from "./instrument.ts";
 import type { Instruments } from "./instrument.ts";
 import { makeMeasure } from "./measure.ts";
-import type { StageCfg } from "./measure.ts";
+import type { SampleKind, StageCfg } from "./measure.ts";
 import { observe, observeSensors } from "./observe.ts";
 import type { ObservableSensorSeries } from "./observe.ts";
 import { runProcess } from "./process.ts";
@@ -54,6 +54,29 @@ export interface ScenarioRun {
   instruments: Instruments;
 }
 
+/** The visits of a request of `kind`, in plan order (rule R5): the stages whose `applies_to` names the kind. A transfer time belongs to the stage that follows the first visit, as before. */
+export const visitsFor = (route: readonly StageCfg[], kind: SampleKind): L3Visit[] =>
+  route.filter((st) => st.applies_to.includes(kind)).map((st, k) => ({
+    group: st.group,
+    service_s: st.service_s,
+    ...(st.method_id !== undefined && { method_id: st.method_id }),
+    ...(k > 0 && st.transfer_s !== undefined && { transfer_s: st.transfer_s }),
+  }));
+
+/**
+ * The setup table of the L3 input (spec 4.4, rule R5): for each group of the plan, `setup_s` of its profile (A030; 0 when the profile states none) for every ordered pair of different methods of its
+ * stages, in both directions. A group with one method, or none, has no pair, so every fleet before S4 has no entry. The core keys the table by the method pair alone.
+ */
+export const setupOf = (route: readonly StageCfg[]): L3Input["setup"] => {
+  const groups = new Map<string, { methods: string[]; seconds: number }>();
+  for (const st of route) {
+    const g = groups.get(st.group) ?? { methods: [], seconds: st.setup_s ?? 0 };
+    if (st.method_id !== undefined && !g.methods.includes(st.method_id)) g.methods.push(st.method_id);
+    groups.set(st.group, g);
+  }
+  return [...groups.values()].flatMap(({ methods, seconds }) => methods.flatMap((from) => methods.filter((to) => to !== from).map((to) => ({ from_method: from, to_method: to, seconds }))));
+};
+
 const buildL3Input = (cfg: ScenarioConfig, samples: readonly SampleRecord[]): L3Input => {
   const a = cfg.analysis;
   const roster = cfg.sampling;
@@ -76,7 +99,7 @@ const buildL3Input = (cfg: ScenarioConfig, samples: readonly SampleRecord[]): L3
     seed: cfg.seed,
     policy: cfg.policy,
     analyzers,
-    setup: [], // one method per group in every profile of S1b, so no changeover; a second method brings the table (S4, HPLC contention)
+    setup: setupOf(a.route),
     windows,
     requests: drawn.map((s, i) => ({
       request_id: s.sample_id,
@@ -84,12 +107,7 @@ const buildL3Input = (cfg: ScenarioConfig, samples: readonly SampleRecord[]): L3
       arrive_s: s.arrived_s,
       sampled_s: s.drawn_s,
       deadline_s: s.deadline_s,
-      visits: a.route.map((st, k) => ({
-        group: st.group,
-        service_s: st.service_s,
-        ...(st.method_id !== undefined && { method_id: st.method_id }),
-        ...(k > 0 && st.transfer_s !== undefined && { transfer_s: st.transfer_s }),
-      })),
+      visits: visitsFor(a.route, "reactor"), // every request is a reactor sample until the pool samples of S4 batch 2b
     })),
     forced_outcomes: [],
   };
@@ -123,7 +141,8 @@ export const runScenario = (cfg: ScenarioConfig, opts: RunOptions = {}): Scenari
 
   const passed = new Map<string, number>();
   for (const r of l3.runs) if (r.outcome === "qc_passed") passed.set(r.request_id, (passed.get(r.request_id) ?? 0) + 1);
-  for (const s of sampling.samples) if (s.state === "drawn" && passed.get(s.sample_id) === cfg.analysis.route.length) s.state = "closed";
+  const visits = new Map(input.requests.map((r) => [r.request_id, r.visits.length]));
+  for (const s of sampling.samples) if (s.state === "drawn" && passed.get(s.sample_id) === visits.get(s.sample_id)) s.state = "closed";
 
   // one log: the header, then L1, L2, the instrument calibrations and the L3 events in time order; at an equal instant the layers keep this order
   const [header, ...l3Events] = l3.events as [Event, ...Event[]];

@@ -4,14 +4,13 @@ import type { L3Input, L3Output } from "../../src/analysis.ts";
 import { listFiles, readJson } from "../support/paths.ts";
 import { isValid, makeAjv } from "../support/schemas.ts";
 
-// S4 batch 1, red tests of SC15 (spec 12.4 FX15, FX15b, FX15c; rule R5): the changeover cost of one HPLC shared by two methods, under FIFO and under the policy `method_grouping`.
-// The three fixtures are typed by hand in tests/fixtures/hand_pending/ (the F5 format) from the spec text, before any run. They are NOT in tests/fixtures/hand/, because the parity test of the TS core
-// (engine/tests/fixtures.test.ts, which also checks the set of fixtures and one trace file per case) and the user-track SimPy test find F*.json there; S4 batch 2 moves them with the trace
-// files and the parity test, when the policy exists on both cores.
+// SC15 shared HPLC (spec 12.4 FX15, FX15b, FX15c; rule R5): the changeover cost of one HPLC shared by two methods, under FIFO and under the policy `method_grouping`. The three fixtures are typed by hand in
+// tests/fixtures/hand/ (the F5 format) from the spec text, before any run; engine/tests/fixtures.test.ts and traces.test.ts run them with the other hand fixtures (their pattern is ^FX?\d), and this file
+// states the numbers of each case in words.
 //
-// Convention of this batch: a case that needs the policy is `it.fails` until batch 2 builds it (the L3 core reads every policy that is not `edf` as FIFO, so the answer is the FIFO one: a wrong value).
-// Two kinds of case are green on arrival and say so: the FIFO cases (the semantics exist and batch 0 left them as they were: they check the hand arithmetic of the fixture against the core), and FX15c, whose
-// strict-head-of-line answer under `method_grouping` is also the FIFO answer, so it can only fail against a wrong implementation of the new policy.
+// History: S4 batch 1 typed the fixtures in tests/fixtures/hand_pending/ and committed the four policy cases as `it.fails`; S4 batch 2a built the policy (analysis_queue.ts, analysis.ts), moved the files, and
+// flipped those four cases to `it`. Two kinds of case were green on arrival and stay so: the FIFO cases (the semantics existed and batch 0 left them as they were: they check the hand arithmetic of the
+// fixture against the core), and FX15c, whose strict-head-of-line answer under `method_grouping` is also the FIFO answer, so it could only fail against a wrong implementation of the new policy.
 
 interface RunRow {
   request_id: string;
@@ -41,7 +40,7 @@ const sortRuns = (runs: readonly RunRow[]): RunRow[] =>
   [...runs].sort((a, b) => a.start_s - b.start_s || (a.analyzer < b.analyzer ? -1 : a.analyzer > b.analyzer ? 1 : 0) || (a.request_id < b.request_id ? -1 : a.request_id > b.request_id ? 1 : 0) || a.attempt - b.attempt);
 
 const FILES = ["FX15_changeover.json", "FX15b_two_instruments.json", "FX15c_strict_head.json"];
-const fixtures = FILES.map((f) => readJson<Fixture>("tests", "fixtures", "hand_pending", f));
+const fixtures = FILES.map((f) => readJson<Fixture>("tests", "fixtures", "hand", f));
 const byCase = new Map(fixtures.flatMap((f) => f.cases).map((c) => [c.case, c] as const));
 const caseOf = (name: string): Case => byCase.get(name) as Case;
 
@@ -76,9 +75,9 @@ describe("SC15 shared HPLC: the fixtures FX15, FX15b and FX15c are in place", ()
     expect([...byCase.values()].map((c) => c.inputs.policy)).toEqual(["fifo", "method_grouping", "fifo", "method_grouping", "method_grouping"]);
   });
 
-  it("Given the files in hand_pending Then the parity test of the TS core does not find them yet (it reads F<digit>*.json in tests/fixtures/hand)", () => {
-    expect(listFiles("tests", "fixtures", "hand").filter((f) => FILES.includes(f))).toEqual([]);
-    expect(listFiles("tests", "fixtures", "hand").filter((f) => /FX15/.test(f))).toEqual([]);
+  it("Given the files in tests/fixtures/hand Then the discovery pattern of the TS parity test finds the three, and tests/fixtures/hand_pending is gone", () => {
+    expect(listFiles("tests", "fixtures", "hand").filter((f) => /^FX?\d.*\.json$/.test(f) && /FX15/.test(f))).toEqual(FILES);
+    expect(listFiles("tests", "fixtures")).not.toContain("hand_pending");
   });
 
   it("Given each case input Then it validates against trace.schema.json, whose policy enum lists method_grouping since S4 batch 1", () => {
@@ -97,11 +96,11 @@ describe("SC15 changeover (FX15): titer P, SEC Q and titer R queue at 09:00 on o
     expect([busy, productive]).toEqual([caseOf("FX15-fifo").expected.busy_s, caseOf("FX15-fifo").expected.productive_s]);
   });
 
-  it.fails("Given method_grouping When the queue runs Then P 32400-32460, R 32460-32520 with no setup, and Q has one setup and runs 36120-36300 [red: the policy is not built, the core serves FIFO (S4 batch 2)]", () => {
+  it("Given method_grouping When the queue runs Then P 32400-32460, R 32460-32520 with no setup, and Q has one setup and runs 36120-36300", () => {
     expect(sortRuns(outputOf("FX15-grouping").runs)).toEqual(caseOf("FX15-grouping").expected.runs);
   });
 
-  it.fails("Given method_grouping Then the HPLC is busy 3900 s: one setup, 3600 s less than FIFO [red: the policy is not built (S4 batch 2)]", () => {
+  it("Given method_grouping Then the HPLC is busy 3900 s: one setup, 3600 s less than FIFO", () => {
     const { busy, productive } = times(outputOf("FX15-grouping"));
     expect([busy, productive]).toEqual([caseOf("FX15-grouping").expected.busy_s, caseOf("FX15-grouping").expected.productive_s]);
   });
@@ -114,19 +113,19 @@ describe("SC15 two instruments (FX15b): AN-1 holds method T, AN-2 holds method S
     expect([busy, productive]).toEqual([caseOf("FX15b-fifo").expected.busy_s, caseOf("FX15b-fifo").expected.productive_s]);
   });
 
-  it.fails("Given method_grouping When the queue runs Then AN-1 takes T1 and AN-2 takes S1, both without setup, 32400-33000 [red: the policy is not built; machine-first dispatch is S4 batch 2]", () => {
+  it("Given method_grouping When the queue runs Then AN-1 takes T1 and AN-2 takes S1, both without setup, 32400-33000 (machine-first dispatch)", () => {
     expect(sortRuns(outputOf("FX15b-grouping").runs)).toEqual(caseOf("FX15b-grouping").expected.runs);
   });
 
-  it.fails("Given method_grouping Then each instrument is busy 600 s, all of it productive, against 1500 s each under FIFO [red: the policy is not built (S4 batch 2)]", () => {
+  it("Given method_grouping Then each instrument is busy 600 s, all of it productive, against 1500 s each under FIFO", () => {
     const { busy, productive } = times(outputOf("FX15b-grouping"));
     expect([busy, productive]).toEqual([caseOf("FX15b-grouping").expected.busy_s, caseOf("FX15b-grouping").expected.productive_s]);
   });
 });
 
 describe("SC15 strict head of line (FX15c): one instrument, window 09:15-09:25, A and B method T, C method S", () => {
-  // Green on arrival, and it stays a guard: under FIFO, strict head of line also keeps C behind B, so the policy that is not built yet gives this answer by accident. Batch 2 must keep it green
-  // with the real policy; a rule that lets C run at 09:10 (33000-33300, a backfill) fails it, and so does a machine that skips B and takes the next entry.
+  // Green on arrival, and it stays a guard: under FIFO, strict head of line also keeps C behind B, so the unbuilt policy gave this answer by accident. The real policy keeps it green;
+  // a rule that lets C run at 09:10 (33000-33300, a backfill) fails it, and so does a machine that skips B and takes the next entry.
   it("Given method_grouping When B does not clear the window Then the machine stays idle: A 32400-33000, B 33900-34500, C 34500-34800, and C does not run at 09:10", () => {
     const runs = sortRuns(outputOf("FX15c").runs);
     expect(runs).toEqual(caseOf("FX15c").expected.runs);

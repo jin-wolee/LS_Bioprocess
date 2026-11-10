@@ -1,4 +1,4 @@
-import type { MeasureFn, MeasuredResult } from "./analysis.ts";
+import type { L3Visit, MeasureFn, MeasuredResult } from "./analysis.ts";
 import type { Profile } from "./generated/profile.schema";
 import type { Instruments } from "./instrument.ts";
 import type { CultureState } from "./process.ts";
@@ -23,6 +23,9 @@ export interface AnalyteCfg {
   limit?: number;
 }
 
+/** What a request is: a sample drawn from a reactor, or (S4, spec 12.2 rules R4 and R5) a sample drawn from a pool. A stage names the kinds it serves in `applies_to`. */
+export type SampleKind = "reactor" | "pool";
+
 export interface StageCfg {
   /** The analyzer profile this stage belongs to (spec 4.5): the plan of a mixed fleet holds stages of several profiles. */
   profile: string;
@@ -31,12 +34,18 @@ export interface StageCfg {
   service_s: number;
   transfer_s?: number;
   method_id?: string;
+  /** The kinds of request that visit this stage, in plan order (rule R5): the profile's `applies_to`, `["reactor"]` when it names none. */
+  applies_to: SampleKind[];
+  /** The changeover between two methods of this stage's group (A030), from the profile's `setup_s`; absent when the profile states none (spec 4.4: no setup). */
+  setup_s?: number;
   storage: "ice" | "room_temperature" | "frozen";
   /** Dilution factors in the order they are tried; empty means no over-range check. */
   ladder: number[];
 }
 
 const FIELDS: Record<string, keyof CultureState> = { vcd: "vcd", viability: "viability", glucose: "glucose", lactate: "lactate", glutamine: "glutamine", titer: "titer", ph: "ph" };
+/** The values of a pool sample (rule R4): its truth map, not a culture state. The values arrive with the downstream truth run (S4 batch 2b); until then only the names are known. */
+const POOL_ANALYTES: readonly string[] = ["titer", "sec_hmw"];
 
 export const valueOf = (state: CultureState, analyte: string): number => {
   const field = FIELDS[analyte];
@@ -44,20 +53,29 @@ export const valueOf = (state: CultureState, analyte: string): number => {
   return state[field];
 };
 
+/** Rule R5, "Measurement": each kind a stage serves must have a source that knows the analyte (a culture state for a reactor, the pool truth map for a pool); an unknown one is rejected at load, not guessed. */
+const checkKnown = (analyte: string, kinds: readonly SampleKind[]): void => {
+  if (kinds.includes("reactor")) valueOf({ vcd: 0, viability: 0, glucose: 0, glutamine: 0, lactate: 0, titer: 0, ph: 0 }, analyte);
+  if (kinds.includes("pool") && !POOL_ANALYTES.includes(analyte)) throw new Error(`unknown analyte ${analyte}: the pool truth map has no such value`);
+};
+
 export const routeConfig = (analyzer: Profile): StageCfg[] =>
   (analyzer.route ?? []).map((st) => {
     const params = analyzer.params;
+    const applies_to: SampleKind[] = st.applies_to ?? ["reactor"];
     return {
       profile: analyzer.profile_id,
       group: st.group,
       service_s: param(params, st.service, "s"),
       ...(st.transfer !== undefined && { transfer_s: param(params, st.transfer, "s") }),
       ...(st.method_id !== undefined && { method_id: st.method_id }),
+      applies_to,
+      ...(params.setup_s !== undefined && { setup_s: param(params, "setup_s", "s") }),
       storage: st.storage,
       ladder: (st.dilution_factors ?? []).map((n) => param(params, n, "factor")),
       analytes: st.analytes.map((a) => {
         const noise = a.noise !== undefined ? (params[a.noise] as { value: number; unit: string }) : undefined;
-        valueOf({ vcd: 0, viability: 0, glucose: 0, glutamine: 0, lactate: 0, titer: 0, ph: 0 }, a.id); // an unknown analyte is rejected here, not guessed
+        checkKnown(a.id, applies_to);
         return {
           id: a.id,
           noiseRelative: noise?.unit === "%",
@@ -86,7 +104,10 @@ export interface MeasureDeps {
 export const makeMeasure = (d: MeasureDeps): MeasureFn => {
   const rung = new Map<string, number>(); // dilution rung reached by request and visit; a run is never concurrent with its own rerun
   return (ctx) => {
-    const stage = d.route[ctx.visit - 1] as StageCfg;
+    // The stage of a run is the one the visit names (group and method), not the visit's place in the request: a request visits only the stages that apply to its kind (rule R5).
+    const visit = ctx.request.visits[ctx.visit - 1] as L3Visit;
+    const stage = d.route.find((st) => st.group === visit.group && st.method_id === visit.method_id);
+    if (!stage) throw new Error(`request ${ctx.request.request_id} visit ${ctx.visit}: no stage in the plan has the group ${visit.group} and the method ${visit.method_id ?? "(none)"}`);
     const id = ctx.request.request_id;
     const sample = d.samples.get(id);
     if (!sample?.true_state) throw new Error(`request ${id} has no drawn sample`);

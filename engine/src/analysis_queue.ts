@@ -1,14 +1,16 @@
 // The queue policy of the L3 core (spec section 2.3): which waiting request is next in line. Plain data in, an index out: no machine, no clock, no event.
-// S4 batch 2 adds the policy `method_grouping` (spec section 12.2, rule R5) here, so the choice of the next request has one home.
+// The policy `method_grouping` (S4, spec section 12.2, rule R5) is here too, so the choice of the next request has one home.
 
-/** The order a queue is served in. */
-export type QueuePolicy = "fifo" | "edf";
+/** The order a queue is served in. `method_grouping` ignores deadlines and is chosen per machine (`groupedIndex`), the other two by the head of the queue (`headIndex`). */
+export type QueuePolicy = "fifo" | "edf" | "method_grouping";
 
 /** The parts of a queued entry the policy looks at. */
 export interface Queued {
   request: { deadline_s?: number };
   arrival: number;
   seq: number;
+  /** The method of the visit; absent when the visit names none. */
+  method?: string;
 }
 
 /** `a` goes before `b`: under edf by deadline first (no deadline means never), then by arrival time, then by seq. */
@@ -28,4 +30,22 @@ export const headIndex = (queue: readonly Queued[], policy: QueuePolicy): number
     if (earlier(policy, e, queue[head] as Queued)) head = i;
   });
   return head;
+};
+
+/** The index of the earliest entry (arrival, then seq) that satisfies `keep`, or -1. */
+const earliestWhere = (queue: readonly Queued[], keep: (e: Queued) => boolean): number => {
+  let at = -1;
+  queue.forEach((e, i) => {
+    if (keep(e) && (at < 0 || earlier("fifo", e, queue[at] as Queued))) at = i;
+  });
+  return at;
+};
+
+/**
+ * Policy `method_grouping` (rule R5, steps 2 and 3): the entry a machine with `loaded` takes from a non-empty queue. The earliest entry of the loaded method; a visit with no method
+ * matches whatever is loaded, and a machine with nothing loaded matches everything. Only when none matches, the earliest entry of any method (the machine then pays the setup).
+ */
+export const groupedIndex = (queue: readonly Queued[], loaded: string | null): number => {
+  const same = earliestWhere(queue, (e) => loaded === null || e.method === undefined || e.method === loaded);
+  return same >= 0 ? same : earliestWhere(queue, () => true);
 };

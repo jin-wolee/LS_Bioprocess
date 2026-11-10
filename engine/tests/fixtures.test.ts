@@ -3,7 +3,7 @@ import { runL3 } from "../src/analysis.ts";
 import type { L3Input, L3Output } from "../src/analysis.ts";
 import { listFiles, readJson } from "./support/paths.ts";
 
-// Hand-calculated fixtures F1-F7 (docs/prompts/10 Step 3). Expected values were typed from the brief, never from engine output.
+// Hand-calculated fixtures F1-F7 (docs/prompts/10 Step 3) and, since S4 batch 2a, FX15, FX15b and FX15c (spec 12.4). Expected values were typed from the brief, never from engine output.
 // Times are exact (===). The runner is generic: it only knows the fixture file format.
 
 interface ExpectedRun {
@@ -43,7 +43,7 @@ const key = (e: { request_id?: unknown; attempt?: unknown; visit?: unknown }): s
 const sortRuns = <R extends { start_s: number; analyzer: string; request_id: string; attempt: number }>(runs: readonly R[]): R[] =>
   [...runs].sort((a, b) => a.start_s - b.start_s || (a.analyzer < b.analyzer ? -1 : a.analyzer > b.analyzer ? 1 : 0) || (a.request_id < b.request_id ? -1 : a.request_id > b.request_id ? 1 : 0) || a.attempt - b.attempt);
 
-const files = listFiles("tests", "fixtures", "hand").filter((f) => /^F\d.*\.json$/.test(f));
+const files = listFiles("tests", "fixtures", "hand").filter((f) => /^FX?\d.*\.json$/.test(f));
 const fixtures = files.map((f) => readJson<FixtureFile>("tests", "fixtures", "hand", f));
 const allCases = new Map(fixtures.flatMap((f) => f.cases).map((c) => [c.case, c] as const));
 const outputs = new Map<string, L3Output>();
@@ -57,10 +57,13 @@ const outputOf = (c: FixtureCase): L3Output => {
 };
 
 describe("Hand fixtures: the set is complete", () => {
-  it("F1, F1c, F2, F2b, F3, F4, F5, F6 and F7 exist with all their variants", () => {
-    expect(fixtures.map((f) => f.fixture).sort()).toEqual(["F1", "F1c", "F2", "F2b", "F3", "F4", "F5", "F6", "F7"]);
+  it("F1, F1c, F2, F2b, F3, F4, F5, F6, F7, FX15, FX15b and FX15c exist with all their variants", () => {
+    expect(fixtures.map((f) => f.fixture).sort()).toEqual(["F1", "F1c", "F2", "F2b", "F3", "F4", "F5", "F6", "F7", "FX15", "FX15b", "FX15c"]);
     expect([...allCases.keys()].sort()).toEqual(
-      ["F1", "F1b", "F1c", "F2-r1", "F2-r2", "F2-r3", "F2-r4", "F2-r5", "F2b-r1", "F2b-r2", "F3", "F3-control", "F3b", "F4", "F4-transfer60", "F5", "F5-initial-S", "F6", "F7", "F7-fifo"].sort(),
+      [
+        "F1", "F1b", "F1c", "F2-r1", "F2-r2", "F2-r3", "F2-r4", "F2-r5", "F2b-r1", "F2b-r2", "F3", "F3-control", "F3b", "F4", "F4-transfer60", "F5", "F5-initial-S", "F6", "F7", "F7-fifo",
+        "FX15-fifo", "FX15-grouping", "FX15b-fifo", "FX15b-grouping", "FX15c",
+      ].sort(),
     );
   });
 });

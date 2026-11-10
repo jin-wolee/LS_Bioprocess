@@ -14,8 +14,8 @@ import { makeAjv, rejected } from "../support/schemas.ts";
 
 // S4 batch 1: the analyzer profile `hplc_titer_sec` (spec 12.2 rule R5; ledger bundle A235). Expected values are typed by hand from rule R5 and the ledger entries A028, A029, A030, A229 and A235:
 // two stages in the group HPLC (one instrument, two methods), the titer stage for reactor and pool samples, the SEC stage for pool samples only, the changeover A030 of 60 min = 3600 s.
-// The data checks are green on arrival (the file is the deliverable of this batch). What needs engine code that does not exist yet is `it.fails`: the measurement lookup by group and method, which
-// knows only the analytes of a culture state, so it refuses `sec_hmw` (S4 batch 2).
+// The data checks were green on arrival (the file is the deliverable of batch 1). The two loading cells were `it.fails` until S4 batch 2a: the analyte check of the route knew only the values of a culture
+// state, so it refused `sec_hmw`; it now takes the pool values for a stage that applies to `pool` (rule R5, "Measurement").
 
 const profile = (): Profile => lookup("analyzer", "hplc_titer_sec") as Profile;
 const entry = (id: string): FleetEntry => {
@@ -72,12 +72,12 @@ describe("Profile hplc_titer_sec: rule B and a shared group (spec 4.5.3, S4 note
 });
 
 describe("Profile hplc_titer_sec: loading it", () => {
-  it.fails("Given the profile When the route is read for the engine Then two stages in the group HPLC with services 60 s and 180 s [red: the measurement lookup knows only the analytes of a culture state and refuses sec_hmw (S4 batch 2, rule R5)]", () => {
+  it("Given the profile When the route is read for the engine Then two stages in the group HPLC with services 60 s and 180 s", () => {
     const stages = routeConfig(loadProfile(profile(), "analyzer"));
     expect(stages.map((s) => [s.group, s.method_id, s.service_s, s.analytes.map((a) => a.id)])).toEqual([["HPLC", "protein_a_titer", 60, ["titer"]], ["HPLC", "sec_purity", 180, ["sec_hmw"]]]);
   });
 
-  it.fails("Given the fleet allinone_atline and hplc_titer_sec When the scenario is loaded Then it loads, with 2 analyzers [red: the same refusal of sec_hmw at load (S4 batch 2, rule R5)]", () => {
+  it("Given the fleet allinone_atline and hplc_titer_sec When the scenario is loaded Then it loads, with 2 analyzers", () => {
     const doc = patched(rawScenario("default"), { settings: { reactor_count: 6, bay_size: 6, analyzer_count: 2 }, fields: { analyzer_profiles: ["allinone_atline", "hplc_titer_sec"] } });
     expect(loadScenario(doc, lookup).analysis.analyzers).toEqual(["allinone_atline", "hplc_titer_sec"]);
   });

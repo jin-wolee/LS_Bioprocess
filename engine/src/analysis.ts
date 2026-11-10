@@ -1,4 +1,4 @@
-import { headIndex } from "./analysis_queue.ts";
+import { groupedIndex, headIndex } from "./analysis_queue.ts";
 import type { QueuePolicy } from "./analysis_queue.ts";
 import { setupFor, setupTable } from "./analysis_setup.ts";
 import { PRIORITY, createEventQueue } from "./clock.ts";
@@ -11,7 +11,8 @@ import type { StreamKey } from "./rng.ts";
 //
 // Modelling choices recorded in docs/progress.md: no backfill (strict head of line); a run is checked against the windows of its
 // analyzer over its whole occupancy [t, t + setup + service); a later visit or a rerun joins the queue by arrival time, then seq.
-// The choice of the next request is analysis_queue.ts; the setup table is analysis_setup.ts.
+// The choice of the next request is analysis_queue.ts; the setup table is analysis_setup.ts. Policies fifo and edf serve the head of the queue to the lowest-index idle machine that clears the windows; the
+// policy method_grouping (spec 12.2, rule R5) is machine-first: each idle machine in turn is offered the queue (see `dispatch`).
 
 /** `over_range_unresolved` ends a visit still above the range at the last dilution: no rerun, no number (spec 2.3; audit A1, F3). */
 export type Outcome = "qc_passed" | "qc_failed" | "over_range" | "over_range_unresolved";
@@ -109,7 +110,13 @@ interface Entry {
   attempt: number;
   arrival: number;
   seq: number;
+  /** The method of the visit (what the policy method_grouping looks at). */
+  method?: string;
 }
+const entryOf = (request: L3Request, visit: number, attempt: number, arrival: number, seq: number): Entry => {
+  const method = (request.visits[visit - 1] as L3Visit).method_id;
+  return { request, visit, attempt, arrival, seq, ...(method !== undefined && { method }) };
+};
 interface Machine {
   id: string;
   group: string;
@@ -176,18 +183,38 @@ export const runL3 = (input: L3Input, opts: { onKey?: (key: StreamKey) => void; 
     q.push(begin + v.service_s, PRIORITY.visitFinished, seq++, { kind: "finish", run: { entry: e, machine: m, setup, start: begin } });
   };
 
-  const dispatch = (t: number): void => {
-    for (const [group, queue] of queues) {
-      while (queue.length > 0) {
-        const head = headIndex(queue, input.policy);
-        const entry = queue[head] as Entry;
-        const v = visitOf(entry);
-        const m = machines.find((x) => x.group === group && !x.busy && clear(x, t, setupFor(setups, x, v) + v.service_s));
-        if (!m) break; // strict head of line: nothing behind the head may start
-        queue.splice(head, 1);
-        start(m, entry, t);
+  // Policies fifo and edf: the head of the queue goes to the lowest-index idle machine that clears the windows; if none does, nothing behind the head may start (strict head of line).
+  const dispatchHead = (group: string, queue: Entry[], t: number): void => {
+    while (queue.length > 0) {
+      const head = headIndex(queue, input.policy);
+      const entry = queue[head] as Entry;
+      const v = visitOf(entry);
+      const m = machines.find((x) => x.group === group && !x.busy && clear(x, t, setupFor(setups, x, v) + v.service_s));
+      if (!m) break;
+      queue.splice(head, 1);
+      start(m, entry, t);
+    }
+  };
+
+  // Policy method_grouping (rule R5 steps 1 and 4): machine-first. The idle machines of the group, in analyzer order, are offered the queue and the offer repeats until no machine starts. A machine
+  // takes its own pick (`groupedIndex`); if that run does not clear the windows over its setup and service, the machine stays idle and takes no other entry, while the others are still offered.
+  const dispatchGrouped = (group: string, queue: Entry[], t: number): void => {
+    const mine = machines.filter((x) => x.group === group);
+    for (let started = true; started && queue.length > 0; ) {
+      started = false;
+      for (const m of mine) {
+        if (m.busy || queue.length === 0) continue;
+        const at = groupedIndex(queue, m.loaded);
+        const v = visitOf(queue[at] as Entry);
+        if (!clear(m, t, setupFor(setups, m, v) + v.service_s)) continue;
+        start(m, queue.splice(at, 1)[0] as Entry, t);
+        started = true;
       }
     }
+  };
+
+  const dispatch = (t: number): void => {
+    for (const [group, queue] of queues) (input.policy === "method_grouping" ? dispatchGrouped : dispatchHead)(group, queue, t);
   };
 
   const finish = (t: number, run: Active): void => {
@@ -210,7 +237,7 @@ export const runL3 = (input: L3Input, opts: { onKey?: (key: StreamKey) => void; 
     runs.push({ ...ids, setup_s: run.setup, start_s: run.start, end_s: t, outcome });
     if (outcome === "qc_failed" || outcome === "over_range") {
       // The failed attempt stays in the log; the same physical sample re-enters as attempt + 1 with a new seq. Nothing is held.
-      const again: Entry = { request: e.request, visit: e.visit, attempt: e.attempt + 1, arrival: t, seq: seq++ };
+      const again = entryOf(e.request, e.visit, e.attempt + 1, t, seq++);
       events.push({ type: "rerun_requested", t, request_id: ids.request_id, attempt: e.attempt, visit: e.visit, reason: outcome });
       const dilution = meas ? meas.next_dilution_factor : input.dilution_factor;
       if (outcome === "over_range" && dilution !== undefined) {
@@ -220,7 +247,7 @@ export const runL3 = (input: L3Input, opts: { onKey?: (key: StreamKey) => void; 
     } else if (e.visit < e.request.visits.length) {
       // a passed run, or one over range at the last dilution (terminal, spec 2.3), sends the sample on to its next visit
       const arrival = t + ((e.request.visits[e.visit] as L3Visit).transfer_s ?? 0);
-      q.push(arrival, PRIORITY.requestQueued, e.request.seq, { kind: "arrive", entry: { request: e.request, visit: e.visit + 1, attempt: 1, arrival, seq: e.request.seq } });
+      q.push(arrival, PRIORITY.requestQueued, e.request.seq, { kind: "arrive", entry: entryOf(e.request, e.visit + 1, 1, arrival, e.request.seq) });
     }
   };
 
@@ -230,7 +257,7 @@ export const runL3 = (input: L3Input, opts: { onKey?: (key: StreamKey) => void; 
     q.push(t, PRIORITY.dispatch, seq++, { kind: "dispatch" });
   };
 
-  for (const r of input.requests) q.push(r.arrive_s, PRIORITY.requestQueued, r.seq, { kind: "arrive", entry: { request: r, visit: 1, attempt: 1, arrival: r.arrive_s, seq: r.seq } });
+  for (const r of input.requests) q.push(r.arrive_s, PRIORITY.requestQueued, r.seq, { kind: "arrive", entry: entryOf(r, 1, 1, r.arrive_s, r.seq) });
   for (const w of input.windows) {
     q.push(w.start_s, PRIORITY.capacityRemoved, seq++, { kind: "window", w, edge: "start" });
     q.push(w.end_s, PRIORITY.capacityRestored, seq++, { kind: "window", w, edge: "end" });

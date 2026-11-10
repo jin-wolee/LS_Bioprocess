@@ -18,9 +18,9 @@ interface HandCase {
 }
 const ajv = makeAjv();
 
-describe("Trace export: hand fixtures F1-F7 and their variants", () => {
+describe("Trace export: hand fixtures F1-F7, FX15, FX15b, FX15c and their variants", () => {
   const cases = listFiles("tests", "fixtures", "hand")
-    .filter((f) => /^F\d.*\.json$/.test(f))
+    .filter((f) => /^FX?\d.*\.json$/.test(f))
     .flatMap((f) => readJson<{ cases: HandCase[] }>("tests", "fixtures", "hand", f).cases);
 
   it("there is one trace per fixture case", () => {

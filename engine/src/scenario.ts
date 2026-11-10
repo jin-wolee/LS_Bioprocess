@@ -1,10 +1,11 @@
+import type { QueuePolicy } from "./analysis_queue.ts";
 import { loadBreakout } from "./breakout/config.ts";
 import type { BreakoutConfig } from "./breakout/config.ts";
 import { planBreakout } from "./breakout/plan.ts";
 import { wholeSeconds } from "./clock.ts";
 import type { Param } from "./generated/profile.schema";
 import type { Scenario } from "./generated/scenario.schema";
-import { loadBays, loadFleet } from "./fleet.ts";
+import { loadBays, loadFleet, refuseRawSharedGroup } from "./fleet.ts";
 import type { Instrument } from "./fleet.ts";
 import { instrumentConfig } from "./instrument.ts";
 import type { InstrumentConfig } from "./instrument.ts";
@@ -62,7 +63,7 @@ export interface RawSettings {
 export interface ScenarioConfig {
   scenario_id: string;
   seed: number;
-  policy: "fifo" | "edf";
+  policy: QueuePolicy;
   /** L5 feeds back into L1 (experiment 2). S1 builds only the open loop, so true is refused by the run. */
   feedback: boolean;
   /** Present only with `raw_layer` true; absent leaves every earlier scenario exactly as it was. */
@@ -131,13 +132,13 @@ export const loadScenario = (raw: unknown, lookup: ProfileLookup): ScenarioConfi
   const v = readAll(settings, { analyzers: ["analyzer_count", "analyzers"], rerun: ["rerun_probability", "fraction"], qcStart: ["qc_window_start_min", "min"], qcLength: ["qc_window_length_min", "min"] });
   if (!Number.isFinite(v.rerun) || v.rerun < 0 || v.rerun >= 1) throw new Error("scenario: rerun_probability must be at least 0 and less than 1");
   const fleet = loadFleet(sc.scenario_id, sc.analyzer_profiles, analyzer, v.analyzers, lookup, routeConfig);
+  if (rawLayer) refuseRawSharedGroup(sc.scenario_id, fleet.plan); // rule R14: the raw layer maps one instrument to one stage
   const plan = oneOf(sc.sampling_plan, ["burst", "staggered"], "burst", "sampling_plan");
   const label = oneOf(sc.label_method, ["handwritten", "preprinted_barcode", "issued_at_draw"], "handwritten", "label_method");
   return {
     scenario_id: sc.scenario_id,
     seed: sc.seed,
-    // S4 batch 1: the schema lists method_grouping, the loader still refuses it (batch 2 builds the policy and widens this list); the cast keeps the type of the config as it was.
-    policy: oneOf<ScenarioConfig["policy"]>(sc.queue_policy as ScenarioConfig["policy"] | undefined, ["fifo", "edf"], "fifo", "queue_policy"),
+    policy: oneOf(sc.queue_policy, ["fifo", "edf", "method_grouping"], "fifo", "queue_policy"),
     feedback: sc.feedback ?? false,
     ...(rawLayer && { raw: rawLayer }),
     ...(breakout && { breakout }),
