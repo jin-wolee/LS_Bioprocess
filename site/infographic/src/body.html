@@ -254,7 +254,7 @@
 <p class="rail" aria-hidden="true" data-i18n="nav.architectures">architectures</p>
 <div>
 <h2 id="h-arch" data-i18n="a.h2">One sample, three ways to record it</h2>
-<p data-i18n="a.lead">Three hard-coded architectures would hide which mechanism makes the difference. The design uses ten independent feature flags instead. A, B and C are presets of those flags (ADR-0005, ADR-0017, ADR-0020), and the ablation is C with exactly one flag switched off. B is built from features that simple laboratory systems really have: barcodes, automatic capture and an audit trail.</p>
+<p data-i18n="a.lead">Three hard-coded architectures would hide which mechanism makes the difference. The design uses eleven independent feature flags instead. A, B and C are presets of those flags (ADR-0005, ADR-0017, ADR-0020, ADR-0024), and the ablation is C with exactly one flag switched off. B is built from features that simple laboratory systems really have: barcodes, automatic capture and an audit trail.</p>
 <div class="presets" id="flag-presets" role="group" aria-label="Presets" data-i18n-aria="a.presets">
 <button type="button" class="btn" data-preset="A" aria-pressed="false"><span data-i18n="a.pA">A manual / Excel</span></button>
 <button type="button" class="btn" data-preset="B" aria-pressed="false"><span data-i18n="a.pB">B LIMS-lite</span></button>
@@ -271,9 +271,10 @@
 <label class="flag"><input type="checkbox" id="flag-audit_trail" checked><span class="fn">audit_trail</span><span class="fd" data-i18n="a.f8">what changed and when; operator and qualification of the draw</span></label>
 <label class="flag"><input type="checkbox" id="flag-material_lot_links" checked><span class="fn">material_lot_links</span><span class="fd" data-i18n="a.f9">the lot used in an inoculation or addition stored as a key</span></label>
 <label class="flag"><input type="checkbox" id="flag-equipment_links" checked><span class="fn">equipment_links</span><span class="fd" data-i18n="a.f10">the equipment item a batch used stored as a key</span></label>
+<label class="flag"><input type="checkbox" id="flag-derivation_links" checked><span class="fn">derivation_links</span><span class="fd" data-i18n="a.f11">the harvest, its cycles and the pool they were merged into stored as keys</span></label>
 </fieldset>
 <p id="preset-readout" aria-live="polite" data-now="C"><span data-pr="A" data-i18n="a.rA">Flags match preset A.</span><span data-pr="B" data-i18n="a.rB">Flags match preset B.</span><span data-pr="C" data-i18n="a.rC">Flags match preset C.</span><span data-pr="custom" data-i18n="a.rX">Custom flag set: not one of the presets.</span></p>
-<p data-i18n="a.fnote"><code>material_lot_links</code> and <code>equipment_links</code> matter only when a contamination event is scripted: they decide whether an investigation can reach the other batches that shared a lot or an item. The matrix below has no row for that, so ticking them changes none of its cells.</p>
+<p data-i18n="a.fnote"><code>material_lot_links</code> and <code>equipment_links</code> matter only when a contamination event is scripted: they decide whether an investigation can reach the other batches that shared a lot or an item. The matrix below has no row for that, so ticking them changes none of its cells. <code>derivation_links</code> matters only when the scenario pools harvests, and the matrix has no row for it either.</p>
 <h3 data-i18n="a.h3a">The same sample under each preset</h3>
 <p data-i18n="a.recintro">Synthetic example record for the sample of the timeline above. A dash means the architecture cannot store that field.</p>
 <p class="scroll-hint" aria-hidden="true" data-i18n="ui.scroll">scroll sideways &rarr;</p>

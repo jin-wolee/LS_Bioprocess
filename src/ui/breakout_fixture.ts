@@ -5,7 +5,7 @@ import type { ReadyInfo } from "./state.ts";
 // A small `ready` payload with the Break-out data, and a hand-typed result, for the unit tests of the Break-out screen (src/ui/breakout_*.test.ts). Typed by hand, so a test of the page does not
 // depend on the engine; the real result is tested in engine/tests/lab/breakout.test.ts.
 
-export const FLAGS = [...BASE_FLAGS, "material_lot_links", "equipment_links"];
+export const FLAGS = [...BASE_FLAGS, "material_lot_links", "equipment_links", "derivation_links"];
 
 const flags = (on: readonly string[]): Record<string, boolean> => Object.fromEntries(FLAGS.map((f) => [f, on.includes(f)]));
 const preset = (id: string, on: readonly string[], ablated: string | null = null) => ({

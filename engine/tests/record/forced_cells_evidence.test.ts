@@ -44,7 +44,7 @@ describe("Duplicate or replayed file: the idempotency log (a VR-008 information 
 
 describe("Late correction: what an as-of read at the decision time (2500) returns for S1's glucose", () => {
   const read = (name: string) => resultsAsOf(at(LATE, name).ds, DECISION_AT).filter((r) => r.request_id === "S1" && r.analyte === "glucose").map((r) => r.value);
-  it.each(["C", "C-system_issued_id", "C-two_clocks", "C-instrument_state_snapshot", "C-write_time_keys", "C-ingest_idempotency", "C-audit_trail", "C-material_lot_links", "C-equipment_links"])(
+  it.each(["C", "C-system_issued_id", "C-two_clocks", "C-instrument_state_snapshot", "C-write_time_keys", "C-ingest_idempotency", "C-audit_trail", "C-material_lot_links", "C-equipment_links", "C-derivation_links"])(
     "Given %s (available_at and append_only_versions on) Then the read returns the pre-correction 5.1",
     (name) => expect(read(name)).toEqual([5.1]),
   );
@@ -148,7 +148,7 @@ describe("Every flag of ADR-0005 changes at least one cell when it is ablated fr
     const changed = ROWS.filter((row) => classify(row, config(`C-${flag}`)) !== classify(row, config("C")));
     expect(changed.length, `${flag} changed no cell`).toBeGreaterThan(0);
   });
-  it.each(["material_lot_links", "equipment_links"])("Given the recorders Then C minus %s equals C in every cell of the rows run: no break-out event exists, so nothing reads the flag (ADR-0017, ADR-0020)", (flag) => {
+  it.each(["material_lot_links", "equipment_links", "derivation_links"])("Given the recorders Then C minus %s equals C in every cell of the rows run: no break-out event and no downstream block exist, so nothing reads the flag (ADR-0017, ADR-0020, ADR-0024)", (flag) => {
     for (const row of ROWS) expect(classify(row, config(`C-${flag}`))).toBe(classify(row, config("C")));
   });
 });

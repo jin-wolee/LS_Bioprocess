@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "architecture.schema.json",
   "title": "Architecture",
-  "description": "A data architecture: the ten independent feature flags of docs/design/simulation_spec.md section 5 (ADR-0005; the ninth and tenth, ADR-0017 and ADR-0020) and the labelling method. Presets A, B and C are data under data/scenarios/architectures/. There is no eleventh flag: an unknown key under flags is rejected, and a new flag needs its own Proposed ADR.",
+  "description": "A data architecture: the eleven independent feature flags of docs/design/simulation_spec.md section 5 (ADR-0005; the ninth, tenth and eleventh, ADR-0017, ADR-0020 and ADR-0024) and the labelling method. Presets A, B and C are data under data/scenarios/architectures/. There is no twelfth flag: an unknown key under flags is rejected, and a new flag needs its own Proposed ADR.",
   "type": "object",
   "additionalProperties": false,
   "required": ["schema_version", "id", "flags", "labelling"],
@@ -12,7 +12,7 @@
     "flags": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["system_issued_id", "two_clocks", "available_at", "instrument_state_snapshot", "append_only_versions", "write_time_keys", "ingest_idempotency", "audit_trail", "material_lot_links", "equipment_links"],
+      "required": ["system_issued_id", "two_clocks", "available_at", "instrument_state_snapshot", "append_only_versions", "write_time_keys", "ingest_idempotency", "audit_trail", "material_lot_links", "equipment_links", "derivation_links"],
       "properties": {
         "system_issued_id": { "type": "boolean", "description": "On: the key is issued by the system at label creation. Off: typed or handwritten." },
         "two_clocks": { "type": "boolean", "description": "On: sampled_at and measured_at are stored separately. Off: one time is stored, the measured time." },
@@ -23,7 +23,8 @@
         "ingest_idempotency": { "type": "boolean", "description": "On: source event id and key, duplicates and replays are no-ops. Off: duplicates double count." },
         "audit_trail": { "type": "boolean", "description": "On: who, when and what changed, with operator id. Off: no history." },
         "material_lot_links": { "type": "boolean", "description": "On: an inoculation or a medium or feed addition stores the lot id as a key, and the recorder writes the consumed_in and seeded_from edges (ADR-0017). Off: no edge, at most a free-text lot name. Read only where lots exist (the break-out extension)." },
-        "equipment_links": { "type": "boolean", "description": "On: an equipment_use event stores the equipment id as a key, and the recorder writes the used_in edge (ADR-0020). Off: no edge, at most a free-text equipment name. Read only where equipment items exist (the break-out extension)." }
+        "equipment_links": { "type": "boolean", "description": "On: an equipment_use event stores the equipment id as a key, and the recorder writes the used_in edge (ADR-0020). Off: no edge, at most a free-text equipment name. Read only where equipment items exist (the break-out extension)." },
+        "derivation_links": { "type": "boolean", "description": "On: a harvest, a Protein A cycle and a pool are keyed items, the recorder writes the harvested_from, split_into and pooled_into edges, and the sample drawn from a pool stores the pool id as a key (ADR-0024). Off: no edge, at most a free-text note of the pooled harvests in the batch record. Read only where harvests, cycles and pools exist (the downstream extension)." }
       }
     },
     "labelling": { "type": "string", "enum": ["handwritten", "preprinted_barcode", "issued_at_draw"], "description": "The L2 labelling method (spec section 2.2); set independently of the flags." },

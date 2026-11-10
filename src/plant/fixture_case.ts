@@ -48,7 +48,7 @@ export const casePlan = (): ScenePlan => {
     ],
     records: [
       { architecture: "a_manual", flags_on: [], cards: [], holds: A_HOLDS },
-      { architecture: "c_context", flags_on: ["material_lot_links", "equipment_links"], cards: [], holds: C_HOLDS },
+      { architecture: "c_context", flags_on: ["material_lot_links", "equipment_links", "derivation_links"], cards: [], holds: C_HOLDS },
     ],
     lots: [
       { id: "ML-1", kind: "medium", uses: [{ unit: 0, t: 3000 }, { unit: 1, t: 3000 }] },

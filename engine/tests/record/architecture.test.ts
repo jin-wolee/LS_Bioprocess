@@ -7,17 +7,17 @@ import { ROOT, listFiles, readJson } from "../support/paths.ts";
 import type { Json } from "../support/schemas.ts";
 
 // S2a Step 1: the architecture schema, the three presets as data, and the ablation configs. Expected values are typed by hand from
-// spec section 5 and ADR-0005, ADR-0017, ADR-0020 (the flag table, the preset table, "no eleventh flag"; the ninth and tenth flags are the lot and equipment links of the break-out extension).
+// spec section 5 and ADR-0005, ADR-0017, ADR-0020, ADR-0024 (the flag table, the preset table, "no twelfth flag"; the ninth and tenth flags are the lot and equipment links of the break-out extension, the eleventh the derivation links of S4).
 
 const schema = readJson<Json>("data", "schemas", "architecture.schema.json");
 const validate = new Ajv2020({ strict: true, allErrors: true }).compile(schema);
 const preset = (name: string): Json => readJson<Json>("data", "scenarios", "architectures", `${name}.json`);
-const HAND_FLAGS = ["system_issued_id", "two_clocks", "available_at", "instrument_state_snapshot", "append_only_versions", "write_time_keys", "ingest_idempotency", "audit_trail", "material_lot_links", "equipment_links"];
+const HAND_FLAGS = ["system_issued_id", "two_clocks", "available_at", "instrument_state_snapshot", "append_only_versions", "write_time_keys", "ingest_idempotency", "audit_trail", "material_lot_links", "equipment_links", "derivation_links"];
 const none = (): Record<string, boolean> => Object.fromEntries(HAND_FLAGS.map((f) => [f, false]));
 const only = (...on: string[]): Record<string, boolean> => ({ ...none(), ...Object.fromEntries(on.map((f) => [f, true])) });
 
 describe("architecture.schema.json", () => {
-  it("is a draft 2020-12 schema with schema_version const 1 and exactly the ten flags of spec section 5", () => {
+  it("is a draft 2020-12 schema with schema_version const 1 and exactly the eleven flags of spec section 5", () => {
     expect(schema.$schema).toBe("https://json-schema.org/draft/2020-12/schema");
     const props = schema.properties as Record<string, Json>;
     expect((props.schema_version as Json).const).toBe("1");
@@ -27,7 +27,7 @@ describe("architecture.schema.json", () => {
     expect(flags.additionalProperties).toBe(false);
   });
 
-  it("names the same ten flags as the flag table of the spec (read from docs/design/simulation_spec.md, not typed here)", () => {
+  it("names the same eleven flags as the flag table of the spec (read from docs/design/simulation_spec.md, not typed here)", () => {
     const spec = readFileSync(join(ROOT, "docs", "design", "simulation_spec.md"), "utf8");
     const section = spec.slice(spec.indexOf("## 5. Data architecture"), spec.indexOf("Planned time is separate"));
     const fromSpec = [...section.matchAll(/^\| `([a-z_]+)` \|/gm)].map((m) => m[1]);
@@ -57,13 +57,14 @@ describe("presets A, B and C are data (spec section 5, ADR-0005)", () => {
     expect(preset("a_manual").labelling).toBe("handwritten");
   });
 
-  it("B has system_issued_id, ingest_idempotency, audit_trail and equipment_links on, material_lot_links off, and a pre-printed barcode (ADR-0020: B logs the equipment a batch used; ADR-0017: not the lots)", () => {
+  it("B has system_issued_id, ingest_idempotency, audit_trail and equipment_links on, material_lot_links and derivation_links off, and a pre-printed barcode (ADR-0020: B logs the equipment a batch used; ADR-0017: not the lots; ADR-0024: not the pooling)", () => {
     expect(preset("b_lims_lite").flags).toEqual(only("system_issued_id", "ingest_idempotency", "audit_trail", "equipment_links"));
     expect((preset("b_lims_lite").flags as Json).material_lot_links).toBe(false);
+    expect((preset("b_lims_lite").flags as Json).derivation_links).toBe(false);
     expect(preset("b_lims_lite").labelling).toBe("preprinted_barcode");
   });
 
-  it("C has all ten flags on and a label issued at the draw", () => {
+  it("C has all eleven flags on and a label issued at the draw", () => {
     expect(preset("c_context").flags).toEqual(only(...HAND_FLAGS));
     expect(preset("c_context").labelling).toBe("issued_at_draw");
   });
@@ -76,10 +77,12 @@ describe("presets A, B and C are data (spec section 5, ADR-0005)", () => {
 describe("rejections: the schema and parseArchitecture agree", () => {
   const c = (): Json => structuredClone(preset("c_context"));
   const bad: [string, (d: Json) => void, RegExp][] = [
-    ["an eleventh flag", (d) => { (d.flags as Json).capture_flag = true; }, /capture_flag/],
+    ["a twelfth flag", (d) => { (d.flags as Json).capture_flag = true; }, /capture_flag/],
     ["a missing ninth flag", (d) => { delete (d.flags as Json).material_lot_links; }, /material_lot_links/],
     ["a missing tenth flag", (d) => { delete (d.flags as Json).equipment_links; }, /equipment_links/],
+    ["a missing eleventh flag", (d) => { delete (d.flags as Json).derivation_links; }, /derivation_links/],
     ["a tenth flag that is not a boolean", (d) => { (d.flags as Json).equipment_links = 1; }, /equipment_links/],
+    ["an eleventh flag that is not a boolean", (d) => { (d.flags as Json).derivation_links = "on"; }, /derivation_links/],
     ["a missing flag", (d) => { delete (d.flags as Json).audit_trail; }, /audit_trail/],
     ["a flag that is not a boolean", (d) => { (d.flags as Json).two_clocks = "yes"; }, /two_clocks/],
     ["an unknown labelling method", (d) => { d.labelling = "typed"; }, /labelling/],
@@ -100,17 +103,18 @@ describe("rejections: the schema and parseArchitecture agree", () => {
     expect(() => parseArchitecture(doc)).toThrow(field);
   });
 
-  it("the message that said there was no ninth flag is replaced: an unknown flag is not one of the ten, and neither the message nor the schema still says there is no ninth flag or that there are eight", () => {
+  it("the message that said there was no eleventh flag is replaced: an unknown flag is not one of the eleven, and neither the message nor the schema still says there is no eleventh flag, no ninth flag, that there are eight or that there are ten", () => {
     const doc = c();
     (doc.flags as Json).capture_flag = true;
-    expect(() => parseArchitecture(doc)).toThrow(/not one of the ten flags \(there is no eleventh\)/);
+    expect(() => parseArchitecture(doc)).toThrow(/not one of the eleven flags \(there is no twelfth\)/);
     try {
       parseArchitecture(doc);
     } catch (e) {
-      expect((e as Error).message).not.toMatch(/no ninth|eight/);
+      expect((e as Error).message).not.toMatch(/no ninth|no eleventh|eight|\bten\b/);
     }
-    expect(String(schema.description)).toMatch(/ten independent feature flags/);
-    expect(String(schema.description)).not.toMatch(/no ninth|eight independent/);
+    expect(String(schema.description)).toMatch(/eleven independent feature flags/);
+    expect(String(schema.description)).toMatch(/no twelfth flag/);
+    expect(String(schema.description)).not.toMatch(/no ninth|no eleventh|eight independent|ten independent/);
   });
 
   it("source_of_record is optional and accepts the two systems of record of spec section 5", () => {
@@ -124,12 +128,12 @@ describe("rejections: the schema and parseArchitecture agree", () => {
   });
 });
 
-describe("ablation: C minus one flag, for each of the ten flags", () => {
+describe("ablation: C minus one flag, for each of the eleven flags", () => {
   const cfg = parseArchitecture(preset("c_context"));
 
-  it("gives ten configs, one per flag, in the order of the flag table", () => {
+  it("gives eleven configs, one per flag, in the order of the flag table", () => {
     const list = ABLATIONS(cfg);
-    expect(list.length).toBe(10);
+    expect(list.length).toBe(11);
     expect(list.map((a) => a.flag)).toEqual(HAND_FLAGS);
   });
 

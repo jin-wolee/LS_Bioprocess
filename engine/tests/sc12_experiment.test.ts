@@ -10,7 +10,7 @@ import { readJson } from "./support/paths.ts";
 import { loadSc12 } from "./support/sc12.ts";
 
 // SC12 Contamination break-out and walk-back, the experiment (spec 11.5, 11.8.4, rule S12): the five scenarios of data/scenarios/sc12_*.json and the experiment config
-// data/scenarios/experiments/sc12.json, run through the thirteen architectures. Structural relations only (spec 8, anti-gaming rule 8): that the truth is one run shared by every architecture, that
+// data/scenarios/experiments/sc12.json, run through the fourteen architectures. Structural relations only (spec 8, anti-gaming rule 8): that the truth is one run shared by every architecture, that
 // the report prints the inputs, that a zero denominator says so, that nothing is ordered. No value, sign or ordering of a metric is asserted: SC12 is reported and never gated. The seeds below are
 // test-only values, not the seed list of the experiment (that is written in the config, before any run).
 
@@ -19,7 +19,7 @@ const CONFIG = readJson("data", "scenarios", "experiments", "sc12.json");
 const IDS = [
   "a_manual", "b_lims_lite", "c_context", "c_context_minus_system_issued_id", "c_context_minus_two_clocks", "c_context_minus_available_at", "c_context_minus_instrument_state_snapshot",
   "c_context_minus_append_only_versions", "c_context_minus_write_time_keys", "c_context_minus_ingest_idempotency", "c_context_minus_audit_trail", "c_context_minus_material_lot_links",
-  "c_context_minus_equipment_links",
+  "c_context_minus_equipment_links", "c_context_minus_derivation_links",
 ];
 const FIVE = ["sc12_medium_lot", "sc12_seed_lot", "sc12_sampling", "sc12_equipment", "sc12_mycoplasma"];
 
@@ -62,7 +62,7 @@ describe("SC12 contamination break-out and walk-back: the experiment config and 
   });
 });
 
-describe("SC12 contamination break-out and walk-back: one truth run, thirteen architectures", () => {
+describe("SC12 contamination break-out and walk-back: one truth run, fourteen architectures", () => {
   const { input } = loadSc12(CONFIG, ["medium_lot", "equipment"]);
   const small = { ...input, seeds: SEEDS };
   let result: BreakoutResult;
@@ -78,7 +78,7 @@ describe("SC12 contamination break-out and walk-back: one truth run, thirteen ar
     }
   });
 
-  it("Given each architecture alone When it is recorded and investigated Then the truth log hash equals that of the thirteen together and that of an independent run of the scenario", async () => {
+  it("Given each architecture alone When it is recorded and investigated Then the truth log hash equals that of the fourteen together and that of an independent run of the scenario", async () => {
     const review = { timing: "next_shift_start" as const, reject_also: [] };
     for (const c of result.cases) {
       for (const [i, seed] of SEEDS.entries()) {
@@ -103,6 +103,16 @@ describe("SC12 contamination break-out and walk-back: one truth run, thirteen ar
       // the flag it reads is the one thing that differs, and it is printed as the reach of the architecture
       expect({ ...c, architecture: "", reach: null }).toEqual({ ...ce, architecture: "", reach: null });
       expect([c?.reach.equipment, ce?.reach.equipment]).toEqual([true, false]);
+    }
+  });
+
+  it("Given any SC12 case with no downstream block When C and C without derivation_links are scored Then they are equal in every metric of every seed (ADR-0024, rule R12: nothing reads the flag, and the 13 cells that existed before it do not move)", () => {
+    for (const c of result.cases) {
+      for (const o of c.outcomes) {
+        const [full, without] = ["c_context", "c_context_minus_derivation_links"].map((id) => o.cells.find((x) => x.architecture === id));
+        expect(without, `${c.case.case_id} seed ${o.seed}`).toBeDefined();
+        expect({ ...without, architecture: "" }, `${c.case.case_id} seed ${o.seed}`).toEqual({ ...full, architecture: "" });
+      }
     }
   });
 

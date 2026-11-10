@@ -11,7 +11,8 @@
     "ingest_idempotency": false,
     "audit_trail": false,
     "material_lot_links": false,
-    "equipment_links": false
+    "equipment_links": false,
+    "derivation_links": false
   },
   "labelling": "handwritten",
   "capture_path": "manual_transcription"

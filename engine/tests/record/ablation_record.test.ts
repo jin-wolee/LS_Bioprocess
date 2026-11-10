@@ -6,7 +6,7 @@ import { record } from "../../src/record/recorder.ts";
 import type { RecordedDataset } from "../../src/record/types.ts";
 import { SENSORS, WITH_REPLAY, arch } from "../support/record_fixture.ts";
 
-// S2a Step 1, ablations: C minus one flag, for each of the ten flags, recorded from one observable stream. The tables that differ
+// S2a Step 1, ablations: C minus one flag, for each of the eleven flags, recorded from one observable stream. The tables that differ
 // from C's are typed by hand from the On and Off columns of spec section 5 (the replayed S1 result gives ingest_idempotency
 // something to act on). A flag whose ablation changes nothing would be dead code in the recorder.
 
@@ -29,12 +29,13 @@ const EXPECTED: Record<FlagName, string[]> = {
   audit_trail: ["audit_event", "sample"], // operator_id and the history
   material_lot_links: [], // read only where lots exist (the break-out extension, ADR-0017): with no event no table changes
   equipment_links: [], // read only where equipment items exist (ADR-0020): the same
+  derivation_links: [], // read only where harvests, cycles and pools exist (ADR-0024; nothing reads it before the S4 recorder): the same
 };
 
 describe("recordAblations: C minus one flag, recorded", () => {
   const runs = recordAblations(input, arch(...FLAG_NAMES));
 
-  it("Given C When ablated Then there are ten datasets, one per flag, each named after the config it came from", () => {
+  it("Given C When ablated Then there are eleven datasets, one per flag, each named after the config it came from", () => {
     expect(runs.map((r) => r.flag)).toEqual([...FLAG_NAMES]);
     expect(runs.map((r) => r.dataset.architecture.id)).toEqual(FLAG_NAMES.map((f) => `${arch(...FLAG_NAMES).id}_minus_${f}`));
   });
@@ -48,7 +49,7 @@ describe("recordAblations: C minus one flag, recorded", () => {
     for (const r of runs.filter((x) => CORE.has(x.flag))) expect(differing(C(), r.dataset).length, r.flag).toBeGreaterThan(0);
   });
 
-  it("Given the ninth and tenth flags Then ablating either changes no table: with no break-out event nothing reads them (ADR-0017, ADR-0020)", () => {
+  it("Given the ninth, tenth and eleventh flags Then ablating any of them changes no table: with no break-out event and no downstream block nothing reads them (ADR-0017, ADR-0020, ADR-0024)", () => {
     for (const r of runs.filter((x) => !CORE.has(x.flag))) expect(differing(C(), r.dataset), r.flag).toEqual([]);
   });
 

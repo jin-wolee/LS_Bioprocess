@@ -14,20 +14,20 @@ import { makeEvalAjv, validates } from "../support/eval_schemas.ts";
 import { ALL_ARCHS, ALL_IDS, STAFF, openLoopInput } from "../support/open_loop_setup.ts";
 import { REVIEW } from "../support/review_setup.ts";
 
-// S2c2, experiment 1 (spec section 6.1): one truth run per seed, shared by A, B, C and the ten ablations of C. Structural relations only
+// S2c2, experiment 1 (spec section 6.1): one truth run per seed, shared by A, B, C and the eleven ablations of C. Structural relations only
 // (00 section 2 item 8): nothing here asserts a size, a sign or an ordering of a metric. Seeds are test-only values.
 
 const SEEDS = [11, 12];
 const input = openLoopInput(SEEDS);
 const truthOf = (seed: number) => runScenario({ ...input.scenario, seed });
 
-describe("Open loop: one truth run per seed, thirteen architectures", () => {
+describe("Open loop: one truth run per seed, fourteen architectures", () => {
   let out: OpenLoopResult;
   beforeAll(async () => {
     out = await runOpenLoop(input);
   });
 
-  it("Given two seeds Then the result lists the seeds in order, and per seed one cell for each of the thirteen architectures in the order of the list", () => {
+  it("Given two seeds Then the result lists the seeds in order, and per seed one cell for each of the fourteen architectures in the order of the list", () => {
     expect(out.seeds).toEqual(SEEDS);
     expect(out.outcomes.map((o) => o.seed)).toEqual(SEEDS);
     for (const o of out.outcomes) {
@@ -69,8 +69,8 @@ describe("Open loop: one truth run per seed, thirteen architectures", () => {
   });
 });
 
-describe("Open loop: the truth log_hash is identical across all thirteen architectures, for every seed", () => {
-  it("Given each architecture alone Then its truth log_hash equals that of the thirteen together and that of an independent run of the scenario", async () => {
+describe("Open loop: the truth log_hash is identical across all fourteen architectures, for every seed", () => {
+  it("Given each architecture alone Then its truth log_hash equals that of the fourteen together and that of an independent run of the scenario", async () => {
     const together = await runOpenLoop(input);
     for (const [i, seed] of SEEDS.entries()) {
       const independent = await logHash(truthOf(seed).events);

@@ -24,7 +24,7 @@ export interface Scenario {
   sampling_plan?: "burst" | "staggered";
   label_method?: "handwritten" | "preprinted_barcode" | "issued_at_draw";
   /**
-   * The raw device layer of ADR-0014 (spec section 2.4). Absent means false: every earlier scenario keeps a byte-identical event log. Not one of the ten flags.
+   * The raw device layer of ADR-0014 (spec section 2.4). Absent means false: every earlier scenario keeps a byte-identical event log. Not one of the eleven flags.
    */
   raw_layer?: boolean;
   /**

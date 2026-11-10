@@ -4,7 +4,7 @@ import type { Cell } from "./cells.ts";
 // the flag table and the rule table under it, the One-flag-off column of ADR-0005, the S2a and S2b rulings (data_model section 7; spec "Notes from S2b"),
 // and the author decisions of 2026-10-29 on the clock row and the instrument row (spec "Notes from S2c1").
 // Columns, in order: A, B, C, then C minus system_issued_id, two_clocks, available_at, instrument_state_snapshot, append_only_versions, write_time_keys,
-// ingest_idempotency, audit_trail, material_lot_links, equipment_links. B is system_issued_id + ingest_idempotency + audit_trail + equipment_links; C has all ten.
+// ingest_idempotency, audit_trail, material_lot_links, equipment_links, derivation_links. B is system_issued_id + ingest_idempotency + audit_trail + equipment_links; C has all eleven.
 
 const P: Cell = "prevented";
 const I: Cell = "invisible";
@@ -12,11 +12,11 @@ const I: Cell = "invisible";
 type Row = readonly Cell[];
 
 /**
- * The ninth and tenth flags (ADR-0017, ADR-0020) are read only with a break-out event. These rows have none, so C minus either flag equals C in every cell: each table below types the
- * eleven cells of A, B, C and the eight ablations by hand and gains two cells that repeat C's (the third). The columns are then A, B, C, the eight ablations, C minus material_lot_links
- * and C minus equipment_links.
+ * The ninth, tenth and eleventh flags (ADR-0017, ADR-0020, ADR-0024) are read only with a break-out event or a downstream block. These rows have neither, so C minus any of the three
+ * equals C in every cell: each table below types the eleven cells of A, B, C and the eight ablations by hand and gains three cells that repeat C's (the third). The columns are then
+ * A, B, C, the eight ablations, C minus material_lot_links, C minus equipment_links and C minus derivation_links.
  */
-export const plusLinks = <T>(row: readonly T[]): T[] => [...row, row[2] as T, row[2] as T];
+export const plusLinks = <T>(row: readonly T[]): T[] => [...row, row[2] as T, row[2] as T, row[2] as T];
 
 /**
  * label or transcription error. system_issued_id prevents it. Without it nothing sees it: VR-014 needs the registry that system_issued_id gives, and
@@ -63,10 +63,10 @@ export const RERUN_CELLS: Row = plusLinks([I, "detected:audit_event", P, P, P, P
 
 /**
  * instrument effect between analyzers. Nothing prevents it. A bridging study detects it when the record holds a control_id pair measured on both analyzers
- * and the analyzer identity (author decision of 2026-10-29: ADR-0005 read literally, free text suffices). The ten flags are the only differences between
+ * and the analyzer identity (author decision of 2026-10-29: ADR-0005 read literally, free text suffices). The eleven flags are the only differences between
  * architectures and none owns the control_id of the plan or the analyzer name, so every architecture holds both: detected everywhere.
  */
-export const INSTRUMENT_CELLS: Row = Array<Cell>(13).fill("detected:bridging_study");
+export const INSTRUMENT_CELLS: Row = Array<Cell>(14).fill("detected:bridging_study");
 
 /**
  * instrument effect within an analyzer: a reagent lot step. Nothing prevents it. The effect is attributable only where the runs link to the instrument state

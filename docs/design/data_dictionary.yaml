@@ -16,7 +16,7 @@
 # equipment_id of the earlier tables, the confirming tests as master data and the machines of 15.2. They exist in a dataset only when the recorder was given the master data of a scenario with a break-out block
 # (absent, not null, otherwise). Break-out batch 4 adds the investigation, a step after recording on the recorded side: it places the rows of quality_hold, gives the deviation its estimated onset, assumed
 # lag and closing, moves lots and equipment items into on_hold and quarantined, and writes the retro-flag versions of data_model 15.3 (result.hold_id and the hold, person and reason on the audit event of
-# a flag). Break-out batch 5 adds the mycoplasma confirming tests (A144 to A146) to the master data. The CLI records FX12a, FX12e and FX12m under the thirteen configurations and investigates them. # provisional: A144, A146
+# a flag). Break-out batch 5 adds the mycoplasma confirming tests (A144 to A146) to the master data. The CLI records FX12a, FX12e and FX12m under the fourteen configurations and investigates them. # provisional: A144, A146
 
 dictionary_version: "1"
 data_model: docs/design/data_model.md
@@ -52,7 +52,7 @@ confirming_tests:
 # ---- the recorded dataset (engine/src/record/types.ts) -----------------------------------------------------------------------------------------------------------------------------
 dataset:
   tables: [sample, analysis_request, run, instrument_state, result, audit_event, qualification, source_event, validation_finding, ingest_conflict, batch, process_event, material_lot, equipment, lineage_edge, deviation, quality_hold]
-  other: {architecture: "id, the ten flags and labelling of the architecture that recorded the dataset (spec section 5; material_lot_links and equipment_links, ADR-0017 and ADR-0020, are read only with a break-out event, so a dataset without one is the same with either on or off). The five break-out tables (material_lot, equipment, lineage_edge, deviation, quality_hold) are members of a dataset only when the recorder was given the master data of a scenario with a break-out block; without it they are absent, not empty", historian: "series (entity historian_series) and late rows (entity historian_value)", capture: "raw layer only: the capture path of the dataset ({path}); absent with the layer off", raw: "adapter_ingest only: the raw-side tables adapter, raw_file, raw_record and parse_error (data_model section 16.1) and, with a controller on a bay, the controller records alarm_event and batch_phase_record (section 16.4)"}
+  other: {architecture: "id, the eleven flags and labelling of the architecture that recorded the dataset (spec section 5; material_lot_links, equipment_links and derivation_links, ADR-0017, ADR-0020 and ADR-0024, are read only with a break-out event or a downstream block, so a dataset without one is the same with any of them on or off). The five break-out tables (material_lot, equipment, lineage_edge, deviation, quality_hold) are members of a dataset only when the recorder was given the master data of a scenario with a break-out block; without it they are absent, not empty", historian: "series (entity historian_series) and late rows (entity historian_value)", capture: "raw layer only: the capture path of the dataset ({path}); absent with the layer off", raw: "adapter_ingest only: the raw-side tables adapter, raw_file, raw_record and parse_error (data_model section 16.1) and, with a controller on a bay, the controller records alarm_event and batch_phase_record (section 16.4)"}
 
 entities:
   sample:

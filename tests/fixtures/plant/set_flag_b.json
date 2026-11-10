@@ -26,7 +26,8 @@
           "ingest_idempotency": true,
           "audit_trail": true,
           "material_lot_links": false,
-          "equipment_links": true
+          "equipment_links": true,
+          "derivation_links": false
         },
         "labelling": "preprinted_barcode",
         "capture_path": "adapter_ingest"

@@ -6,7 +6,7 @@ import type { QualificationInput } from "../../src/record/types.ts";
 import { SENSORS, STREAM, arch } from "../support/record_fixture.ts";
 
 // S2b, orchestrator decision 1 and ruling R1 (data_model section 14, question 7): a row-creation stamp is stored whenever a system writes the
-// rows, that is whenever at least one of the eight flags of ADR-0005 is on (the lot and equipment links of ADR-0017 and ADR-0020 read nothing without a break-out event and do not count, spec 11.8.6); the all-off configuration (architecture A, the spreadsheet) stores none, so
+// rows, that is whenever at least one of the eight flags of ADR-0005 is on (the lot, equipment and derivation links of ADR-0017, ADR-0020 and ADR-0024 read nothing without a break-out event or a downstream block and do not count, spec 11.8.6 and 12.8); the all-off configuration (architecture A, the spreadsheet) stores none, so
 // `ingested_at` is null and the rules that read it (VR-003, VR-004) are not evaluable for A. In layer-off runs the stamp equals the stamp of the
 // observable event (no ingestion delay is modelled before the raw layer). The column does not hang on one flag: ablating `ingest_idempotency`
 // from C must not also remove clock detection. A clock error makes the event stamp differ from the host receipt time; the injector hands the
@@ -26,7 +26,7 @@ describe("ingested_at of a result row", () => {
     expect(stamps(["system_issued_id", "ingest_idempotency", "audit_trail"])).toEqual([2000, 9000, 10000]);
   });
 
-  it("Given C (all ten flags) Then four rows store the event stamps 2000, 6500, 9000, 10000", () => {
+  it("Given C (all eleven flags) Then four rows store the event stamps 2000, 6500, 9000, 10000", () => {
     expect(stamps(ALL)).toEqual([2000, 6500, 9000, 10000]);
   });
 
@@ -40,7 +40,7 @@ describe("ingested_at of a result row", () => {
     expect(stamps([flag]).every((x) => x !== null)).toBe(true);
   });
 
-  it.each(["material_lot_links", "equipment_links"] as const)("Given only %s on Then no row stores a stamp: with no break-out event nothing reads the flag, so it makes no system that writes the rows", (flag) => {
+  it.each(["material_lot_links", "equipment_links", "derivation_links"] as const)("Given only %s on Then no row stores a stamp: with no break-out event and no downstream block nothing reads the flag, so it makes no system that writes the rows", (flag) => {
     expect(stamps([flag])).toEqual([null, null, null]);
   });
 

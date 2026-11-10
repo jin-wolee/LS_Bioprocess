@@ -1,6 +1,6 @@
 """The explainer counts the flags as the specification does (S3h4): a new flag cannot leave the page behind.
 
-The page said "eight independent feature flags" and listed eight after ADR-0017 and ADR-0020 had made ten. The expected list is typed by hand (the flag table of spec section 5, in its order) and
+The page said "eight independent feature flags" and listed eight after ADR-0017 and ADR-0020 had made ten; ADR-0024 made eleven. The expected list is typed by hand (the flag table of spec section 5, in its order) and
 compared with the table, with FLAG_NAMES in engine/src/record/architecture.ts, and with what the explainer says: every count of flags in either language, the flag list of the architectures
 section, the script's list and the presets. The page counts flags by the list and never by ordinal ("a ninth flag" went stale the same way), so an ordinal in its text fails too.
 """
@@ -13,7 +13,7 @@ from helpers import REPO
 
 FLAGS = [
     "system_issued_id", "two_clocks", "available_at", "instrument_state_snapshot", "append_only_versions",
-    "write_time_keys", "ingest_idempotency", "audit_trail", "material_lot_links", "equipment_links",
+    "write_time_keys", "ingest_idempotency", "audit_trail", "material_lot_links", "equipment_links", "derivation_links",
 ]
 PRESET_B = ["system_issued_id", "ingest_idempotency", "audit_trail", "equipment_links"]  # spec section 5, ADR-0020 (the author's choice, 2026-10-30)
 

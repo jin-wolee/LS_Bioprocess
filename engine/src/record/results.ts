@@ -22,7 +22,7 @@ import type { AuditEventRow, CaptureInput, IngestConflictRow, ResultRow, SourceE
 type Measured = Extract<ObservableEvent, { type: "result_measured" }>;
 type Flags = Record<FlagName, boolean>;
 
-/** A row-creation stamp exists where a system writes the rows: any of the eight flags of ADR-0005 on. Architecture A (all off) stores none. The lot and equipment links read nothing without a break-out event, so they do not count. */
+/** A row-creation stamp exists where a system writes the rows: any of the eight flags of ADR-0005 on. Architecture A (all off) stores none. The lot, equipment and derivation links read nothing without a break-out event or a downstream block, so they do not count. */
 export const storesIngestedAt = (flags: Flags): boolean => CORE_FLAG_NAMES.some((f) => flags[f]);
 
 /** The version of the content of a source event. The observable stream carries one, so the key is the same for a replay and for a changed value. */

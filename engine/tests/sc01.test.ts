@@ -27,13 +27,13 @@ describe("SC1 ordinary Tuesday", () => {
     }
   }, 120_000);
 
-  it("Given the ordinary-day scenario When A, B, C and the ten ablations are recorded Then there are thirteen datasets, each named after its configuration", () => {
-    expect(outputs.length).toBe(13);
+  it("Given the ordinary-day scenario When A, B, C and the eleven ablations are recorded Then there are fourteen datasets, each named after its configuration", () => {
+    expect(outputs.length).toBe(14);
     expect(outputs.map((o) => Object.keys(o.datasets))).toEqual(CONFIGS.map((c) => [c.config.id]));
     expect(outputs.map((o, i) => o.datasets[(CONFIGS[i] as (typeof CONFIGS)[number]).config.id]?.architecture.id)).toEqual(CONFIGS.map((c) => c.config.id));
   });
 
-  it("Given the same truth run When each configuration has been injected, recorded, validated and evaluated Then the truth log_hash is identical after every one of the thirteen", () => {
+  it("Given the same truth run When each configuration has been injected, recorded, validated and evaluated Then the truth log_hash is identical after every one of the fourteen", () => {
     expect(hashBefore).toMatch(/^[0-9a-f]{64}$/);
     expect(hashesAfter).toEqual(CONFIGS.map(() => hashBefore));
   });

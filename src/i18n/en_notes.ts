@@ -94,4 +94,8 @@ export const enNotes = {
   "flag.equipment_links.on": "a use of an equipment item stores the item id as a key, so the record links the item to the batches that used it",
   "flag.equipment_links.off": "no link; at most a free-text equipment name that a query cannot join",
   "flag.equipment_links.effect": "the other batches that used the same equipment item cannot be reached after a contamination; with no contamination event selected, C without this flag equals C",
+  "flag.derivation_links.label": "Derivation links",
+  "flag.derivation_links.on": "a harvest, a Protein A cycle and a pool are keyed items, so the record links a batch to its harvest, the harvest to its cycles and the cycles to the pool they were merged into",
+  "flag.derivation_links.off": "no link; at most a free-text note of the pooled harvests that a query cannot join",
+  "flag.derivation_links.effect": "the batches a pool result comes from cannot be named, and the pools and results downstream of an affected batch cannot be reached after a contamination; with no pool in the scenario, C without this flag equals C",
 } as const;

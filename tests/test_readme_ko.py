@@ -174,12 +174,12 @@ def test_it_says_how_it_works_as_the_english_does():
     assert "엔진 코드를 가져오지 않고 결과를 직접 계산하지도 않으며" in how and "같은 시드는 언제나 같은 실행을 냅니다" in how
 
 
-def test_it_names_the_ten_flags_and_the_three_presets_as_the_english_does():
+def test_it_names_the_eleven_flags_and_the_three_presets_as_the_english_does():
     compared = KO.split("## 무엇을 비교하는가", 1)[1].split("## 읽는 방법", 1)[0]
-    assert "플래그 열 개" in compared and "(ADR-0005, ADR-0017, ADR-0020)" in compared
+    assert "플래그 열한 개" in compared and "(ADR-0005, ADR-0017, ADR-0020, ADR-0024)" in compared
     assert re.search(r"^- A, 수작업 또는 엑셀: 켜진 플래그 없음\.$", compared, re.M)
     assert re.search(r"^- B, LIMS-lite: `system_issued_id`, `ingest_idempotency`, `audit_trail`, `equipment_links`\.", compared, re.M)
-    assert re.search(r"^- C, 맥락 보존: 열 개 모두\.", compared, re.M)
+    assert re.search(r"^- C, 맥락 보존: 열한 개 모두\.", compared, re.M)
     assert "(예시 시각, A102)" in compared and "(A103)" in compared and "08:40" in compared and "09:00" in compared and "09:25" in compared
     assert "`docs/design/simulation_spec.md`" in compared and "`docs/design/data_model.md`" in compared
 

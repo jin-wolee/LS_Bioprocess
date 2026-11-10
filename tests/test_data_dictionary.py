@@ -301,7 +301,7 @@ def test_the_break_out_states_the_runs_write_belong_to_their_machines_and_are_de
         seen = set(engine["tables"][entity]["state"]["values"])
         assert seen <= {t["to"] for t in machine["transitions"]} | {machine["initial"]}, entity
         assert seen == set(machine["emitted_states"]), f"{entity}: declared emitted_states differ from what the runs emitted"
-    # typed by hand: the end states of FX12a, FX12e and FX12m under the thirteen configurations (every lot is consumed or available, a quarantine is final, every deviation ends closed)
+    # typed by hand: the end states of FX12a, FX12e and FX12m under the fourteen configurations (every lot is consumed or available, a quarantine is final, every deviation ends closed)
     assert {e: set(d["state_machines"][e]["emitted_states"]) for e in ("material_lot", "equipment", "deviation", "quality_hold")} == {
         "material_lot": {"available", "in_use", "quarantined"}, "equipment": {"in_service", "quarantined"}, "deviation": {"opened", "closed"}, "quality_hold": {"closed"},
     }

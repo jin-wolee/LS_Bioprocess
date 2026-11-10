@@ -6,7 +6,7 @@
  */
 
 /**
- * A data architecture: the ten independent feature flags of docs/design/simulation_spec.md section 5 (ADR-0005; the ninth and tenth, ADR-0017 and ADR-0020) and the labelling method. Presets A, B and C are data under data/scenarios/architectures/. There is no eleventh flag: an unknown key under flags is rejected, and a new flag needs its own Proposed ADR.
+ * A data architecture: the eleven independent feature flags of docs/design/simulation_spec.md section 5 (ADR-0005; the ninth, tenth and eleventh, ADR-0017, ADR-0020 and ADR-0024) and the labelling method. Presets A, B and C are data under data/scenarios/architectures/. There is no twelfth flag: an unknown key under flags is rejected, and a new flag needs its own Proposed ADR.
  */
 export interface Architecture {
   schema_version: "1";
@@ -52,6 +52,10 @@ export interface Architecture {
      * On: an equipment_use event stores the equipment id as a key, and the recorder writes the used_in edge (ADR-0020). Off: no edge, at most a free-text equipment name. Read only where equipment items exist (the break-out extension).
      */
     equipment_links: boolean;
+    /**
+     * On: a harvest, a Protein A cycle and a pool are keyed items, the recorder writes the harvested_from, split_into and pooled_into edges, and the sample drawn from a pool stores the pool id as a key (ADR-0024). Off: no edge, at most a free-text note of the pooled harvests in the batch record. Read only where harvests, cycles and pools exist (the downstream extension).
+     */
+    derivation_links: boolean;
   };
   /**
    * The L2 labelling method (spec section 2.2); set independently of the flags.

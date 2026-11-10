@@ -130,7 +130,7 @@ describe("The record halls of the plan", () => {
     expect(plan.records.map((r) => r.flags_on)).toEqual([
       [],
       ["system_issued_id", "ingest_idempotency", "audit_trail", "equipment_links"],
-      ["system_issued_id", "two_clocks", "available_at", "instrument_state_snapshot", "append_only_versions", "write_time_keys", "ingest_idempotency", "audit_trail", "material_lot_links", "equipment_links"],
+      ["system_issued_id", "two_clocks", "available_at", "instrument_state_snapshot", "append_only_versions", "write_time_keys", "ingest_idempotency", "audit_trail", "material_lot_links", "equipment_links", "derivation_links"],
     ]);
     expect(plan.records.map((r) => r.cards.length)).toEqual([45, 45, 45]);
   });

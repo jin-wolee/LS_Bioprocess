@@ -16,6 +16,8 @@ import type { Json } from "../support/schemas.ts";
 // were taken from HEAD a32d9a7 with a script kept outside the repository: the SHA-256 of the canonical JSON of the whole answer). With actions, the lineage view of a sample is made from the run the
 // plant shows: it equals the truth overlay of the same sample for the same plant run, and it equals the lab's own lineage path on a scenario with the action written in by hand (the fixture
 // tests/fixtures/plant/add_feed.json: a feed on U03 on day 3 at 09:00, 291,600 s, which the sample U03-D03-1 drawn at 305,626 s sees as one feed more in its true context). Expected values are typed.
+// The eleventh flag (ADR-0024, S4 batch 3a) adds one entry to the list of flags that are on in the column of C (spec 12.8: outputs that list the flags gain one entry). The pins are not retaken: the digest is
+// taken with that one entry removed from every `flags_on` list (as the pins of the ninth and tenth flags strip their keys), so it is still the digest of the answer of HEAD a32d9a7.
 
 const data = labData();
 const HALLS = ["a_manual", "b_lims_lite", "c_context"];
@@ -26,7 +28,9 @@ const FEED = { kind: "add_feed", at: 291600, unit_id: "U03" };
 const PIN_DEFAULT = "09770ca95857d70b01c1d57199e9f0637ea2b0f544c8102cde9e9b26cf53e0dd"; // default scenario, seed 1, A, B and C, the sample U10-D03-1
 const PIN_RULE = "66ae6d9a4e7e52172a995ce9c97934f9cfa482662b6891c242b1f0db99a4e1f2"; // sc03_feed_in_gap, seed 1, A, B and C, the pick rule
 
-const digest = (a: unknown): Promise<string> => sha256Hex(canonicalJson(a));
+/** The answer with the flag `derivation_links` taken out of every `flags_on` list: the one entry that the answer gained with the eleventh flag. */
+const withoutNewFlag = (a: unknown): unknown => JSON.parse(JSON.stringify(a, (k, v) => (k === "flags_on" && Array.isArray(v) ? v.filter((f) => f !== "derivation_links") : v)));
+const digest = (a: unknown): Promise<string> => sha256Hex(canonicalJson(withoutNewFlag(a)));
 const ask = (extra: Record<string, unknown>, spec: unknown = small, challenges = createChallenges(data), pick: unknown = { sample_id: "U03-D03-1" }, seed = 1): LineageAnswer =>
   answerLineage(data, challenges, { spec, seed, pick, ...extra } as Parameters<typeof answerLineage>[2]);
 const view = (a: LineageAnswer) => {

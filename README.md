@@ -149,7 +149,7 @@ The plant of a Break-out case (the lot rack, the equipment stations, the confirm
 
 The standing example is a feed in the gap. A sample is drawn at 08:40, a bolus feed happens at 09:00 and the analyzer measures the sample at 09:25 (example times, A102). A record that keeps only the time of measurement joins the result to the process state after the feed, although the sample was drawn before it. A record that also keeps the time of the draw joins it correctly.
 
-A data architecture is a set of ten flags, each one a property of the record. Presets switch groups of them on (ADR-0005, ADR-0017, ADR-0020).
+A data architecture is a set of eleven flags, each one a property of the record. Presets switch groups of them on (ADR-0005, ADR-0017, ADR-0020, ADR-0024).
 
 | Flag | When it is on, the record keeps |
 |---|---|
@@ -163,12 +163,13 @@ A data architecture is a set of ten flags, each one a property of the record. Pr
 | `audit_trail` | what changed and when (the old and the new value of a rerun, its version and its time), and the operator and qualification of the draw; not who changed a result or why |
 | `material_lot_links` | the lot used in an inoculation or addition, as a key |
 | `equipment_links` | the equipment item used by a batch, as a key |
+| `derivation_links` | the harvest, its Protein A cycles and the pool they were merged into, as keys with the links between them |
 
-The last two matter only when a contamination event is scripted. They decide whether an investigation can reach the other batches that shared a lot or an item.
+`material_lot_links` and `equipment_links` matter only when a contamination event is scripted. They decide whether an investigation can reach the other batches that shared a lot or an item.
 
 - A, manual or Excel: no flag on.
 - B, LIMS-lite: `system_issued_id`, `ingest_idempotency`, `audit_trail` and `equipment_links`. It is modelled on what simple laboratory systems already do.
-- C, context-preserving: all ten. What the flags cannot remove is still reported, for example the results that the hold-time rule rejects (see "How to read it"). A correct barcode stuck on the wrong tube is not modelled: the label error here is an id typed or written by hand, which `system_issued_id` prevents.
+- C, context-preserving: all eleven. What the flags cannot remove is still reported, for example the results that the hold-time rule rejects (see "How to read it"). A correct barcode stuck on the wrong tube is not modelled: the label error here is an id typed or written by hand, which `system_issued_id` prevents.
 
 The Home card "What one stored timestamp changes" offers the one-flag experiment. C with one flag off, for each flag, shows which flag carries which effect. Two settings are independent of the flags: how a sample is labelled, and how a result becomes a record, by typing from the instrument screen or by parsing a synthetic device file (ADR-0005, ADR-0014).
 

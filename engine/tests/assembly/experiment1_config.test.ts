@@ -34,7 +34,7 @@ describe("Experiment 1 config: the seed list is written first", () => {
 });
 
 describe("Experiment 1 config: what the runner loads from it", () => {
-  it("Then the open-loop input has the whole seed list, the default scenario and the thirteen architectures in the order A, B, C, then the ablations of C", () => {
+  it("Then the open-loop input has the whole seed list, the default scenario and the fourteen architectures in the order A, B, C, then the ablations of C", () => {
     const { input, head } = loadExperiment(doc);
     expect(input.seeds).toEqual(doc.seeds);
     expect(input.scenario.scenario_id).toBe("default");

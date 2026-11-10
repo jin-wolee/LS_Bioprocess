@@ -1,6 +1,6 @@
 """The public README (S3h3, rewritten in R2): what it must say, what it must not, and that what it points at exists.
 
-Expected values are typed by hand from the brief and the design: the Pages address after the repository rename, the ten flags of ADR-0005, ADR-0017 and ADR-0020, the three presets, the sections the
+Expected values are typed by hand from the brief and the design: the Pages address after the repository rename, the eleven flags of ADR-0005, ADR-0017, ADR-0020 and ADR-0024, the three presets, the sections the
 author asked for (the top block with the language row and the tour, a table of contents, what you can do with the screenshots, how it works, the quick start, the usage, what it compares, how to read it,
 where things are, how it was made, the licence), the rule of invariant 3 (a number carries an id; the README states no
 result figure) and ADR-0006 (English first; README.ko.md is the Korean one, tests/test_readme_ko.py). The commands and paths in the README are checked against the files they name; the pictures it names
@@ -20,7 +20,7 @@ REPOSITORY = "LS_Bioprocess"
 OLD_REPOSITORY = "Lineage-Simulator-" + "Bioprocessing"  # the earlier name of the repository; in two parts so that this file is not a hit itself
 FLAGS = [
     "system_issued_id", "two_clocks", "available_at", "instrument_state_snapshot", "append_only_versions",
-    "write_time_keys", "ingest_idempotency", "audit_trail", "material_lot_links", "equipment_links",
+    "write_time_keys", "ingest_idempotency", "audit_trail", "material_lot_links", "equipment_links", "derivation_links",
 ]
 OLD_NAME = "Lineage-" + "simulatior"  # the misspelt repository name; written in two parts so that this file is not a hit itself
 RANKING = r"\b(better|best|worse|worst|wins?|winner|ahead|superior|inferior|outperforms?|beats?)\b"
@@ -170,7 +170,7 @@ def test_it_says_the_language_choice_is_kept_between_the_pages_and_english_is_th
     assert "open in English" in pages and "Korean toggle" in pages and "kept when you follow the link" in pages
 
 
-def test_it_names_the_ten_flags_and_the_three_presets():
+def test_it_names_the_eleven_flags_and_the_three_presets():
     compared = section(README, "What it compares")
     for flag in FLAGS:
         assert f"`{flag}`" in compared, flag
@@ -178,7 +178,7 @@ def test_it_names_the_ten_flags_and_the_three_presets():
     assert found == FLAGS
     assert re.search(r"^- A, manual or Excel", compared, re.M)
     assert re.search(r"^- B, LIMS-lite: `system_issued_id`, `ingest_idempotency`, `audit_trail` and `equipment_links`", compared, re.M)
-    assert re.search(r"^- C, context-preserving: all ten", compared, re.M)
+    assert re.search(r"^- C, context-preserving: all eleven", compared, re.M)
     for adr in ("ADR-0005", "ADR-0017", "ADR-0020"):
         assert adr in compared
 

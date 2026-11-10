@@ -11,7 +11,8 @@
     "ingest_idempotency": true,
     "audit_trail": true,
     "material_lot_links": true,
-    "equipment_links": true
+    "equipment_links": true,
+    "derivation_links": true
   },
   "labelling": "issued_at_draw",
   "capture_path": "adapter_ingest"

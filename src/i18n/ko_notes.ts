@@ -95,4 +95,8 @@ export const koNotes: Record<keyof typeof enNotes, string> = {
   "flag.equipment_links.on": "장비 사용이 장비 id를 키로 저장하므로 기록이 장비와 그것을 사용한 배치를 연결함",
   "flag.equipment_links.off": "연결 없음, 기껏해야 질의로 결합할 수 없는 자유 서식의 장비 이름",
   "flag.equipment_links.effect": "오염 후 같은 장비를 사용한 다른 배치에 도달할 수 없음. 오염 이벤트를 고르지 않으면 이 플래그를 끈 C는 C와 같음",
+  "flag.derivation_links.label": "파생 연결",
+  "flag.derivation_links.on": "수확물, 단백질 A 사이클, 풀이 키를 가진 항목이므로 기록이 배치에서 수확물로, 수확물에서 사이클로, 사이클에서 합쳐진 풀로 이어지는 연결을 저장함",
+  "flag.derivation_links.off": "연결 없음, 기껏해야 질의로 결합할 수 없는 자유 서식의 풀링 수확물 메모",
+  "flag.derivation_links.effect": "풀 결과가 어느 배치에서 왔는지 말할 수 없고, 오염 후 영향받은 배치의 하류에 있는 풀과 그 결과에 도달할 수 없음. 시나리오에 풀이 없으면 이 플래그를 끈 C는 C와 같음",
 };
