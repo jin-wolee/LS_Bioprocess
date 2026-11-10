@@ -1,6 +1,7 @@
 import { batchOf, resultsAsOf, sampleById } from "../asof.ts";
 import { hasValue } from "../types.ts";
-import type { RecordedDataset, ResultRow } from "../types.ts";
+import type { LineageEdgeRow, RecordedDataset, ResultRow } from "../types.ts";
+import { RELATION_SET } from "./relations.ts";
 import type { ItemKind, Reach, Signal, WalkBack, WalkItem } from "./types.ts";
 
 // The walk-back of an investigation (spec 11.4 L5; 11.8.2 rule S8; data_model 15.4), directions 1 and 3. Direction 2 (harvests, pools, downstream lots) waits for genealogy in S4. Every read is AS OF the
@@ -12,8 +13,8 @@ import type { ItemKind, Reach, Signal, WalkBack, WalkItem } from "./types.ts";
 // the results at or after its first use of a shared item. No step goes further: a batch that shares something only with a sibling is not reached. A kind whose flag is off is not reachable and
 // its edges are not read, even if the dataset holds some.
 
-interface Use {
-  kind: "material_lot" | "equipment";
+export interface Use {
+  kind: LineageEdgeRow["from_kind"];
   id: string;
   batch: string;
   at: number;
@@ -25,11 +26,12 @@ interface Known {
   stored: number;
 }
 
-/** The edges the architecture stores for the kinds it links, known at D. */
-const usesAt = (ds: RecordedDataset, D: number): Use[] => {
+/** The lot and equipment edges the architecture stores for the kinds it links, known at D. The derivation edges are the other relation set (C47) and are no use of a lot or an item. */
+export const usesAt = (ds: RecordedDataset, D: number): Use[] => {
   const flags = ds.architecture.flags;
   const eventBatch = new Map(ds.process_event.map((p) => [p.event_id, p.batch_id]));
   return (ds.lineage_edge ?? []).flatMap((e) => {
+    if (RELATION_SET[e.relation] !== "lot_equipment") return [];
     const linked = e.relation === "used_in" ? flags.equipment_links : flags.material_lot_links;
     const known = flags.available_at ? e.available_at !== null && e.available_at <= D : e.occurred_at <= D;
     const batch = e.to_kind === "batch" ? e.to_id : eventBatch.get(e.to_id);

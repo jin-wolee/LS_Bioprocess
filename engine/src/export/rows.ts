@@ -19,7 +19,9 @@ export const exportRows = (ds: RecordedDataset, opts: RowOptions): Record<string
   const runs = new Map(ds.run.map((x) => [x.run_id, x]));
   const states = new Map(ds.instrument_state.map((x) => [x.instrument_state_id, x]));
   // A confirming result (break-out, data_model 15.3) carries an outcome and no value (K18): it has no canonical unit and is not a row of this table. The break-out export package is not built in S3 (spec 11.8.1).
-  const rows = ds.result.filter((r) => released(r) && r.outcome == null).map((r): Record<string, Cell> => {
+  // A pool result (downstream, data_model 17.1) is not exported in S4 either: its analyte `sec_hmw` has no canonical unit here and the pool rows join the package when it is extended (S4 batch 4, spec 12.2 rule R15).
+  const pool = new Set(ds.analysis_request.filter((q) => q.purpose === "pool").map((q) => q.request_id));
+  const rows = ds.result.filter((r) => released(r) && r.outcome == null && !pool.has(r.request_id)).map((r): Record<string, Cell> => {
     const unit = ANALYTE_UNITS[r.analyte];
     if (unit === undefined) throw new Error(`export: no canonical unit for analyte ${r.analyte} (data_model section 9: a conversion that is not defined is a finding, not a guess)`);
     const sample = samples.get(r.request_id);

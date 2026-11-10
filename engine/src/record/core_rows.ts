@@ -26,8 +26,11 @@ export interface SampleRow {
 export interface AnalysisRequestRow {
   request_id: string;
   control_id: string | null;
-  /** Break-out only (data_model 15.1): a confirming test is asked of a confirming sample; the rules and the section 8 metrics count routine requests only. Absent without a break-out block. */
-  purpose?: "routine" | "confirmatory";
+  /**
+   * Break-out or downstream only (data_model 15.1, 17.1): a confirming test is asked of a confirming sample, and the titer and the SEC purity of a pool sample are asked of a `pool` request; the rules
+   * and the section 8 metrics count routine requests only (spec 11.8.9 C16, 12.2 rule R15). Absent without a break-out block and without a downstream block.
+   */
+  purpose?: "routine" | "confirmatory" | "pool";
 }
 
 export interface RunRow {

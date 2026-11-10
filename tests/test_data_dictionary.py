@@ -83,8 +83,10 @@ def test_hidden_columns_are_exactly_the_hidden_fields_of_the_event_schema(d: dic
 def test_analytes_master_data_is_the_unit_table_of_the_export(d: dict, engine: dict) -> None:
     assert {a: v["unit"] for a, v in d["analytes"].items()} == engine["analyte_units"]
     # a confirming result (break-out batch 3) carries the test it ran in `analyte`; the tests have no unit and are master data of their own
-    assert set(columns(d, "result")["analyte"]["values"]) == set(d["analytes"]) | set(d["confirming_tests"])
-    assert not set(d["analytes"]) & set(d["confirming_tests"])
+    assert set(columns(d, "result")["analyte"]["values"]) == set(d["analytes"]) | set(d["confirming_tests"]) | set(d["pool_analytes"])
+    assert not set(d["analytes"]) & set(d["confirming_tests"]) and not set(d["pool_analytes"]) & (set(d["analytes"]) | set(d["confirming_tests"]))
+    # S4 batch 3b (data_model 17.1): sec_hmw is measured on a pool sample only, in percent; the pool results are not exported, so it has no unit in the export table
+    assert d["pool_analytes"]["sec_hmw"]["unit"] == "%" and "sec_hmw" not in engine["analyte_units"]
 
 
 def test_the_controller_side_of_the_raw_layer_is_described_as_entries_and_the_rest_stays_a_marked_placeholder(d: dict, engine: dict) -> None:
@@ -276,10 +278,41 @@ def test_the_break_out_tables_are_entries_and_the_investigation_places_the_holds
     assert "quality_hold" not in d["dataset"]["other"]
     assert "quality_hold" in engine["tables"] and "quality_hold" in engine["tables"]["dataset"]
     # the columns the extension adds to the earlier tables (data_model 15.6), absent without a break-out block
-    assert "purpose" in columns(d, "analysis_request") and set(columns(d, "analysis_request")["purpose"]["values"]) == {"routine", "confirmatory"}
+    assert "purpose" in columns(d, "analysis_request") and set(columns(d, "analysis_request")["purpose"]["values"]) == {"routine", "confirmatory", "pool"}  # pool: the downstream extension (below)
     assert "outcome" in columns(d, "result") and columns(d, "result")["value"]["nullable"] is True
     assert "seed_lot_id" in columns(d, "batch") and {"lot_id", "equipment_id"} <= set(columns(d, "process_event"))
     assert {"medium_addition", "equipment_use", "unit_stopped"} <= set(columns(d, "process_event")["kind"]["values"])
+
+
+# ---- the downstream extension (data_model 17.1 to 17.3; S4 batch 3b) --------------------------------------------------------------------------------------------------------------------
+
+DOWNSTREAM_TABLES = {"harvest": ["harvest_id", "batch_id", "harvested_at"], "chromatography_cycle": ["cycle_id", "harvest_id", "started_at", "eluted_at"], "pool": ["pool_id", "formed_at"]}
+DERIVATION_RELATIONS = {"harvested_from", "split_into", "pooled_into", "drawn_as"}
+
+
+def test_the_downstream_tables_are_entries_with_the_columns_of_data_model_17_1(d: dict, engine: dict) -> None:
+    # typed by hand from the entity table of data_model 17.1: harvest (harvest_id, batch_id, harvested_at), chromatography_cycle (cycle_id, harvest_id, started_at, eluted_at), pool (pool_id, formed_at)
+    for table, names in DOWNSTREAM_TABLES.items():
+        assert table in d["dataset"]["tables"] and d["entities"][table]["emitted"], table
+        assert list(columns(d, table)) == names, table
+        assert table in engine["tables"] and table in engine["tables"]["dataset"], f"{table}: no run produced a row"
+        assert all(c["nullable"] is False and c["visibility"] == "observable" for c in columns(d, table).values()), table
+    # the three times are valid-time seconds, the keys carry no time
+    assert {n: c["time"] for t in ("harvest", "chromatography_cycle", "pool") for n, c in columns(d, t).items() if c["time"] != "neither"} == {"harvested_at": "valid", "started_at": "valid", "eluted_at": "valid", "formed_at": "valid"}
+
+
+def test_the_downstream_columns_of_the_earlier_tables_are_declared_and_nullable_where_the_rows_say_so(d: dict, engine: dict) -> None:
+    # a pool sample has no unit and no batch (17.1): sample.unit_id is nullable and the CLI emitted a null for it; the batch record gains the free text, null with the flag on
+    assert columns(d, "sample")["unit_id"]["nullable"] is True and "null" in engine["tables"]["sample"]["unit_id"]["types"]
+    assert columns(d, "batch")["downstream_note"]["nullable"] is True and set(engine["tables"]["batch"]["downstream_note"]["types"]) == {"null", "string"}
+    assert set(columns(d, "analysis_request")["purpose"]["values"]) == {"routine", "confirmatory", "pool"} and "pool" in engine["tables"]["analysis_request"]["purpose"]["values"]
+
+
+def test_the_edge_kinds_and_relations_of_the_derivation_are_in_the_dictionary_and_the_runs_wrote_all_of_them(d: dict, engine: dict) -> None:
+    kinds = {"material_lot", "equipment", "process_event", "batch", "harvest", "chromatography_cycle", "pool", "sample"}
+    assert set(columns(d, "lineage_edge")["from_kind"]["values"]) == kinds and set(columns(d, "lineage_edge")["to_kind"]["values"]) == kinds
+    assert set(columns(d, "lineage_edge")["relation"]["values"]) == {"consumed_in", "seeded_from", "used_in"} | DERIVATION_RELATIONS
+    assert DERIVATION_RELATIONS <= set(engine["tables"]["lineage_edge"]["relation"]["values"])
 
 
 def test_the_retro_flag_adds_columns_to_the_result_and_the_audit_event(d: dict, engine: dict) -> None:

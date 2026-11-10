@@ -17,6 +17,9 @@
 # (absent, not null, otherwise). Break-out batch 4 adds the investigation, a step after recording on the recorded side: it places the rows of quality_hold, gives the deviation its estimated onset, assumed
 # lag and closing, moves lots and equipment items into on_hold and quarantined, and writes the retro-flag versions of data_model 15.3 (result.hold_id and the hold, person and reason on the audit event of
 # a flag). Break-out batch 5 adds the mycoplasma confirming tests (A144 to A146) to the master data. The CLI records FX12a, FX12e and FX12m under the fourteen configurations and investigates them. # provisional: A144, A146
+# The downstream extension (data_model section 17; S4 batch 3b) adds the entities harvest, chromatography_cycle and pool, the column downstream_note of batch, the value pool of purpose, the null unit of a pool
+# sample, and the derivation relations and kinds of lineage_edge. They exist in a dataset only when the stream carries the events of a downstream block (absent, not null, otherwise); with derivation_links
+# off the three tables are empty and the batch record keeps the free text instead. The CLI records FX10a (a downstream block alone) and FX12p (with a break-out block) under the fourteen configurations.
 
 dictionary_version: "1"
 data_model: docs/design/data_model.md
@@ -41,6 +44,11 @@ analytes:
   titer: {unit: "g/L", ledger: A210, description: "product titer"}
   ph: {unit: "[pH]", ledger: A198, description: "pH on its scale"} # provisional: A198
 
+# ---- master data: the analytes measured on a pool sample only (data_model 17.1). The titer of a pool is the analyte `titer` above; the pool results are not exported in S4 (spec 12.2 rule R15), so this analyte has no row
+# in the unit table of the export and is listed apart ----------------------------------------------------------------------------------------------------------------------------------------------------------------
+pool_analytes:
+  sec_hmw: {unit: "%", ledger: A229, description: "the share of high-molecular-weight species by size-exclusion chromatography on a pool sample, in percent (method sec_purity, A229; the truth value is A231); plausible range 0 to 100 for VR-005 and VR-006 on a typed entry"} # provisional: A229, A231
+
 # ---- master data: the confirming tests of the break-out events (data_model 15.1, method kind). A confirming result carries the test in its `analyte` column and an outcome instead of a value ------------
 confirming_tests:
   bioburden: {ledger: A142, description: "bioburden (plate count), asked of a confirming sample after a signal"} # provisional: A142
@@ -51,8 +59,8 @@ confirming_tests:
 
 # ---- the recorded dataset (engine/src/record/types.ts) -----------------------------------------------------------------------------------------------------------------------------
 dataset:
-  tables: [sample, analysis_request, run, instrument_state, result, audit_event, qualification, source_event, validation_finding, ingest_conflict, batch, process_event, material_lot, equipment, lineage_edge, deviation, quality_hold]
-  other: {architecture: "id, the eleven flags and labelling of the architecture that recorded the dataset (spec section 5; material_lot_links, equipment_links and derivation_links, ADR-0017, ADR-0020 and ADR-0024, are read only with a break-out event or a downstream block, so a dataset without one is the same with any of them on or off). The five break-out tables (material_lot, equipment, lineage_edge, deviation, quality_hold) are members of a dataset only when the recorder was given the master data of a scenario with a break-out block; without it they are absent, not empty", historian: "series (entity historian_series) and late rows (entity historian_value)", capture: "raw layer only: the capture path of the dataset ({path}); absent with the layer off", raw: "adapter_ingest only: the raw-side tables adapter, raw_file, raw_record and parse_error (data_model section 16.1) and, with a controller on a bay, the controller records alarm_event and batch_phase_record (section 16.4)"}
+  tables: [sample, analysis_request, run, instrument_state, result, audit_event, qualification, source_event, validation_finding, ingest_conflict, batch, process_event, material_lot, equipment, lineage_edge, deviation, quality_hold, harvest, chromatography_cycle, pool]
+  other: {architecture: "id, the eleven flags and labelling of the architecture that recorded the dataset (spec section 5; material_lot_links, equipment_links and derivation_links, ADR-0017, ADR-0020 and ADR-0024, are read only with a break-out event or a downstream block, so a dataset without one is the same with any of them on or off). The five break-out tables (material_lot, equipment, lineage_edge, deviation, quality_hold) are members of a dataset only when the recorder was given the master data of a scenario with a break-out block; without it they are absent, not empty. The three downstream tables (harvest, chromatography_cycle, pool) are members only when the stream carries the events of a downstream block, and then lineage_edge is a member too, with the derivation edges and none of the lot and equipment ones unless a break-out block is also there; they are empty with derivation_links off", historian: "series (entity historian_series) and late rows (entity historian_value)", capture: "raw layer only: the capture path of the dataset ({path}); absent with the layer off", raw: "adapter_ingest only: the raw-side tables adapter, raw_file, raw_record and parse_error (data_model section 16.1) and, with a controller on a bay, the controller records alarm_event and batch_phase_record (section 16.4)"}
 
 entities:
   sample:
@@ -60,8 +68,8 @@ entities:
     description: "one physical draw (data_model section 2); recorder rows, with the keys of write_time_keys and the times of two_clocks"
     columns:
       - {name: sample_id, type: string, nullable: false, unit: null, values: null, time: neither, visibility: observable, default: null, description: "key of the sample; stored by every architecture"}
-      - {name: unit_id, type: string, nullable: false, unit: null, values: null, time: neither, visibility: observable, default: null, description: "the unit (vessel) as carried by the label in the stream; stored at write by every architecture"}
-      - {name: batch_id, type: string, nullable: true, unit: null, values: null, time: neither, visibility: observable, default: null, description: "write_time_keys only: fixed at write; null otherwise and derived at read by a time join (data_model section 7, Keys)"}
+      - {name: unit_id, type: string, nullable: true, unit: null, values: null, time: neither, visibility: observable, default: null, description: "the unit (vessel) as carried by the label in the stream; stored at write by every architecture; null for a pool sample only (downstream, data_model 17.1: it has no unit and no batch, and the pool is reached through the drawn_as edge)"}
+      - {name: batch_id, type: string, nullable: true, unit: null, values: null, time: neither, visibility: observable, default: null, description: "write_time_keys only: fixed at write; null otherwise and derived at read by a time join (data_model section 7, Keys); null for a pool sample in every architecture"}
       - {name: keys_fixed_at_write, type: boolean, nullable: false, unit: null, values: null, time: neither, visibility: observable, default: null, description: "true when write_time_keys fixed the keys at write time"}
       - {name: state, type: string, nullable: true, unit: null, values: [planned, drawn, in_transit, received, aliquoted, closed, quarantined, discarded, skipped], time: neither, visibility: observable, default: null, description: "state of the sample machine (state_machines.sample). The recorder emits only skipped (a draw the volume budget refused, VR-016); null means the recorder does not model the state (data_model section 7, S2a)"}
       - {name: sampled_at, type: integer, nullable: true, unit: s, values: null, time: valid, visibility: observable, default: null, description: "two_clocks only (K3): the instant the sample left the process; null otherwise and for a skipped draw"}
@@ -76,7 +84,7 @@ entities:
     columns:
       - {name: request_id, type: string, nullable: false, unit: null, values: null, time: neither, visibility: observable, default: null, description: "key; equal to the sample id in this engine (one request per sample)"}
       - {name: control_id, type: string, nullable: true, unit: null, values: null, time: neither, visibility: observable, default: null, description: "shared by the requests that measure one bridging material; null for an ordinary request"}
-      - {name: purpose, type: string, nullable: false, unit: null, values: [routine, confirmatory], time: neither, visibility: observable, default: null, description: "break-out only (data_model 15.1): a confirmatory request is a confirming test asked of a confirming sample, one request per sample (the request id is the sample id) with one result per test; the validation rules and the section 8 metrics count routine requests only (spec 11.8.2 rule S10). Absent without a break-out block"}
+      - {name: purpose, type: string, nullable: false, unit: null, values: [routine, confirmatory, pool], time: neither, visibility: observable, default: null, description: "break-out or downstream only (data_model 15.1, 17.1): a confirmatory request is a confirming test asked of a confirming sample, one request per sample (the request id is the sample id) with one result per test; a pool request asks the titer and the SEC high-molecular-weight share of a pool sample, one run per visit, titer first; the validation rules and the section 8 metrics count routine requests only (spec 11.8.2 rule S10, 12.2 rule R15). Absent without a break-out block and without a downstream block"}
   run:
     emitted: true
     description: "one pass of a sample through an instrument (data_model section 2)"
@@ -107,7 +115,7 @@ entities:
     columns:
       - {name: result_id, type: string, nullable: false, unit: null, values: null, time: neither, visibility: observable, default: null, description: "key of the row"}
       - {name: request_id, type: string, nullable: false, unit: null, values: null, time: neither, visibility: observable, default: null, description: "the request, under the id the record holds its results by (a label error moves it)"}
-      - {name: analyte, type: string, nullable: false, unit: null, values: [vcd, viability, glucose, glutamine, lactate, titer, ph, bioburden, sterility, mycoplasma_culture, mycoplasma_indicator_cells, nucleic_acid_test], time: neither, visibility: observable, default: null, description: "analyte code; its unit is in the master data `analytes`. For a confirming result (break-out only) the test that was run, from the master data `confirming_tests`; it has no unit"}
+      - {name: analyte, type: string, nullable: false, unit: null, values: [vcd, viability, glucose, glutamine, lactate, titer, ph, bioburden, sterility, mycoplasma_culture, mycoplasma_indicator_cells, nucleic_acid_test, sec_hmw], time: neither, visibility: observable, default: null, description: "analyte code; its unit is in the master data `analytes` (`pool_analytes` for sec_hmw, which only a pool sample has). For a confirming result (break-out only) the test that was run, from the master data `confirming_tests`; it has no unit"}
       - {name: version, type: integer, nullable: false, unit: null, values: {min: 1}, time: neither, visibility: observable, default: null, description: "rank of the attempt among the attempts recorded for (request, analyte); an overwrite in place keeps 1"}
       - {name: run_id, type: string, nullable: false, unit: null, values: null, time: neither, visibility: observable, default: null, description: "K2: a result cannot exist without a run"}
       - {name: value, type: number, nullable: true, unit: null, unit_by: analyte, values: null, time: neither, visibility: observable, default: null, description: "the value in the canonical unit of its analyte (the engine works in the canonical units until the raw layer keeps an original unit); null on a confirming result, which carries an outcome instead (K18), and on every result of a run whose QC outcome is over_range_unresolved (simulation_spec 2.3)"}
@@ -247,6 +255,7 @@ entities:
       - {name: inoculated_at, type: integer, nullable: false, unit: s, values: null, time: valid, visibility: observable, default: null, description: "the instant of the inoculation event"}
       - {name: harvested_at, type: integer, nullable: true, unit: s, values: null, time: valid, visibility: observable, default: null, description: "the instant of the harvest event; null while the batch is open"}
       - {name: seed_lot_id, type: string, nullable: true, unit: null, values: null, time: neither, visibility: observable, default: null, description: "break-out only (data_model 15.6, K17): the seed lot of the inoculation, as a key, stored under material_lot_links (with the edge seeded_from); null with the flag off. Absent without a break-out block"}
+      - {name: downstream_note, type: string, nullable: true, unit: null, values: null, time: neither, visibility: observable, default: null, description: "downstream only (data_model 17.1; spec 12.2 rule R7): with derivation_links off, free text naming the pooled harvests, one `pool: harvests` part per pool that took a cycle of this batch's harvest, joined by `; ` (a query cannot join it); null with the flag on (the derivation edges are the record) and for a batch with no harvest item. Absent without a downstream block"}
   process_event:
     emitted: true
     description: "one event in a batch (data_model section 2); ingested at its own stamp"
@@ -281,16 +290,37 @@ entities:
       - {name: state, type: string, nullable: false, unit: null, values: [in_service, on_hold, quarantined], time: neither, visibility: observable, default: null, description: "state of the equipment machine (state_machines.equipment): in service; the investigation puts an item on_hold while a quality_hold covers it and quarantined under a positive result. Cleaning and return to service are not modelled (no source)"}
   lineage_edge:
     emitted: true
-    description: "break-out only (data_model 15.6): the edges consumed_in and seeded_from under material_lot_links and used_in under equipment_links, written in stream order. No row exists for any other relation in S3. The earlier lineage of the recorded tables is read by key (sample, request, result)"
+    description: "break-out or downstream (data_model 15.6, 17.1): the edges consumed_in and seeded_from under material_lot_links and used_in under equipment_links (a break-out block), and the derivation edges harvested_from, split_into, pooled_into and drawn_as under derivation_links (a downstream block), written in stream order. No row exists for any other relation. The earlier lineage of the recorded tables is read by key (sample, request, result)"
     columns:
       - {name: edge_id, type: string, nullable: false, unit: null, values: null, time: neither, visibility: observable, default: null, description: "key: E1, E2, ... in stream order"}
-      - {name: from_kind, type: string, nullable: false, unit: null, values: [material_lot, equipment], time: neither, visibility: observable, default: null, description: "the kind of what the edge starts from (data_model section 14, question 6, for the new rows)"}
-      - {name: from_id, type: string, nullable: false, unit: null, values: null, time: neither, visibility: observable, default: null, description: "the lot or equipment item"}
-      - {name: to_kind, type: string, nullable: false, unit: null, values: [batch, process_event], time: neither, visibility: observable, default: null, description: "the kind of what the edge ends at: the batch for seeded_from, the process event for consumed_in and used_in"}
-      - {name: to_id, type: string, nullable: false, unit: null, values: null, time: neither, visibility: observable, default: null, description: "the batch or process event"}
-      - {name: relation, type: string, nullable: false, unit: null, values: [consumed_in, seeded_from, used_in], time: neither, visibility: observable, default: null, description: "consumed_in: lot to the medium_addition, one edge per lot and batch, to the first use; seeded_from: seed lot to the batch, named from the target's side; used_in: equipment item to the equipment_use, one edge per use"}
+      - {name: from_kind, type: string, nullable: false, unit: null, values: [material_lot, equipment, process_event, batch, harvest, chromatography_cycle, pool, sample], time: neither, visibility: observable, default: null, description: "the kind of what the edge starts from (data_model section 14, question 6, for the new rows): a lot or an equipment item for the lot and equipment relations; a batch, harvest, cycle or pool for the derivation relations"}
+      - {name: from_id, type: string, nullable: false, unit: null, values: null, time: neither, visibility: observable, default: null, description: "the lot, equipment item, batch, harvest, cycle or pool"}
+      - {name: to_kind, type: string, nullable: false, unit: null, values: [material_lot, equipment, process_event, batch, harvest, chromatography_cycle, pool, sample], time: neither, visibility: observable, default: null, description: "the kind of what the edge ends at: the batch for seeded_from, the process event for consumed_in and used_in, the harvest, cycle, pool or pool sample for the derivation relations"}
+      - {name: to_id, type: string, nullable: false, unit: null, values: null, time: neither, visibility: observable, default: null, description: "the batch, process event, harvest, cycle, pool or pool sample"}
+      - {name: relation, type: string, nullable: false, unit: null, values: [consumed_in, seeded_from, used_in, harvested_from, split_into, pooled_into, drawn_as], time: neither, visibility: observable, default: null, description: "consumed_in: lot to the medium_addition, one edge per lot and batch, to the first use; seeded_from: seed lot to the batch, named from the target's side; used_in: equipment item to the equipment_use, one edge per use. The derivation relations (data_model 17.3), each at the instant of its event: harvested_from: batch to harvest; split_into: harvest to each cycle of its plan, all at the split; pooled_into: each member cycle to the pool, all at the forming; drawn_as: pool to pool sample. The lot and equipment relations and the derivation relations are two sets and a reader never takes one for the other (spec 12.7 C47)"}
       - {name: occurred_at, type: integer, nullable: false, unit: s, values: null, time: valid, visibility: observable, default: null, description: "the instant of the event the edge records"}
       - {name: available_at, type: integer, nullable: true, unit: s, values: null, time: transaction, visibility: observable, default: null, description: "available_at only: the stamp of the event (no ingestion delay is modelled); null otherwise"}
+  harvest:
+    emitted: true
+    description: "downstream only (data_model 17.1, 17.2): the clarified harvest of one batch that the cycle plan names, written at harvest_item_created; stored under derivation_links (the table is empty with the flag off). Absent without a downstream block"
+    columns:
+      - {name: harvest_id, type: string, nullable: false, unit: null, values: null, time: neither, visibility: observable, default: null, description: "key, H-<batch>"}
+      - {name: batch_id, type: string, nullable: false, unit: null, values: null, time: neither, visibility: observable, default: null, description: "the batch the harvest was taken from (the edge harvested_from runs from it)"}
+      - {name: harvested_at, type: integer, nullable: false, unit: s, values: null, time: valid, visibility: observable, default: null, description: "the harvest instant, the instant of harvest_item_created"}
+  chromatography_cycle:
+    emitted: true
+    description: "downstream only (data_model 17.1, 17.2): one Protein A cycle of one harvest, written at cycle_eluted (the event carries the start); stored under derivation_links (the table is empty with the flag off). A cycle that has not eluted yet has a split_into edge and no row. Absent without a downstream block"
+    columns:
+      - {name: cycle_id, type: string, nullable: false, unit: null, values: null, time: neither, visibility: observable, default: null, description: "key, C-<batch>-<i>"}
+      - {name: harvest_id, type: string, nullable: false, unit: null, values: null, time: neither, visibility: observable, default: null, description: "the harvest the cycle was run on (the edge split_into runs from it)"}
+      - {name: started_at, type: integer, nullable: false, unit: s, values: null, time: valid, visibility: observable, default: null, description: "the start of the cycle, from the cycle plan (A232); carried by cycle_eluted"}
+      - {name: eluted_at, type: integer, nullable: false, unit: s, values: null, time: valid, visibility: observable, default: null, description: "the end of the cycle, the instant of cycle_eluted"}
+  pool:
+    emitted: true
+    description: "downstream only (data_model 17.1, 17.2): one merged eluate, written at pool_formed; stored under derivation_links (the table is empty with the flag off). Its member cycles are its pooled_into edges, not a column; the sample drawn from it is reached through the drawn_as edge. Absent without a downstream block"
+    columns:
+      - {name: pool_id, type: string, nullable: false, unit: null, values: null, time: neither, visibility: observable, default: null, description: "key, named by the pooling plan (A233)"}
+      - {name: formed_at, type: integer, nullable: false, unit: s, values: null, time: valid, visibility: observable, default: null, description: "the last member's end plus the offset of the pooling plan, the instant of pool_formed"}
   deviation:
     emitted: true
     description: "break-out only (data_model 15.1, 15.6): one written record of an unplanned event, one per event, opened at the first signal in every architecture. The estimated onset, the assumed lag and the closing are made by the investigation of batch 4 (the first signal minus the assumed lag; closed at the later of the last confirming result and the last end of a hold), so they are null from the recorder and set in an investigated dataset"
@@ -439,7 +469,7 @@ entities:
       - {name: true_state, type: object, nullable: false, unit: null, values: null, time: neither, visibility: hidden, default: null, description: "the culture's true values at the draw"}
   truth_pool_sample_drawn:
     emitted: false
-    description: "hidden field of the truth event pool_sample_drawn (S4, data_model 17.3; exists only in a scenario with a downstream block). The observable payload (sample_id, pool_id, operator_id, aliquot_id) is not an entry: the tables and columns of the downstream items (harvest, chromatography_cycle, pool, downstream_note, the purpose value pool) join this file in S4 batch 3, when the recorder emits them"
+    description: "hidden field of the truth event pool_sample_drawn (S4, data_model 17.3; exists only in a scenario with a downstream block). The observable payload (sample_id, pool_id, operator_id, aliquot_id) is not an entry: the recorded tables and columns of the downstream items (harvest, chromatography_cycle, pool, downstream_note, the purpose value pool) are entries above since S4 batch 3b"
     columns:
       - {name: true_state, type: object, nullable: false, unit: null, values: null, time: neither, visibility: hidden, default: null, description: "the pool truth map at the draw: {titer, sec_hmw}, the true titer of the pool (A230) and the true SEC high-molecular-weight share (A231), not a culture state"} # provisional: A231
   truth_sensor_tick:

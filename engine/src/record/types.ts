@@ -5,9 +5,11 @@ import type { RawTables } from "../ingest/canonical.ts";
 import type { CapturePath } from "../raw/types.ts";
 import type { Architecture } from "./architecture.ts";
 import type { BreakoutInput, DeviationRow, EquipmentRow, LineageEdgeRow, MaterialLotRow, QualityHoldRow, RetroFlagAudit, RetroFlagColumn } from "./breakout_types.ts";
+import type { ChromatographyCycleRow, HarvestRow, PoolRow } from "./downstream_types.ts";
 
 export type { CapturePath };
-export type { BreakoutInput, DeviationRow, DeviationState, EquipmentRow, EquipmentState, HoldState, LineageEdgeRow, LotState, MaterialLotRow, QualityHoldRow, RetroFlagAudit, RetroFlagColumn } from "./breakout_types.ts";
+export type { BreakoutInput, DeviationRow, DeviationState, EdgeKind, EdgeRelation, EquipmentRow, EquipmentState, HoldState, LineageEdgeRow, LotState, MaterialLotRow, QualityHoldRow, RetroFlagAudit, RetroFlagColumn } from "./breakout_types.ts";
+export type { ChromatographyCycleRow, HarvestRow, PoolRow } from "./downstream_types.ts";
 
 // The recorded dataset of one architecture (data_model section 2). Column names are data_model's. A column an architecture cannot
 // know is null (data_model principle 7), never absent, so a test can state "stored" as "not null". Times are integer seconds of
@@ -179,6 +181,8 @@ export interface BatchRow {
   harvested_at: number | null;
   /** Break-out only, material_lot_links only (data_model 15.6, K17): the seed lot of the inoculation, as a key; null with the flag off. Absent without a break-out block. */
   seed_lot_id?: string | null;
+  /** Downstream only, `derivation_links` off only (data_model 17.1, spec 12.2 rule R7): free text naming the pooled harvests, which a query cannot join; null with the flag on and for a batch with no harvest item. Absent without a downstream block. */
+  downstream_note?: string | null;
 }
 
 export interface ProcessEventRow {
@@ -231,9 +235,14 @@ export interface RecordedDataset {
   /** The five tables below exist only when the recorder was given break-out master data (`RecorderInput.breakout`); absent, not empty, without a break-out block. */
   material_lot?: MaterialLotRow[];
   equipment?: EquipmentRow[];
+  /** Present with a break-out block (lots, equipment and their edges) or a downstream block (the derivation edges, `derivation_links` only). */
   lineage_edge?: LineageEdgeRow[];
   deviation?: DeviationRow[];
   quality_hold?: QualityHoldRow[];
+  /** The three tables below exist only when the stream carries the events of a downstream block (spec 12.2 rule R7); absent, not empty, without one; empty with `derivation_links` off. */
+  harvest?: HarvestRow[];
+  chromatography_cycle?: ChromatographyCycleRow[];
+  pool?: PoolRow[];
   historian: {
     /** The online series, kept columnar like the engine's (about 1.4 million values for the default scenario). A tick is a row with tag `unit.signal`, `ts` = its stamp and `ingested_at` = `ts`. */
     series: readonly ObservableSensorSeries[];

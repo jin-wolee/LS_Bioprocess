@@ -22,8 +22,8 @@ export const EXTERNAL_LAB = "external_lab";
 const DEVIATION_ACTOR = "reviewer";
 
 /**
- * The lineage edges of the break-out extension, written as the events arrive, in stream order (`E1`, `E2`, ...): `seeded_from` and `consumed_in` under `material_lot_links`, `used_in` under
- * `equipment_links`. A lot used again by the same batch has no second edge: `consumed_in` is one edge per lot and batch, to the first use (data_model 15.1). `consumed` is the set of lots that some
+ * The lineage edges, written as the events arrive, in stream order (`E1`, `E2`, ...): of the break-out extension `seeded_from` and `consumed_in` under `material_lot_links` and `used_in` under
+ * `equipment_links`, and of the downstream extension the four derivation relations under `derivation_links` (downstream.ts, through `add`). A lot used again by the same batch has no second edge: `consumed_in` is one edge per lot and batch, to the first use (data_model 15.1). `consumed` is the set of lots that some
  * event consumed, which decides the state of a lot row.
  */
 export const createLinks = (flags: Flags) => {
@@ -36,6 +36,8 @@ export const createLinks = (flags: Flags) => {
   return {
     edges,
     consumed,
+    /** One edge in stream order, whatever its relation: the derivation edges of the downstream extension (downstream.ts) share the sequence of ids. */
+    add,
     seeded: (lot_id: string, batch_id: string, t: number): void => {
       consumed.add(lot_id);
       add("seeded_from", "material_lot", lot_id, "batch", batch_id, t);

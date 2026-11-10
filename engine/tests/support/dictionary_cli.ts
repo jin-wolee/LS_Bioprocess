@@ -19,7 +19,9 @@ import { validate } from "../../src/record/validate.ts";
 import { VALID_QUALIFICATIONS, byTime } from "./cell_stream.ts";
 import { FX12A, FX12A_MASTER, FX12A_SPARE, FX12E, FX12E_MASTER, H } from "./breakout_streams.ts";
 import { CONFIGS } from "./cells.ts";
+import { FX10_STREAM } from "./fx10_streams.ts";
 import { FX12M_I, FX12M_II, FX12M_MASTER } from "./fx12m_streams.ts";
+import { FX12P_MASTER, FX12P_OBSERVABLE } from "./fx12p_streams.ts";
 import { REVIEW } from "./review_setup.ts";
 import { SENSORS, STREAM, WITH_CONFLICT, WITH_HARVEST, WITH_REPLAY, WITH_SKIP } from "./record_fixture.ts";
 import { runSeed } from "../../src/experiments/assembly/run_seed.ts";
@@ -67,9 +69,11 @@ const walk = (v: unknown): void => {
 
 const TABLES = ["sample", "analysis_request", "run", "instrument_state", "result", "audit_event", "qualification", "source_event", "validation_finding", "ingest_conflict", "batch", "process_event"] as const;
 const BREAKOUT_TABLES = ["material_lot", "equipment", "lineage_edge", "deviation", "quality_hold"] as const;
+const DOWNSTREAM_TABLES = ["harvest", "chromatography_cycle", "pool"] as const;
 const take = (ds: RecordedDataset): void => {
   for (const t of TABLES) for (const row of ds[t]) add(t, row);
   for (const t of BREAKOUT_TABLES) for (const row of ds[t] ?? []) add(t, row);
+  for (const t of DOWNSTREAM_TABLES) for (const row of ds[t] ?? []) add(t, row);
   for (const series of ds.historian.series) add("historian_series", series);
   for (const row of ds.historian.late) add("historian_value", row);
   // S2e1: the raw-side tables of an adapter_ingest dataset (data_model section 16.1)
@@ -131,6 +135,20 @@ for (const [events, breakout, assumed_lag_s] of [[FX12A, FX12A_MASTER, H(12)], [
     take(review(validated.dataset, REVIEW, log));
     take(investigate(recorded, signalsOf(events), { ...DECISIONS, assumed_lag_s }, log).dataset);
   }
+}
+
+// S4 batch 3b (data_model 17): FX10a, a downstream block alone, and FX12p, a break-out block and a downstream block, recorded under the fourteen configurations: the tables harvest, chromatography_cycle and
+// pool (empty with derivation_links off), the derivation edges, the pool sample (no unit, no batch), the purpose `pool` and the free text of the batch record. FX10a also goes through the rules, the review
+// and the export (which writes the routine rows only); FX12p is recorded and validated.
+for (const c of CONFIGS) {
+  const recorded = record({ events: FX10_STREAM, sensors: [], qualifications: VALID_QUALIFICATIONS }, c.config, log);
+  const validated = validate(recorded, { hold_limit_s: 1800, late_tolerance_s: 600, clock_tolerance_s: 900 }, log);
+  take(validated.dataset);
+  const reviewed = review(validated.dataset, REVIEW, log);
+  take(reviewed);
+  exported(reviewed);
+  const combined = record({ events: FX12P_OBSERVABLE, sensors: [], qualifications: VALID_QUALIFICATIONS, breakout: FX12P_MASTER }, c.config, log);
+  take(validate(combined, { hold_limit_s: 3600, late_tolerance_s: 600, clock_tolerance_s: 900 }, log).dataset);
 }
 
 // the default scenario at the small size through the production assembly (injection, recording, rules, review): the states and findings of a real run

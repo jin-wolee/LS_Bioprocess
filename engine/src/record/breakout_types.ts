@@ -42,14 +42,19 @@ export interface EquipmentRow {
   state: EquipmentState;
 }
 
-/** Break-out (data_model 15.6): an edge named from its two ends by kind and id. `available_at` is stored only with its flag. */
+/** What an edge starts or ends at: a lot, an equipment item or a process event (break-out, data_model 15.6), and the items of the derivation of S4 (data_model 17.1). */
+export type EdgeKind = "material_lot" | "equipment" | "process_event" | "batch" | "harvest" | "chromatography_cycle" | "pool" | "sample";
+/** The lot and equipment relations of the break-out extension, then the four derivation relations of S4 (data_model 17.1). The two families are told apart in `record/investigate/relations.ts`. */
+export type EdgeRelation = "consumed_in" | "seeded_from" | "used_in" | "harvested_from" | "split_into" | "pooled_into" | "drawn_as";
+
+/** Break-out and downstream (data_model 15.6, 17.1): an edge named from its two ends by kind and id. `available_at` is stored only with its flag. */
 export interface LineageEdgeRow {
   edge_id: string;
-  from_kind: "material_lot" | "equipment";
+  from_kind: EdgeKind;
   from_id: string;
-  to_kind: "batch" | "process_event";
+  to_kind: EdgeKind;
   to_id: string;
-  relation: "consumed_in" | "seeded_from" | "used_in";
+  relation: EdgeRelation;
   occurred_at: number;
   available_at: number | null;
 }

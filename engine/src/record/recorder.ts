@@ -1,6 +1,7 @@
 import type { ObservableEvent } from "../observe.ts";
 import type { Architecture } from "./architecture.ts";
 import { breakoutTables, confirmingResult, confirmingRuns, createLinks, deviationRow } from "./breakout.ts";
+import { createDownstream, isDownstream } from "./downstream.ts";
 import { recordResults } from "./results.ts";
 import { transit } from "./transitions.ts";
 import type { Transition } from "./transitions.ts";
@@ -16,6 +17,9 @@ import type { AnalysisRequestRow, BatchRow, DeviationRow, InstrumentStateRow, Pr
 //
 // Break-out batch 3: given master data (`input.breakout`), the events of a break-out scenario are recorded too (breakout.ts): the lots, equipment, edges, deviation and confirming rows of data_model
 // 15.6. Without it those events are ignored and the dataset is exactly what it was.
+//
+// S4 batch 3b: a stream that carries the events of a downstream block (harvest items, cycles, pools, pool samples) is recorded with the tables, edges and columns of data_model 17 (downstream.ts); the
+// pool sample is a sample with no unit and no batch, its request has `purpose` pool, and its runs and results are written as any other, by the same flags. A stream without them is as before.
 
 const stateIdOf = (analyzer: string, t: number): string => `${analyzer}@${t}`;
 
@@ -26,9 +30,13 @@ export const record = (input: RecorderInput, config: Architecture, log?: Transit
 
   const planned = new Map<string, number>();
   const label = new Map<string, string>();
+  const poolSamples = new Set<string>(); // the requests that are pool requests (the sample is drawn before its request is queued, but the order is not relied on)
+  let hasDownstream = false;
   for (const e of events) {
     if (e.type === "sample_planned") planned.set(e.sample_id, e.t);
     else if (e.type === "label_bound") label.set(e.sample_id, e.method);
+    else if (e.type === "pool_sample_drawn") poolSamples.add(e.sample_id);
+    if (isDownstream(e)) hasDownstream = true;
   }
 
   // instrument_state_snapshot: each calibration record opens a state that lasts until the next one of the same analyzer
@@ -54,12 +62,13 @@ export const record = (input: RecorderInput, config: Architecture, log?: Transit
   // break-out (batch 3): master data present means the scenario has a block; the links, the deviations and the confirming results are collected as their events arrive
   const bo = input.breakout;
   const links = createLinks(flags);
+  const down = hasDownstream ? createDownstream(flags, links) : null;
   const deviations: DeviationRow[] = [];
   const confirmRun = new Map<string, string>(); // aliquot id -> run id of its test
   const confirmed: ResultRow[] = [];
 
-  /** A drawn sample, routine or confirming: the same columns, by the same flags. */
-  const drawn = (e: { sample_id: string; unit_id: string; batch_id: string; operator_id: string; t: number }): SampleRow => ({
+  /** A drawn sample, routine, confirming or pool: the same columns, by the same flags. A pool sample has no unit and no batch (data_model 17.1), and no plan and no label either, so those columns come out null. */
+  const drawn = (e: { sample_id: string; unit_id: string | null; batch_id: string | null; operator_id: string; t: number }): SampleRow => ({
     sample_id: e.sample_id, unit_id: e.unit_id,
     batch_id: flags.write_time_keys ? e.batch_id : null, // off: derived at read by a time join (batchOf in asof.ts); the unit comes from the label as carried
     keys_fixed_at_write: flags.write_time_keys,
@@ -73,12 +82,19 @@ export const record = (input: RecorderInput, config: Architecture, log?: Transit
   });
 
   for (const e of events) {
+    if (down !== null && isDownstream(e)) down.record(e);
     switch (e.type) {
       case "request_queued":
-        if (!requests.has(e.request_id)) requests.set(e.request_id, { request_id: e.request_id, control_id: input.plan?.controls?.[e.request_id] ?? null, ...(bo && { purpose: "routine" as const }) });
+        if (!requests.has(e.request_id)) {
+          const purpose = poolSamples.has(e.request_id) ? ("pool" as const) : ("routine" as const);
+          requests.set(e.request_id, { request_id: e.request_id, control_id: input.plan?.controls?.[e.request_id] ?? null, ...((bo || down) && { purpose }) });
+        }
         break;
       case "sample_drawn":
         sample.push(drawn(e));
+        break;
+      case "pool_sample_drawn":
+        sample.push(drawn({ sample_id: e.sample_id, unit_id: null, batch_id: null, operator_id: e.operator_id, t: e.t }));
         break;
       case "confirm_sample_drawn":
         if (!bo) break;
@@ -129,7 +145,7 @@ export const record = (input: RecorderInput, config: Architecture, log?: Transit
       case "inoculation": {
         // break-out, material_lot_links: the seed lot is stored as a key on the batch, with the edge seeded_from (data_model 15.6; the batch row is the inoculation)
         const seed = bo && flags.material_lot_links ? (e.seed_lot_id ?? null) : null;
-        batch.set(e.batch_id, { batch_id: e.batch_id, unit_id: e.unit_id, inoculated_at: e.t, harvested_at: null, ...(bo && { seed_lot_id: seed }) });
+        batch.set(e.batch_id, { batch_id: e.batch_id, unit_id: e.unit_id, inoculated_at: e.t, harvested_at: null, ...(bo && { seed_lot_id: seed }), ...(down && { downstream_note: null }) });
         if (seed !== null) links.seeded(seed, e.batch_id, e.t);
         break;
       }
@@ -152,6 +168,8 @@ export const record = (input: RecorderInput, config: Architecture, log?: Transit
     }
   }
 
+  // downstream: the batch record names the pooled harvests as free text where the edges are not stored (derivation_links off)
+  if (down) for (const b of batch.values()) b.downstream_note = down.note(b.batch_id);
   const routine = recordResults(events, flags, input.received_at, input.capture);
   return {
     architecture: { id: config.id, flags: config.flags, labelling: config.labelling },
@@ -167,6 +185,8 @@ export const record = (input: RecorderInput, config: Architecture, log?: Transit
     batch: [...batch.values()],
     process_event,
     ...(bo && breakoutTables(bo, flags, links, deviations, log)),
+    // downstream: the three derivation tables (empty with the flag off) and, when there is no break-out block to bring it, the edge table with the derivation edges
+    ...(down && { ...down.tables, ...(!bo && { lineage_edge: links.edges }) }),
     // the series are copied field by field; with parsed controller logs (S2e2) the historian is the logged rows instead: what the controller wrote, as late as its files arrived
     historian: input.capture?.historian
       ? { series: [], late: [...input.capture.historian] }
