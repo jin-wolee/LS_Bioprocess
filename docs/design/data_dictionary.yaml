@@ -437,6 +437,11 @@ entities:
     description: "hidden field of the truth event sample_drawn"
     columns:
       - {name: true_state, type: object, nullable: false, unit: null, values: null, time: neither, visibility: hidden, default: null, description: "the culture's true values at the draw"}
+  truth_pool_sample_drawn:
+    emitted: false
+    description: "hidden field of the truth event pool_sample_drawn (S4, data_model 17.3; exists only in a scenario with a downstream block). The observable payload (sample_id, pool_id, operator_id, aliquot_id) is not an entry: the tables and columns of the downstream items (harvest, chromatography_cycle, pool, downstream_note, the purpose value pool) join this file in S4 batch 3, when the recorder emits them"
+    columns:
+      - {name: true_state, type: object, nullable: false, unit: null, values: null, time: neither, visibility: hidden, default: null, description: "the pool truth map at the draw: {titer, sec_hmw}, the true titer of the pool (A230) and the true SEC high-molecular-weight share (A231), not a culture state"} # provisional: A231
   truth_sensor_tick:
     emitted: false
     description: "hidden field of the truth event sensor_tick"

@@ -1,0 +1,39 @@
+{
+  "schema_version": "1",
+  "profile_id": "hplc_titer_sec",
+  "kind": "analyzer",
+  "description": "One HPLC shared by Protein A titer and SEC purity (spec 12.2 rule R5; bundle A235, grade A). Both stages name the group HPLC, so they are one instrument with two methods; the column changeover with its system suitability (setup_s, A030) applies between them in both directions. A reactor sample visits the titer stage; a pool sample visits the titer stage and then the SEC stage, whose analyte sec_hmw is the high-molecular-weight share (A229). No precision value is in the ledger, so no noise is drawn.",
+  "bundle": "A235",
+  "route": [
+    {
+      "group": "HPLC",
+      "analytes": [
+        {
+          "id": "titer"
+        }
+      ],
+      "service": "service_s",
+      "method_id": "protein_a_titer",
+      "applies_to": ["reactor", "pool"],
+      "storage": "frozen"
+    },
+    {
+      "group": "HPLC",
+      "analytes": [
+        {
+          "id": "sec_hmw"
+        }
+      ],
+      "service": "sec_service_s",
+      "method_id": "sec_purity",
+      "applies_to": ["pool"],
+      "storage": "frozen"
+    }
+  ],
+  "params": {
+    "service_s": {"value": 60, "unit": "s", "ref": "A028"},
+    "sec_service_s": {"value": 180, "unit": "s", "ref": "A229"},
+    "sample_volume_ul": {"value": 20, "unit": "uL", "ref": "A029"},
+    "setup_s": {"value": 3600, "unit": "s", "ref": "A030"}
+  }
+}

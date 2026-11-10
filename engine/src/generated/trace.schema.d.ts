@@ -12,7 +12,10 @@ export interface Trace {
   schema_version: "1";
   engine_version: string;
   seed: number;
-  policy: "fifo" | "edf";
+  /**
+   * The queue policy (spec 2.3). method_grouping (S4, spec 12.2 rule R5) serves the requests of the method loaded on an instrument first; it ignores deadlines.
+   */
+  policy: "fifo" | "edf" | "method_grouping";
   /**
    * Order is the dispatch order: the lowest-index idle, available analyzer of a group takes the head.
    */

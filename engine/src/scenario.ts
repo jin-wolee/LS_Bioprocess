@@ -136,7 +136,8 @@ export const loadScenario = (raw: unknown, lookup: ProfileLookup): ScenarioConfi
   return {
     scenario_id: sc.scenario_id,
     seed: sc.seed,
-    policy: oneOf(sc.queue_policy, ["fifo", "edf"], "fifo", "queue_policy"),
+    // S4 batch 1: the schema lists method_grouping, the loader still refuses it (batch 2 builds the policy and widens this list); the cast keeps the type of the config as it was.
+    policy: oneOf<ScenarioConfig["policy"]>(sc.queue_policy as ScenarioConfig["policy"] | undefined, ["fifo", "edf"], "fifo", "queue_policy"),
     feedback: sc.feedback ?? false,
     ...(rawLayer && { raw: rawLayer }),
     ...(breakout && { breakout }),

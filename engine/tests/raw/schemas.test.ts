@@ -52,7 +52,9 @@ describe("dialect and controller profile files", () => {
   });
   it("Given an analyzer profile Then every stage of its route names a dialect that exists, and the dialect has a value column for each analyte of the stage", () => {
     for (const f of listFiles("data", "scenarios", "profiles", "analyzer")) {
-      const doc = readJson<{ route: { dialect?: string; analytes: { id: string }[] }[] }>("data", "scenarios", "profiles", "analyzer", f);
+      const doc = readJson<{ route: { group?: string; dialect?: string; analytes: { id: string }[] }[] }>("data", "scenarios", "profiles", "analyzer", f);
+      // S4 batch 1 (spec 12.2 rule R14): a profile whose stages share a group is one instrument with two methods, and the raw layer refuses it (it maps one instrument to one stage, and has no template for sec_hmw), so it names no dialect
+      if (doc.route.some((s, i) => doc.route.some((o, j) => i !== j && o.group === s.group))) continue;
       for (const st of doc.route) {
         expect(st.dialect, `${f} stage`).toBeDefined();
         const d = readJson<{ columns: { analyte?: string }[] }>("data", "scenarios", "profiles", "dialect", `${st.dialect}.json`);

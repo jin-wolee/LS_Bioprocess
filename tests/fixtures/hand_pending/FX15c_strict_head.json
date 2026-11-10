@@ -1,0 +1,122 @@
+{
+  "fixture": "FX15c",
+  "title": "Strict head of line per machine under method_grouping (spec 12.4, rule R5 step 4)",
+  "note": "Service, setup and clock times are the fixture-only inputs of spec section 12.4, not domain claims beyond the ledger ids named. Times are integer seconds from day 0, 00:00:00. Typed before any run; the policy method_grouping is built in S4 batch 2 (spec 12.2 rule R5), so its cases are red until then. On the FIFO core this case already passes, because strict head of line gives the same answer: it guards the new policy against a rule that lets C run at 09:10, and it cannot be red.",
+  "cases": [
+    {
+      "case": "FX15c",
+      "derivation": "One instrument with method T loaded, setup 0 s in both directions, unavailable from 09:15 to 09:25 (33300-33900 s). A (T, 600 s), B (T, 600 s) and C (S, 300 s) queue in that order at 09:00. method_grouping: A runs 32400-33000 (09:00 to 09:10). At 09:10 the machine takes B, the earliest entry of its loaded method; B would occupy 33000-33600 and meets the window 33300-33900, so it does not clear it. Under strict head of line the machine stays idle and takes no other entry, so C, which would clear the window (33000-33300), does not start. The window ends at 33900 (09:25): B runs 33900-34500. C, the only entry left, runs 34500-34800 with no setup. A rule that let C run at 09:10 would fail this fixture. Busy = productive = 600 + 600 + 300 = 1500 s.",
+      "inputs": {
+        "schema_version": "1",
+        "engine_version": "0.1.0",
+        "seed": 1,
+        "policy": "method_grouping",
+        "analyzers": [
+          {
+            "id": "AN-1",
+            "group": "G",
+            "initial_method": "T"
+          }
+        ],
+        "setup": [
+          {
+            "from_method": "T",
+            "to_method": "S",
+            "seconds": 0
+          },
+          {
+            "from_method": "S",
+            "to_method": "T",
+            "seconds": 0
+          }
+        ],
+        "windows": [
+          {
+            "analyzer": "AN-1",
+            "start_s": 33300,
+            "end_s": 33900
+          }
+        ],
+        "requests": [
+          {
+            "request_id": "A",
+            "seq": 1,
+            "arrive_s": 32400,
+            "visits": [
+              {
+                "group": "G",
+                "service_s": 600,
+                "method_id": "T"
+              }
+            ]
+          },
+          {
+            "request_id": "B",
+            "seq": 2,
+            "arrive_s": 32400,
+            "visits": [
+              {
+                "group": "G",
+                "service_s": 600,
+                "method_id": "T"
+              }
+            ]
+          },
+          {
+            "request_id": "C",
+            "seq": 3,
+            "arrive_s": 32400,
+            "visits": [
+              {
+                "group": "G",
+                "service_s": 300,
+                "method_id": "S"
+              }
+            ]
+          }
+        ],
+        "forced_outcomes": []
+      },
+      "expected": {
+        "runs": [
+          {
+            "request_id": "A",
+            "attempt": 1,
+            "visit": 1,
+            "analyzer": "AN-1",
+            "setup_s": 0,
+            "start_s": 32400,
+            "end_s": 33000,
+            "outcome": "qc_passed"
+          },
+          {
+            "request_id": "B",
+            "attempt": 1,
+            "visit": 1,
+            "analyzer": "AN-1",
+            "setup_s": 0,
+            "start_s": 33900,
+            "end_s": 34500,
+            "outcome": "qc_passed"
+          },
+          {
+            "request_id": "C",
+            "attempt": 1,
+            "visit": 1,
+            "analyzer": "AN-1",
+            "setup_s": 0,
+            "start_s": 34500,
+            "end_s": 34800,
+            "outcome": "qc_passed"
+          }
+        ],
+        "busy_s": {
+          "AN-1": 1500
+        },
+        "productive_s": {
+          "AN-1": 1500
+        }
+      }
+    }
+  ]
+}

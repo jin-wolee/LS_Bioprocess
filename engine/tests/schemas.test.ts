@@ -142,20 +142,34 @@ describe("Schemas: generated types", () => {
   });
 });
 
+// S4 batch 1 (data_model 17.3): pool_sample_drawn.true_state is annotated hidden in the schema, and observe.ts lists it in the batch that emits the event (S4 batch 2 or 3). Until then the
+// table is compared without these entries, and the `it.fails` below stays red for the full comparison; when observe.ts has the entry that test passes, vitest reports it, and this list and
+// the `.fails` are deleted together.
+const PENDING_IN_TABLE: Record<string, readonly string[]> = { pool_sample_drawn: ["true_state"] };
+
+const hiddenInSchema = (): Record<string, string[]> => {
+  const schema = readJson<Json>("data", "schemas", "event.schema.json");
+  const defs = schema.$defs as Record<string, Json>;
+  const fromSchema: Record<string, string[]> = {};
+  for (const def of Object.values(defs)) {
+    const props = def.properties as Record<string, Json> | undefined;
+    const type = (props?.type as Json | undefined)?.const;
+    if (!props || typeof type !== "string") continue;
+    const hidden = Object.entries(props).filter(([, p]) => p["x-visibility"] === "hidden").map(([k]) => k).sort();
+    if (hidden.length > 0) fromSchema[type] = hidden;
+  }
+  return fromSchema;
+};
+const hiddenInTable = (): Record<string, string[]> => Object.fromEntries(Object.entries(HIDDEN_FIELDS).map(([k, v]) => [k, [...v].sort()]));
+
 describe("Schemas: hidden fields", () => {
-  it("the HIDDEN_FIELDS table of observe.ts equals the x-visibility: hidden annotations of event.schema.json", () => {
-    const schema = readJson<Json>("data", "schemas", "event.schema.json");
-    const defs = schema.$defs as Record<string, Json>;
-    const fromSchema: Record<string, string[]> = {};
-    for (const def of Object.values(defs)) {
-      const props = def.properties as Record<string, Json> | undefined;
-      const type = (props?.type as Json | undefined)?.const;
-      if (!props || typeof type !== "string") continue;
-      const hidden = Object.entries(props).filter(([, p]) => p["x-visibility"] === "hidden").map(([k]) => k).sort();
-      if (hidden.length > 0) fromSchema[type] = hidden;
-    }
-    const table = Object.fromEntries(Object.entries(HIDDEN_FIELDS).map(([k, v]) => [k, [...v].sort()]));
+  it("the HIDDEN_FIELDS table of observe.ts equals the x-visibility: hidden annotations of event.schema.json (the entries pending for S4 batch 2 or 3 aside)", () => {
+    const fromSchema = hiddenInSchema();
     expect(Object.keys(fromSchema).length).toBeGreaterThan(0);
-    expect(table).toEqual(fromSchema);
+    expect(hiddenInTable()).toEqual(Object.fromEntries(Object.entries(fromSchema).filter(([type]) => !(type in PENDING_IN_TABLE))));
+  });
+
+  it.fails("S4 batch 1 red: the table lists every hidden annotation of the schema, pool_sample_drawn.true_state included (observe.ts gains the entry in S4 batch 2 or 3)", () => {
+    expect(hiddenInTable()).toEqual(hiddenInSchema());
   });
 });

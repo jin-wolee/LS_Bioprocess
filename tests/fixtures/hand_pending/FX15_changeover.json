@@ -1,0 +1,225 @@
+{
+  "fixture": "FX15",
+  "title": "Changeover on one HPLC: FIFO against method_grouping (spec 12.4, rule R5)",
+  "note": "Service, setup and clock times are the fixture-only inputs of spec section 12.4, not domain claims beyond the ledger ids named. Times are integer seconds from day 0, 00:00:00. Typed before any run; the policy method_grouping is built in S4 batch 2 (spec 12.2 rule R5), so its cases are red until then.",
+  "cases": [
+    {
+      "case": "FX15-fifo",
+      "derivation": "One HPLC, titer loaded (initial_method protein_a_titer), A030 3600 s in both directions. Titer P, SEC Q and titer R queue in that order at 09:00 (32400 s); titer 60 s (A028), SEC 180 s (A229). FIFO: P runs 32400-32460. Q has a setup from 32460 to 36060 and runs 36060-36240. R has a setup from 36240 to 39840 and runs 39840-39900. Two setups. Busy = 60 + (3600 + 180) + (3600 + 60) = 7500 s; productive = 60 + 180 + 60 = 300 s.",
+      "inputs": {
+        "schema_version": "1",
+        "engine_version": "0.1.0",
+        "seed": 1,
+        "policy": "fifo",
+        "analyzers": [
+          {
+            "id": "AN-1",
+            "group": "HPLC",
+            "initial_method": "protein_a_titer"
+          }
+        ],
+        "setup": [
+          {
+            "from_method": "protein_a_titer",
+            "to_method": "sec_purity",
+            "seconds": 3600
+          },
+          {
+            "from_method": "sec_purity",
+            "to_method": "protein_a_titer",
+            "seconds": 3600
+          }
+        ],
+        "windows": [],
+        "requests": [
+          {
+            "request_id": "P",
+            "seq": 1,
+            "arrive_s": 32400,
+            "visits": [
+              {
+                "group": "HPLC",
+                "service_s": 60,
+                "method_id": "protein_a_titer"
+              }
+            ]
+          },
+          {
+            "request_id": "Q",
+            "seq": 2,
+            "arrive_s": 32400,
+            "visits": [
+              {
+                "group": "HPLC",
+                "service_s": 180,
+                "method_id": "sec_purity"
+              }
+            ]
+          },
+          {
+            "request_id": "R",
+            "seq": 3,
+            "arrive_s": 32400,
+            "visits": [
+              {
+                "group": "HPLC",
+                "service_s": 60,
+                "method_id": "protein_a_titer"
+              }
+            ]
+          }
+        ],
+        "forced_outcomes": []
+      },
+      "expected": {
+        "runs": [
+          {
+            "request_id": "P",
+            "attempt": 1,
+            "visit": 1,
+            "analyzer": "AN-1",
+            "setup_s": 0,
+            "start_s": 32400,
+            "end_s": 32460,
+            "outcome": "qc_passed"
+          },
+          {
+            "request_id": "Q",
+            "attempt": 1,
+            "visit": 1,
+            "analyzer": "AN-1",
+            "setup_s": 3600,
+            "start_s": 36060,
+            "end_s": 36240,
+            "outcome": "qc_passed"
+          },
+          {
+            "request_id": "R",
+            "attempt": 1,
+            "visit": 1,
+            "analyzer": "AN-1",
+            "setup_s": 3600,
+            "start_s": 39840,
+            "end_s": 39900,
+            "outcome": "qc_passed"
+          }
+        ],
+        "busy_s": {
+          "AN-1": 7500
+        },
+        "productive_s": {
+          "AN-1": 300
+        }
+      }
+    },
+    {
+      "case": "FX15-grouping",
+      "derivation": "Same input with the policy method_grouping. P runs 32400-32460 (titer loaded). The instrument now has titer loaded and R (titer) waits, so R runs next with no setup: 32460-32520. Only then does it take Q, the earliest entry of any method: setup 32520-36120, run 36120-36300. One setup. Busy = 60 + 60 + (3600 + 180) = 3900 s; productive = 300 s. Against FIFO: one setup less, 3600 s of busy time less, and R waits 60 s instead of 7440 s (run start minus 32400 s).",
+      "inputs": {
+        "schema_version": "1",
+        "engine_version": "0.1.0",
+        "seed": 1,
+        "policy": "method_grouping",
+        "analyzers": [
+          {
+            "id": "AN-1",
+            "group": "HPLC",
+            "initial_method": "protein_a_titer"
+          }
+        ],
+        "setup": [
+          {
+            "from_method": "protein_a_titer",
+            "to_method": "sec_purity",
+            "seconds": 3600
+          },
+          {
+            "from_method": "sec_purity",
+            "to_method": "protein_a_titer",
+            "seconds": 3600
+          }
+        ],
+        "windows": [],
+        "requests": [
+          {
+            "request_id": "P",
+            "seq": 1,
+            "arrive_s": 32400,
+            "visits": [
+              {
+                "group": "HPLC",
+                "service_s": 60,
+                "method_id": "protein_a_titer"
+              }
+            ]
+          },
+          {
+            "request_id": "Q",
+            "seq": 2,
+            "arrive_s": 32400,
+            "visits": [
+              {
+                "group": "HPLC",
+                "service_s": 180,
+                "method_id": "sec_purity"
+              }
+            ]
+          },
+          {
+            "request_id": "R",
+            "seq": 3,
+            "arrive_s": 32400,
+            "visits": [
+              {
+                "group": "HPLC",
+                "service_s": 60,
+                "method_id": "protein_a_titer"
+              }
+            ]
+          }
+        ],
+        "forced_outcomes": []
+      },
+      "expected": {
+        "runs": [
+          {
+            "request_id": "P",
+            "attempt": 1,
+            "visit": 1,
+            "analyzer": "AN-1",
+            "setup_s": 0,
+            "start_s": 32400,
+            "end_s": 32460,
+            "outcome": "qc_passed"
+          },
+          {
+            "request_id": "R",
+            "attempt": 1,
+            "visit": 1,
+            "analyzer": "AN-1",
+            "setup_s": 0,
+            "start_s": 32460,
+            "end_s": 32520,
+            "outcome": "qc_passed"
+          },
+          {
+            "request_id": "Q",
+            "attempt": 1,
+            "visit": 1,
+            "analyzer": "AN-1",
+            "setup_s": 3600,
+            "start_s": 36120,
+            "end_s": 36300,
+            "outcome": "qc_passed"
+          }
+        ],
+        "busy_s": {
+          "AN-1": 3900
+        },
+        "productive_s": {
+          "AN-1": 300
+        }
+      }
+    }
+  ]
+}

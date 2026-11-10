@@ -1,0 +1,195 @@
+{
+  "fixture": "FX15b",
+  "title": "Two instruments in one group: machine-first dispatch (spec 12.4, rule R5)",
+  "note": "Service, setup and clock times are the fixture-only inputs of spec section 12.4, not domain claims beyond the ledger ids named. Times are integer seconds from day 0, 00:00:00. Typed before any run; the policy method_grouping is built in S4 batch 2 (spec 12.2 rule R5), so its cases are red until then.",
+  "cases": [
+    {
+      "case": "FX15b-fifo",
+      "derivation": "Group G has AN-1 with method T loaded and AN-2 with method S loaded. S1 (method S) is queued before T1 (method T) at 09:00 (32400 s); service 600 s, setup 900 s in both directions. FIFO: the head S1 goes to the lowest-index idle machine, AN-1, which has T loaded: setup 32400-33300, run 33300-33900 (09:15 to 09:25). T1 is the next head and goes to AN-2, which has S loaded: setup 32400-33300, run 33300-33900. Busy = 900 + 600 = 1500 s on each; productive = 600 s on each.",
+      "inputs": {
+        "schema_version": "1",
+        "engine_version": "0.1.0",
+        "seed": 1,
+        "policy": "fifo",
+        "analyzers": [
+          {
+            "id": "AN-1",
+            "group": "G",
+            "initial_method": "T"
+          },
+          {
+            "id": "AN-2",
+            "group": "G",
+            "initial_method": "S"
+          }
+        ],
+        "setup": [
+          {
+            "from_method": "T",
+            "to_method": "S",
+            "seconds": 900
+          },
+          {
+            "from_method": "S",
+            "to_method": "T",
+            "seconds": 900
+          }
+        ],
+        "windows": [],
+        "requests": [
+          {
+            "request_id": "S1",
+            "seq": 1,
+            "arrive_s": 32400,
+            "visits": [
+              {
+                "group": "G",
+                "service_s": 600,
+                "method_id": "S"
+              }
+            ]
+          },
+          {
+            "request_id": "T1",
+            "seq": 2,
+            "arrive_s": 32400,
+            "visits": [
+              {
+                "group": "G",
+                "service_s": 600,
+                "method_id": "T"
+              }
+            ]
+          }
+        ],
+        "forced_outcomes": []
+      },
+      "expected": {
+        "runs": [
+          {
+            "request_id": "S1",
+            "attempt": 1,
+            "visit": 1,
+            "analyzer": "AN-1",
+            "setup_s": 900,
+            "start_s": 33300,
+            "end_s": 33900,
+            "outcome": "qc_passed"
+          },
+          {
+            "request_id": "T1",
+            "attempt": 1,
+            "visit": 1,
+            "analyzer": "AN-2",
+            "setup_s": 900,
+            "start_s": 33300,
+            "end_s": 33900,
+            "outcome": "qc_passed"
+          }
+        ],
+        "busy_s": {
+          "AN-1": 1500,
+          "AN-2": 1500
+        },
+        "productive_s": {
+          "AN-1": 600,
+          "AN-2": 600
+        }
+      }
+    },
+    {
+      "case": "FX15b-grouping",
+      "derivation": "Same input with the policy method_grouping, machine-first. AN-1 (T loaded) is offered the queue and takes the earliest entry of method T, T1, with no setup; AN-2 (S loaded) then takes S1 with no setup. Both run 32400-33000 (09:00 to 09:10). Busy = productive = 600 s on each.",
+      "inputs": {
+        "schema_version": "1",
+        "engine_version": "0.1.0",
+        "seed": 1,
+        "policy": "method_grouping",
+        "analyzers": [
+          {
+            "id": "AN-1",
+            "group": "G",
+            "initial_method": "T"
+          },
+          {
+            "id": "AN-2",
+            "group": "G",
+            "initial_method": "S"
+          }
+        ],
+        "setup": [
+          {
+            "from_method": "T",
+            "to_method": "S",
+            "seconds": 900
+          },
+          {
+            "from_method": "S",
+            "to_method": "T",
+            "seconds": 900
+          }
+        ],
+        "windows": [],
+        "requests": [
+          {
+            "request_id": "S1",
+            "seq": 1,
+            "arrive_s": 32400,
+            "visits": [
+              {
+                "group": "G",
+                "service_s": 600,
+                "method_id": "S"
+              }
+            ]
+          },
+          {
+            "request_id": "T1",
+            "seq": 2,
+            "arrive_s": 32400,
+            "visits": [
+              {
+                "group": "G",
+                "service_s": 600,
+                "method_id": "T"
+              }
+            ]
+          }
+        ],
+        "forced_outcomes": []
+      },
+      "expected": {
+        "runs": [
+          {
+            "request_id": "T1",
+            "attempt": 1,
+            "visit": 1,
+            "analyzer": "AN-1",
+            "setup_s": 0,
+            "start_s": 32400,
+            "end_s": 33000,
+            "outcome": "qc_passed"
+          },
+          {
+            "request_id": "S1",
+            "attempt": 1,
+            "visit": 1,
+            "analyzer": "AN-2",
+            "setup_s": 0,
+            "start_s": 32400,
+            "end_s": 33000,
+            "outcome": "qc_passed"
+          }
+        ],
+        "busy_s": {
+          "AN-1": 600,
+          "AN-2": 600
+        },
+        "productive_s": {
+          "AN-1": 600,
+          "AN-2": 600
+        }
+      }
+    }
+  ]
+}

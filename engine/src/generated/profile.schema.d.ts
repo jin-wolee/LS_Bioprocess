@@ -79,6 +79,12 @@ export interface Stage {
   transfer?: string;
   method_id?: string;
   /**
+   * The kinds of sample that visit this stage (S4, spec 12.2 rule R5): a reactor sample or a pool sample. Absent means ["reactor"], so every profile written before S4 reads as it did.
+   *
+   * @minItems 1
+   */
+  applies_to?: ["reactor" | "pool", ...("reactor" | "pool")[]];
+  /**
    * The output dialect of the raw device layer that writes this visit (spec section 2.4.2); a key of data/scenarios/profiles/dialect/. Read only with raw_layer on.
    */
   dialect?: string;

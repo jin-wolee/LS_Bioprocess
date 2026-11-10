@@ -10,7 +10,7 @@
     "schema_version": { "type": "string", "const": "1" },
     "engine_version": { "type": "string", "minLength": 1 },
     "seed": { "type": "integer", "minimum": 0 },
-    "policy": { "type": "string", "enum": ["fifo", "edf"] },
+    "policy": { "type": "string", "enum": ["fifo", "edf", "method_grouping"], "description": "The queue policy (spec 2.3). method_grouping (S4, spec 12.2 rule R5) serves the requests of the method loaded on an instrument first; it ignores deadlines." },
     "analyzers": {
       "type": "array",
       "description": "Order is the dispatch order: the lowest-index idle, available analyzer of a group takes the head.",

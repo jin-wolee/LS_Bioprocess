@@ -111,6 +111,7 @@
         "service": { "type": "string", "minLength": 1 },
         "transfer": { "type": "string", "minLength": 1 },
         "method_id": { "type": "string", "minLength": 1 },
+        "applies_to": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "enum": ["reactor", "pool"] }, "default": ["reactor"], "description": "The kinds of sample that visit this stage (S4, spec 12.2 rule R5): a reactor sample or a pool sample. Absent means [\"reactor\"], so every profile written before S4 reads as it did." },
         "dialect": { "type": "string", "minLength": 1, "description": "The output dialect of the raw device layer that writes this visit (spec section 2.4.2); a key of data/scenarios/profiles/dialect/. Read only with raw_layer on." },
         "storage": { "type": "string", "enum": ["ice", "room_temperature", "frozen"] },
         "dilution_factors": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }

@@ -31,7 +31,12 @@
     { "$ref": "#/$defs/signal_observed" },
     { "$ref": "#/$defs/deviation_opened" },
     { "$ref": "#/$defs/confirm_sample_drawn" },
-    { "$ref": "#/$defs/confirm_result" }
+    { "$ref": "#/$defs/confirm_result" },
+    { "$ref": "#/$defs/harvest_item_created" },
+    { "$ref": "#/$defs/harvest_split" },
+    { "$ref": "#/$defs/cycle_eluted" },
+    { "$ref": "#/$defs/pool_formed" },
+    { "$ref": "#/$defs/pool_sample_drawn" }
   ],
   "$defs": {
     "time": { "type": "integer", "minimum": 0 },
@@ -430,6 +435,82 @@
         "aliquot_id": { "$ref": "#/$defs/ident" },
         "test": { "$ref": "#/$defs/ident" },
         "outcome": { "type": "string", "enum": ["detected", "not_detected"] }
+      }
+    },
+    "harvest_item_created": {
+      "title": "HarvestItemCreated",
+      "description": "S4 (spec 12.2 rule R1, data_model 17.3): the harvest item H-<batch> of a batch the cycle plan names, at the instant of the existing `harvest` process event (which keeps its fields). Present only in a scenario with a `downstream` block. Observable.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "t", "harvest_id", "batch_id", "unit_id"],
+      "properties": {
+        "type": { "type": "string", "const": "harvest_item_created" },
+        "t": { "$ref": "#/$defs/time" },
+        "harvest_id": { "$ref": "#/$defs/ident" },
+        "batch_id": { "$ref": "#/$defs/ident" },
+        "unit_id": { "$ref": "#/$defs/ident" }
+      }
+    },
+    "harvest_split": {
+      "title": "HarvestSplit",
+      "description": "S4 (rule R2): the harvest is split over the cycles of its plan, at the start of the first cycle. cycle_ids lists every cycle of the plan for this harvest, in order. Observable.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "t", "harvest_id", "cycle_ids"],
+      "properties": {
+        "type": { "type": "string", "const": "harvest_split" },
+        "t": { "$ref": "#/$defs/time" },
+        "harvest_id": { "$ref": "#/$defs/ident" },
+        "cycle_ids": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/ident" } }
+      }
+    },
+    "cycle_eluted": {
+      "title": "CycleEluted",
+      "description": "S4 (rule R2): the eluate C-<batch>-<i> of one Protein A cycle, at the end of the cycle; started_at is the start of that cycle. Observable.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "t", "cycle_id", "harvest_id", "started_at"],
+      "properties": {
+        "type": { "type": "string", "const": "cycle_eluted" },
+        "t": { "$ref": "#/$defs/time" },
+        "cycle_id": { "$ref": "#/$defs/ident" },
+        "harvest_id": { "$ref": "#/$defs/ident" },
+        "started_at": { "$ref": "#/$defs/time" }
+      }
+    },
+    "pool_formed": {
+      "title": "PoolFormed",
+      "description": "S4 (rule R3): a pool merges the eluates of its member cycles, at the end of the last member plus the offset of the pooling plan. cycle_ids are the members. Observable.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "t", "pool_id", "cycle_ids"],
+      "properties": {
+        "type": { "type": "string", "const": "pool_formed" },
+        "t": { "$ref": "#/$defs/time" },
+        "pool_id": { "$ref": "#/$defs/ident" },
+        "cycle_ids": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/ident" } }
+      }
+    },
+    "pool_sample_drawn": {
+      "title": "PoolSampleDrawn",
+      "description": "S4 (rule R4): the one sample <pool>-S1 of a pool, drawn at pool_formed plus the pool sample delay (A234), with one aliquot. It has no unit, no batch and no volume. true_state is the pool truth map, the true titer (A230) and SEC HMW share (A231); it exists in the truth log only. Observable except true_state.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "t", "sample_id", "pool_id", "operator_id", "aliquot_id", "true_state"],
+      "properties": {
+        "type": { "type": "string", "const": "pool_sample_drawn" },
+        "t": { "$ref": "#/$defs/time" },
+        "sample_id": { "$ref": "#/$defs/ident" },
+        "pool_id": { "$ref": "#/$defs/ident" },
+        "operator_id": { "$ref": "#/$defs/ident" },
+        "aliquot_id": { "$ref": "#/$defs/ident" },
+        "true_state": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["titer", "sec_hmw"],
+          "properties": { "titer": { "type": "number" }, "sec_hmw": { "type": "number" } },
+          "x-visibility": "hidden"
+        }
       }
     }
   }

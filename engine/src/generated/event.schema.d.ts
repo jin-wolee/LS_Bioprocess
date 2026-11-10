@@ -36,7 +36,12 @@ export type Event =
   | SignalObserved
   | DeviationOpened
   | ConfirmSampleDrawn
-  | ConfirmResult;
+  | ConfirmResult
+  | HarvestItemCreated
+  | HarvestSplit
+  | CycleEluted
+  | PoolFormed
+  | PoolSampleDrawn;
 export type Time = number;
 export type Ident = string;
 export type Count = number;
@@ -304,4 +309,63 @@ export interface ConfirmResult {
   aliquot_id: Ident;
   test: Ident;
   outcome: "detected" | "not_detected";
+}
+/**
+ * S4 (spec 12.2 rule R1, data_model 17.3): the harvest item H-<batch> of a batch the cycle plan names, at the instant of the existing `harvest` process event (which keeps its fields). Present only in a scenario with a `downstream` block. Observable.
+ */
+export interface HarvestItemCreated {
+  type: "harvest_item_created";
+  t: Time;
+  harvest_id: Ident;
+  batch_id: Ident;
+  unit_id: Ident;
+}
+/**
+ * S4 (rule R2): the harvest is split over the cycles of its plan, at the start of the first cycle. cycle_ids lists every cycle of the plan for this harvest, in order. Observable.
+ */
+export interface HarvestSplit {
+  type: "harvest_split";
+  t: Time;
+  harvest_id: Ident;
+  /**
+   * @minItems 1
+   */
+  cycle_ids: [Ident, ...Ident[]];
+}
+/**
+ * S4 (rule R2): the eluate C-<batch>-<i> of one Protein A cycle, at the end of the cycle; started_at is the start of that cycle. Observable.
+ */
+export interface CycleEluted {
+  type: "cycle_eluted";
+  t: Time;
+  cycle_id: Ident;
+  harvest_id: Ident;
+  started_at: Time;
+}
+/**
+ * S4 (rule R3): a pool merges the eluates of its member cycles, at the end of the last member plus the offset of the pooling plan. cycle_ids are the members. Observable.
+ */
+export interface PoolFormed {
+  type: "pool_formed";
+  t: Time;
+  pool_id: Ident;
+  /**
+   * @minItems 1
+   */
+  cycle_ids: [Ident, ...Ident[]];
+}
+/**
+ * S4 (rule R4): the one sample <pool>-S1 of a pool, drawn at pool_formed plus the pool sample delay (A234), with one aliquot. It has no unit, no batch and no volume. true_state is the pool truth map, the true titer (A230) and SEC HMW share (A231); it exists in the truth log only. Observable except true_state.
+ */
+export interface PoolSampleDrawn {
+  type: "pool_sample_drawn";
+  t: Time;
+  sample_id: Ident;
+  pool_id: Ident;
+  operator_id: Ident;
+  aliquot_id: Ident;
+  true_state: {
+    titer: number;
+    sec_hmw: number;
+  };
 }

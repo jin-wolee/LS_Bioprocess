@@ -13,7 +13,10 @@ export interface Scenario {
   scenario_id: string;
   description?: string;
   seed: number;
-  queue_policy?: "fifo" | "edf";
+  /**
+   * The queue policy of the analyzers (spec 2.3). method_grouping (S4, A035, spec 12.2 rule R5) serves the requests of the method loaded on an instrument first and changes the method only when none of them waits; it ignores deadlines, so it is not combined with edf.
+   */
+  queue_policy?: "fifo" | "edf" | "method_grouping";
   /**
    * L5 feeds back into L1 (experiment 2). Absent means false; S1 builds only the open loop.
    */
@@ -108,6 +111,78 @@ export interface Scenario {
     tau?: Param;
   }[];
   /**
+   * The downstream block of S4 (spec 12.1, 12.2 rules R1 to R4 and R14): the harvests that are split over Protein A cycles, the pools that merge the eluates, and the delay from a pool to its sample. All three inputs have no default and no source (A232, A233, A234) and are required; a scenario that omits one is refused. Every offset is a whole number of minutes (A200): the cycle offsets from the harvest instant of the unit, the pool offset from the end of its last member cycle, the sample delay from the forming of the pool. Absent means no downstream items: every earlier scenario keeps a byte-identical event log (rule R12).
+   */
+  downstream?: {
+    /**
+     * A232: per harvested unit, its Protein A cycles in order. The harvest is H-<batch> and the cycle i of the list is C-<batch>-<i> (i from 1). A unit named here must exist and must not be stopped by the break-out plan.
+     *
+     * @minItems 1
+     */
+    cycle_plan: [
+      {
+        unit_id: string;
+        /**
+         * @minItems 1
+         */
+        cycles: [
+          {
+            start: Param1;
+            end: Param2;
+          },
+          ...{
+            start: Param1;
+            end: Param2;
+          }[]
+        ];
+      },
+      ...{
+        unit_id: string;
+        /**
+         * @minItems 1
+         */
+        cycles: [
+          {
+            start: Param1;
+            end: Param2;
+          },
+          ...{
+            start: Param1;
+            end: Param2;
+          }[]
+        ];
+      }[]
+    ];
+    /**
+     * A233: the pools. Every cycle of the cycle plan is a member of exactly one pool.
+     *
+     * @minItems 1
+     */
+    pooling_plan: [
+      {
+        pool_id: string;
+        /**
+         * The member cycles by id (C-<batch>-<i>); members of different batches make the lineage many-to-many.
+         *
+         * @minItems 1
+         */
+        cycles: [string, ...string[]];
+        formed_after: Param3;
+      },
+      ...{
+        pool_id: string;
+        /**
+         * The member cycles by id (C-<batch>-<i>); members of different batches make the lineage many-to-many.
+         *
+         * @minItems 1
+         */
+        cycles: [string, ...string[]];
+        formed_after: Param3;
+      }[]
+    ];
+    pool_sample_delay: Param4;
+  };
+  /**
    * One scripted break-out event (spec 11.4, 11.8; ADR-0013): a hidden contamination with an origin, the shared lots and equipment, the scripted response and the confirming samples. Absent means no event: every earlier scenario keeps a byte-identical event log. Every instant and delay is in hours from scenario start; every number is {value, unit, ref}. `lag` is the time from the onset to the first signal (A139) and `ramp` the length of the linear signal ramp that ends at it (A141), both in hours; absent, the profile's values apply, and the ramp may not exceed the lag. The delays of `response` (A176), the topology (A177) and the inputs the event-type profile names (for the bacterial profile the bioburden volume, A225; for the mycoplasma profile A219 to A224 and A226) have no default and are required: a scenario that omits one is refused, naming it.
    */
   breakout?: {
@@ -186,6 +261,38 @@ export interface Scenario {
   };
 }
 export interface Param {
+  value: number;
+  unit: string;
+  ref: string;
+}
+/**
+ * Offset of the start of the cycle from the harvest instant, in min.
+ */
+export interface Param1 {
+  value: number;
+  unit: string;
+  ref: string;
+}
+/**
+ * Offset of the end (the elution) from the harvest instant, in min; after the start.
+ */
+export interface Param2 {
+  value: number;
+  unit: string;
+  ref: string;
+}
+/**
+ * Offset of the forming of the pool from the end of its last member cycle, in min.
+ */
+export interface Param3 {
+  value: number;
+  unit: string;
+  ref: string;
+}
+/**
+ * A234: the time from the forming of a pool to the draw of its sample <pool>-S1, in min.
+ */
+export interface Param4 {
   value: number;
   unit: string;
   ref: string;

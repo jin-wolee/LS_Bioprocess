@@ -40,13 +40,13 @@ describe("profile.schema.json: the bundle", () => {
   });
 });
 
-describe("The bundled profile files name their bundle (A065 to A073, ADR-0012)", () => {
+describe("The bundled profile files name their bundle (A065 to A073 and A235, ADR-0012)", () => {
   const ledger = readFileSync(join(ROOT, "docs", "research", "assumptions.yaml"), "utf8");
   const entry = (id: string): string => (new RegExp(`^ {2}- id: ${id}$[\\s\\S]*?(?=^ {2}- id: |(?![\\s\\S]))`, "m").exec(ledger)?.[0] ?? "");
   // hand-typed from the ledger and spec section 4: which bundle each profile file is
   const EXPECTED: Record<string, string> = {
     "bioreactor/bench_manual": "A067", "bioreactor/micro_mini_parallel": "A065", "bioreactor/pilot": "A068",
-    "analyzer/allinone_atline": "A069", "analyzer/split_cellcounter_metabolite": "A070", "analyzer/hplc": "A071",
+    "analyzer/allinone_atline": "A069", "analyzer/split_cellcounter_metabolite": "A070", "analyzer/hplc": "A071", "analyzer/hplc_titer_sec": "A235",
     "staff/experienced": "A072", "staff/trainee": "A073",
   };
   const KIND_WORD: Record<string, string> = { bioreactor: "profile_bioreactor", analyzer: "profile_analyzer", staff: "profile_staff" };

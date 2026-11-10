@@ -43,9 +43,9 @@ const named = (row: Row): string[] => [...row.event.matchAll(/`([a-z_]+)`/g)].ma
 describe("The table from event type to screen is total (section 4.3)", () => {
   const rows = rowsOf(NOTE);
 
-  it("Given the schema Then it has 28 event types, which the test reads (a type added to the schema must add a row)", () => {
-    expect(typesOfSchema()).toHaveLength(28);
-    expect(new Set(typesOfSchema()).size).toBe(28);
+  it("Given the schema Then it has 33 event types, which the test reads (a type added to the schema must add a row)", () => {
+    expect(typesOfSchema()).toHaveLength(33);
+    expect(new Set(typesOfSchema()).size).toBe(33);
   });
 
   it("Given every type of data/schemas/event.schema.json Then the first column of the table names it", () => {
@@ -80,7 +80,7 @@ describe("The table from event type to screen is total (section 4.3)", () => {
   it("Given the rows Then the types the floor draws are the ones the batch builds: every other type says why not, and the later batches are named", () => {
     const notDrawn = rows.filter((r) => r.floor.startsWith("Not drawn")).flatMap((r) => named(r).filter((n) => typesOfSchema().includes(n)));
     // the types that are not things on a floor (P7c drew the break-out rows: the additions and uses of process_event, the confirming draws and their results); sample_planned is an entry of the sampling board since P6a
-    expect(notDrawn.sort()).toEqual(["aliquot_created", "contamination_onset", "log_header", "sensor_tick"]);
+    expect(notDrawn.sort()).toEqual(["aliquot_created", "contamination_onset", "cycle_eluted", "harvest_item_created", "harvest_split", "log_header", "pool_formed", "pool_sample_drawn", "sensor_tick"]);
   });
 });
 
