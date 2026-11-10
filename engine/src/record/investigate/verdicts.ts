@@ -16,7 +16,8 @@ export interface Verdict {
 
 export interface Confirming {
   sample_id: string;
-  unit_id: string;
+  /** As the sample row holds it; `governing` only compares it with the unit of a signal, so a null (a pool sample, which is never confirmatory) matches none. */
+  unit_id: string | null;
   /** The batch of the confirmed unit when the sample was drawn; null when the record cannot tell. */
   batch_id: string | null;
   /** The instant of the draw: the start of the runs of the sample, which the record stores in every architecture (each test starts at the draw, C5). */

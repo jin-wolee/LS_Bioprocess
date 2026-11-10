@@ -149,18 +149,20 @@ export const contextAsOf = (ds: RecordedDataset, result: ResultRow, asOf: number
   const batch_id = batchOf(ds, result);
   if (!j || batch_id === null) return null;
   const { sample, join_basis, join_time } = j;
+  const unit_id = sample.unit_id;
+  if (unit_id === null) return null; // a pool sample has no unit and no batch, so `batchOf` has already answered null for it; the check only narrows the type
   const strict = ds.architecture.flags.available_at;
   const events: ProcessEventRow[] = ds.process_event.filter(
-    (e) => e.unit_id === sample.unit_id && e.batch_id === batch_id && e.occurred_at <= join_time && (!strict || e.ingested_at <= asOf),
+    (e) => e.unit_id === unit_id && e.batch_id === batch_id && e.occurred_at <= join_time && (!strict || e.ingested_at <= asOf),
   );
   const pv: Record<string, number> = {};
-  const lateSignals = [...lateByTag(ds.historian.late).keys()].flatMap((tag) => processSignalOf(tag, sample.unit_id) ?? []);
-  for (const signal of new Set([...ds.historian.series.filter((x) => x.unit_id === sample.unit_id).map((x) => x.signal as string), ...lateSignals])) {
-    const v = historianAt(ds, sample.unit_id, signal, join_time, asOf);
+  const lateSignals = [...lateByTag(ds.historian.late).keys()].flatMap((tag) => processSignalOf(tag, unit_id) ?? []);
+  for (const signal of new Set([...ds.historian.series.filter((x) => x.unit_id === unit_id).map((x) => x.signal as string), ...lateSignals])) {
+    const v = historianAt(ds, unit_id, signal, join_time, asOf);
     if (v !== undefined) pv[signal] = v;
   }
   return {
-    join_basis, join_time, unit_id: sample.unit_id, batch_id,
+    join_basis, join_time, unit_id, batch_id,
     feed_epoch: events.filter((e) => e.kind === "feed").length,
     batch_phase: events.some((e) => e.kind === "harvest") ? "harvested" : events.some((e) => e.kind === "temperature_shift") ? "after_shift" : "before_shift",
     pv,

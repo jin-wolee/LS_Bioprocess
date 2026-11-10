@@ -12,7 +12,8 @@ export const NOW = Number.MAX_SAFE_INTEGER;
 
 export interface Answer {
   row: ResultRow;
-  unit_id: string;
+  /** What the record holds for the sample: null for a pool sample (data_model 17.1). The metrics only compare it with the truth unit, so a null counts as wrong. */
+  unit_id: string | null;
   /** Null when no batch is open at the stored time (the key could not be attributed). */
   batch_id: string | null;
   /** Null where the architecture stores no sampled_at. */

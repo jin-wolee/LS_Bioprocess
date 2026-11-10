@@ -1,7 +1,7 @@
 export interface SampleRow {
   sample_id: string;
-  /** The unit as carried by the label in the stream, stored at write in every architecture. */
-  unit_id: string;
+  /** The unit as carried by the label in the stream, stored at write in every architecture. Null for a pool sample only (data_model 17.1: it has no unit and no batch); no recorder writes null yet. */
+  unit_id: string | null;
   /** write_time_keys only. Off: null at write; the batch is derived at read by a time join (`batchOf` in asof.ts). */
   batch_id: string | null;
   /** write_time_keys: the keys were fixed at write time. */
