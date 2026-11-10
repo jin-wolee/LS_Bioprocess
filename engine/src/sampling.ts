@@ -5,7 +5,7 @@ import type { CultureState, ProcessRun } from "./process.ts";
 import type { Stage } from "./generated/profile.schema";
 import { readAll } from "./profiles.ts";
 import type { Params } from "./profiles.ts";
-import type { Rng } from "./rng.ts";
+import type { Rng, Stream } from "./rng.ts";
 
 // L2 sampling and logistics (spec 2.2): planned windows to the actual draw, label, transport, aliquot, volume budget.
 // Every draw of a sample comes from streams keyed by the sample id alone, so adding or removing another sample never changes it.
@@ -113,6 +113,17 @@ export interface SamplingRun {
 
 const isWeekend = (day: number): boolean => day % 7 >= 5;
 const endOf = (cfg: SamplingConfig, day: number): number => (isWeekend(day) ? cfg.endWeekend_s : cfg.endWeekday_s);
+const opId = (n: number): string => `OP-${String(n).padStart(2, "0")}`;
+
+/**
+ * The operator of a draw at `t` on `day` (the day of `t` unless the caller names it): the shift by the clock (A201; one crew on a weekend), then one operator of that shift drawn from `draw`, a
+ * stream the caller keys by its own sample (a routine draw, a confirming draw, a pool draw), so that no draw moves another.
+ */
+export const operatorOf = (cfg: SamplingConfig, t: number, draw: Stream, day = Math.floor(t / DAY)): string => {
+  const weekend = isWeekend(day);
+  const shift = weekend || t - day * DAY < cfg.shiftChange_s ? 0 : 1;
+  return opId(shift * cfg.opsPerShift + 1 + draw.int(0, (weekend ? cfg.weekendOps : cfg.opsPerShift) - 1));
+};
 
 /** The identity of a sample for its planned instant: the unit's place, the culture day and the index of the sample on the day (1 regular, 2 in the feed window). */
 export interface SamplePlace {
@@ -163,7 +174,6 @@ export const runSampling = (cfg: SamplingConfig, proc: ProcessRun, seed: number,
     if (moves.has(m.sample_id)) throw new Error(`move_draw of ${m.sample_id}: the sample is moved more than once`);
     moves.set(m.sample_id, m);
   }
-  const opId = (n: number): string => `OP-${String(n).padStart(2, "0")}`;
   const operators: Operator[] = Array.from({ length: 2 * cfg.opsPerShift }, (_, i) => ({ operator_id: opId(i + 1), qualified: cfg.qualified }));
 
   for (const r of proc.reactors) {
@@ -185,10 +195,7 @@ export const runSampling = (cfg: SamplingConfig, proc: ProcessRun, seed: number,
         const drawn = Math.min(Math.max(plannedS + delay, day * DAY + cfg.start_s), day * DAY + endOf(cfg, day));
         if (drawn >= r.harvested_s) continue;
         const arrived = drawn + wholeSeconds(cfg.transportLo_s + draw(id, "transport").float() * (cfg.transportHi_s - cfg.transportLo_s));
-        const weekend = isWeekend(day);
-        const pool = weekend ? cfg.weekendOps : cfg.opsPerShift;
-        const shift = weekend || drawn - day * DAY < cfg.shiftChange_s ? 0 : 1;
-        const operator = opId(shift * cfg.opsPerShift + 1 + draw(id, "operator").int(0, pool - 1));
+        const operator = operatorOf(cfg, drawn, draw(id, "operator"), day);
         cands.push({ id, day, planned: plannedS, drawn, arrived, operator });
         moves.delete(id);
       }

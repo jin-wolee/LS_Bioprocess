@@ -2,6 +2,7 @@ import type { Event } from "../generated/event.schema";
 import type { ProcessRun } from "../process.ts";
 import type { Rng } from "../rng.ts";
 import { entityKey } from "../rng.ts";
+import { operatorOf } from "../sampling.ts";
 import type { SamplingConfig, SamplingRun } from "../sampling.ts";
 import type { BreakoutConfig } from "./config.ts";
 import type { BreakoutPlan } from "./plan.ts";
@@ -10,16 +11,6 @@ import type { BreakoutPlan } from "./plan.ts";
 // first signals, the one deviation, and the confirming draws with their results. They are the truth run's, identical for every architecture (11.1 rule 4). The stop and the multiplier moments are not here: they
 // are moments of the unit in process.ts. The tests report the truth: a result is `detected` exactly when the unit is affected, except that a test whose target the scenario says does not cover the
 // organism reports `not_detected` (A146, A224).
-
-const DAY = 86400;
-
-/** The operator of a confirming draw: the same roster and shift rule as a routine draw (sampling.ts), drawn from the stream keyed by the confirming sample (rule S5). */
-const operatorOf = (s: SamplingConfig, t: number, draw: { int(from: number, to: number): number }): string => {
-  const day = Math.floor(t / DAY);
-  const weekend = day % 7 >= 5;
-  const shift = weekend || t - day * DAY < s.shiftChange_s ? 0 : 1;
-  return `OP-${String(shift * s.opsPerShift + 1 + draw.int(0, (weekend ? s.weekendOps : s.opsPerShift) - 1)).padStart(2, "0")}`;
-};
 
 export const breakoutEvents = (b: BreakoutConfig, plan: BreakoutPlan, seed: number, sampling: SamplingConfig, proc: ProcessRun, run: SamplingRun, rng: Rng): Event[] => {
   const out: Event[] = [];
@@ -50,6 +41,7 @@ export const breakoutEvents = (b: BreakoutConfig, plan: BreakoutPlan, seed: numb
       continue;
     }
     confirmedUl.set(c.unit_id, (confirmedUl.get(c.unit_id) ?? 0) + c.volume_ul);
+    // the operator: the same roster and shift rule as a routine draw, from the stream keyed by the confirming sample (rule S5)
     const operator_id = operatorOf(sampling, c.drawn_s, rng.stream(entityKey(seed, c.sample_id, "confirm")));
     const tests = c.aliquots.map((a) => ({ aliquot_id: a.aliquot_id, test: a.test, volume_ul: a.volume_ul }));
     out.push({ type: "confirm_sample_drawn", t: c.drawn_s, sample_id: c.sample_id, unit_id: c.unit_id, batch_id: c.batch_id, operator_id, volume_ul: c.volume_ul, tests: tests as [(typeof tests)[number], ...typeof tests] });
