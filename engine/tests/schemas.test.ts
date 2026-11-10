@@ -142,10 +142,8 @@ describe("Schemas: generated types", () => {
   });
 });
 
-// S4 batch 1 (data_model 17.3): pool_sample_drawn.true_state is annotated hidden in the schema, and observe.ts lists it in the batch that emits the event (S4 batch 2 or 3). Until then the
-// table is compared without these entries, and the `it.fails` below stays red for the full comparison; when observe.ts has the entry that test passes, vitest reports it, and this list and
-// the `.fails` are deleted together.
-const PENDING_IN_TABLE: Record<string, readonly string[]> = { pool_sample_drawn: ["true_state"] };
+// S4 batch 1 (data_model 17.3) annotated pool_sample_drawn.true_state hidden in the schema, and a paired `it.fails` waited for observe.ts; S4 batch 2, which emits the event, lists it there,
+// so the pending list and the `.fails` were deleted together and the table is compared whole again.
 
 const hiddenInSchema = (): Record<string, string[]> => {
   const schema = readJson<Json>("data", "schemas", "event.schema.json");
@@ -163,13 +161,9 @@ const hiddenInSchema = (): Record<string, string[]> => {
 const hiddenInTable = (): Record<string, string[]> => Object.fromEntries(Object.entries(HIDDEN_FIELDS).map(([k, v]) => [k, [...v].sort()]));
 
 describe("Schemas: hidden fields", () => {
-  it("the HIDDEN_FIELDS table of observe.ts equals the x-visibility: hidden annotations of event.schema.json (the entries pending for S4 batch 2 or 3 aside)", () => {
+  it("the HIDDEN_FIELDS table of observe.ts equals the x-visibility: hidden annotations of event.schema.json, pool_sample_drawn.true_state included", () => {
     const fromSchema = hiddenInSchema();
     expect(Object.keys(fromSchema).length).toBeGreaterThan(0);
-    expect(hiddenInTable()).toEqual(Object.fromEntries(Object.entries(fromSchema).filter(([type]) => !(type in PENDING_IN_TABLE))));
-  });
-
-  it.fails("S4 batch 1 red: the table lists every hidden annotation of the schema, pool_sample_drawn.true_state included (observe.ts gains the entry in S4 batch 2 or 3)", () => {
-    expect(hiddenInTable()).toEqual(hiddenInSchema());
+    expect(hiddenInTable()).toEqual(fromSchema);
   });
 });

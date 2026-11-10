@@ -8,6 +8,7 @@ const HIDDEN = {
   sample_drawn: ["true_state"],
   sensor_tick: ["true_value"],
   calibration_recorded: ["drift_before_pct"],
+  pool_sample_drawn: ["true_state"],
 } as const;
 export const HIDDEN_FIELDS: Record<string, readonly string[]> = HIDDEN;
 /** Event types that exist in the truth log only (data/schemas/event.schema.json marks the whole definition `x-visibility: hidden`; spec 11.8.2 rule S6): `observe` drops them, a recorder never meets them. */

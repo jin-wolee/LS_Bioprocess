@@ -4,6 +4,8 @@ import { breakoutEvents } from "./breakout/events.ts";
 import type { BreakoutPlan } from "./breakout/plan.ts";
 import { checkStops, scriptOf, withScript } from "./breakout/script.ts";
 import { applySignals } from "./breakout/signal.ts";
+import { checkDownstream, downstreamRun } from "./downstream/items.ts";
+import type { PoolSample } from "./downstream/items.ts";
 import type { Event } from "./generated/event.schema";
 import { buildInstruments } from "./instrument.ts";
 import type { Instruments } from "./instrument.ts";
@@ -47,6 +49,8 @@ export interface ScenarioRun {
   process: ProcessRun;
   /** The script of the break-out event, when the scenario has one: truth side, never handed to a recorder. */
   breakout?: BreakoutPlan;
+  /** The pool samples of the downstream block (rule R4), when the scenario has one: truth side, with the hidden pool truth map. */
+  pools?: PoolSample[];
   l3Input: L3Input;
   /** The analyzer profile of each instrument, by instrument id (spec 4.5.6): plain data for the evaluator, which reads utilisation per profile from it. */
   instrumentProfiles: Record<string, string>;
@@ -77,7 +81,7 @@ export const setupOf = (route: readonly StageCfg[]): L3Input["setup"] => {
   return [...groups.values()].flatMap(({ methods, seconds }) => methods.flatMap((from) => methods.filter((to) => to !== from).map((to) => ({ from_method: from, to_method: to, seconds }))));
 };
 
-const buildL3Input = (cfg: ScenarioConfig, samples: readonly SampleRecord[]): L3Input => {
+const buildL3Input = (cfg: ScenarioConfig, samples: readonly SampleRecord[], pools: readonly PoolSample[]): L3Input => {
   const a = cfg.analysis;
   const roster = cfg.sampling;
   const analyzers = a.instruments.map(({ id, stage }) => ({ id, group: (a.route[stage] as StageCfg).group, initial_method: (a.route[stage] as StageCfg).method_id ?? null }));
@@ -93,6 +97,8 @@ const buildL3Input = (cfg: ScenarioConfig, samples: readonly SampleRecord[]): L3
   }
   for (const m of a.maintenance) windows.push({ analyzer: m.analyzer, start_s: m.start_s, end_s: m.end_s, kind: "maintenance" });
   const drawn = samples.filter((s) => s.state === "drawn").sort((x, y) => x.drawn_s - y.drawn_s || (x.sample_id < y.sample_id ? -1 : 1));
+  // a pool sample (rules R4, R5) is queued at its draw (no transport) for the stages that apply to pool, with no deadline; its seq follows the routine ones, which keep theirs
+  const pooled = [...pools].sort((x, y) => x.drawn_s - y.drawn_s || (x.sample_id < y.sample_id ? -1 : 1));
   return {
     schema_version: "1",
     engine_version: ENGINE_VERSION,
@@ -101,14 +107,10 @@ const buildL3Input = (cfg: ScenarioConfig, samples: readonly SampleRecord[]): L3
     analyzers,
     setup: setupOf(a.route),
     windows,
-    requests: drawn.map((s, i) => ({
-      request_id: s.sample_id,
-      seq: i + 1,
-      arrive_s: s.arrived_s,
-      sampled_s: s.drawn_s,
-      deadline_s: s.deadline_s,
-      visits: visitsFor(a.route, "reactor"), // every request is a reactor sample until the pool samples of S4 batch 2b
-    })),
+    requests: [
+      ...drawn.map((s, i) => ({ request_id: s.sample_id, seq: i + 1, arrive_s: s.arrived_s, sampled_s: s.drawn_s, deadline_s: s.deadline_s, visits: visitsFor(a.route, "reactor") })),
+      ...pooled.map((p, j) => ({ request_id: p.sample_id, seq: drawn.length + j + 1, arrive_s: p.drawn_s, sampled_s: p.drawn_s, visits: visitsFor(a.route, "pool") })),
+    ],
     forced_outcomes: [],
   };
 };
@@ -122,9 +124,11 @@ export const runScenario = (cfg: ScenarioConfig, opts: RunOptions = {}): Scenari
     checkStops(cfg.scenario_id, bo.plan, proc);
     applySignals(proc.sensors, bo.plan, bo.b);
   }
+  if (cfg.downstream) checkDownstream(cfg.scenario_id, cfg.downstream, proc);
   const sampling = runSampling(cfg.sampling, proc, cfg.seed, rng);
   const scripted = bo ? breakoutEvents(bo.b, bo.plan, cfg.seed, cfg.sampling, proc, sampling, rng) : [];
-  const input = buildL3Input(cfg, sampling.samples);
+  const ds = cfg.downstream && downstreamRun(cfg.downstream, proc, cfg.seed, cfg.sampling, rng);
+  const input = buildL3Input(cfg, sampling.samples, ds ? ds.samples : []);
   const instruments = buildInstruments(cfg.analysis.instrument, input.analyzers.map((x) => x.id), cfg.seed, rng);
   const measure = makeMeasure({
     seed: cfg.seed,
@@ -136,6 +140,7 @@ export const runScenario = (cfg: ScenarioConfig, opts: RunOptions = {}): Scenari
     containers: cfg.analysis.containers,
     ...(cfg.analysis.bayContainers && { containersByUnit: new Map(proc.reactors.map((r) => [r.unit_id, (cfg.analysis.bayContainers as NonNullable<typeof cfg.analysis.bayContainers>)[r.bay - 1] as Record<string, "open" | "closed">])) }),
     rerunP: cfg.analysis.rerunP,
+    ...(ds && { pools: new Map(ds.samples.map((p) => [p.sample_id, p])) }),
   });
   const l3 = runL3(input, { measure });
 
@@ -146,6 +151,6 @@ export const runScenario = (cfg: ScenarioConfig, opts: RunOptions = {}): Scenari
 
   // one log: the header, then L1, L2, the instrument calibrations and the L3 events in time order; at an equal instant the layers keep this order
   const [header, ...l3Events] = l3.events as [Event, ...Event[]];
-  const events = [header, ...[...proc.events, ...sampling.events, ...scripted, ...instruments.events, ...l3Events].sort((a, b) => a.t - b.t)];
-  return { events, observable: observe(events), sensors: proc.sensors, observableSensors: observeSensors(proc.sensors), samples: sampling.samples, operators: sampling.operators, process: proc, ...(bo && { breakout: bo.plan }), l3Input: input, instrumentProfiles: Object.fromEntries(cfg.analysis.instruments.map((i) => [i.id, i.profile])), runs: l3.runs, instruments };
+  const events = [header, ...[...proc.events, ...sampling.events, ...scripted, ...(ds ? ds.events : []), ...instruments.events, ...l3Events].sort((a, b) => a.t - b.t)];
+  return { events, observable: observe(events), sensors: proc.sensors, observableSensors: observeSensors(proc.sensors), samples: sampling.samples, operators: sampling.operators, process: proc, ...(bo && { breakout: bo.plan }), ...(ds && { pools: ds.samples }), l3Input: input, instrumentProfiles: Object.fromEntries(cfg.analysis.instruments.map((i) => [i.id, i.profile])), runs: l3.runs, instruments };
 };

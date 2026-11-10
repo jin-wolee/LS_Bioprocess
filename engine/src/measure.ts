@@ -44,8 +44,10 @@ export interface StageCfg {
 }
 
 const FIELDS: Record<string, keyof CultureState> = { vcd: "vcd", viability: "viability", glucose: "glucose", lactate: "lactate", glutamine: "glutamine", titer: "titer", ph: "ph" };
-/** The values of a pool sample (rule R4): its truth map, not a culture state. The values arrive with the downstream truth run (S4 batch 2b); until then only the names are known. */
+/** The values of a pool sample (rule R4): its truth map, not a culture state. */
 const POOL_ANALYTES: readonly string[] = ["titer", "sec_hmw"];
+/** A pool sample as the measurement reads it: its draw and the pool truth map (rule R4). */
+export interface PoolDraw { drawn_s: number; true_state: Readonly<Record<"titer" | "sec_hmw", number>> }
 
 export const valueOf = (state: CultureState, analyte: string): number => {
   const field = FIELDS[analyte];
@@ -99,7 +101,21 @@ export interface MeasureDeps {
   containersByUnit?: ReadonlyMap<string, Readonly<Record<string, "open" | "closed">>>;
   /** Probability that a run in range fails QC and is repeated (A088). */
   rerunP: number;
+  /** The pool samples by id (rule R4); absent without a downstream block. */
+  pools?: ReadonlyMap<string, PoolDraw>;
 }
+
+/**
+ * The draw and the true values of the sample of a request (rule R5, "Measurement"): the culture state of a reactor sample, the pool truth map of a pool sample. A pool sample has no unit, so it
+ * takes the scenario's containers for the stability effect of its hold.
+ */
+const truthOf = (d: MeasureDeps, id: string): { drawn_s: number; unit_id?: string; value: (analyte: string) => number } => {
+  const sample = d.samples.get(id);
+  if (sample?.true_state) return { drawn_s: sample.drawn_s, unit_id: sample.unit_id, value: (a) => valueOf(sample.true_state as CultureState, a) };
+  const pool = d.pools?.get(id);
+  if (pool) return { drawn_s: pool.drawn_s, value: (a) => pool.true_state[a as keyof PoolDraw["true_state"]] };
+  throw new Error(`request ${id} has no drawn sample`);
+};
 
 export const makeMeasure = (d: MeasureDeps): MeasureFn => {
   const rung = new Map<string, number>(); // dilution rung reached by request and visit; a run is never concurrent with its own rerun
@@ -109,17 +125,16 @@ export const makeMeasure = (d: MeasureDeps): MeasureFn => {
     const stage = d.route.find((st) => st.group === visit.group && st.method_id === visit.method_id);
     if (!stage) throw new Error(`request ${ctx.request.request_id} visit ${ctx.visit}: no stage in the plan has the group ${visit.group} and the method ${visit.method_id ?? "(none)"}`);
     const id = ctx.request.request_id;
-    const sample = d.samples.get(id);
-    if (!sample?.true_state) throw new Error(`request ${id} has no drawn sample`);
+    const sample = truthOf(d, id);
     const hold = ctx.start_s - sample.drawn_s;
-    const containers = d.containersByUnit?.get(sample.unit_id) ?? d.containers;
+    const containers = (sample.unit_id === undefined ? undefined : d.containersByUnit?.get(sample.unit_id)) ?? d.containers;
     const instrument = d.instruments.factorAt(ctx.analyzer, ctx.start_s).factor_pct;
     const rk = `${id}#${ctx.visit}`;
     const at = rung.get(rk) ?? 0;
     const factor = stage.ladder[at] ?? 1;
     let over = false;
     const results = stage.analytes.map((a): MeasuredResult => {
-      const st = applyStability(d.effects, a.id, containers[a.id] ?? containers.default ?? "open", valueOf(sample.true_state as CultureState, a.id), hold);
+      const st = applyStability(d.effects, a.id, containers[a.id] ?? containers.default ?? "open", sample.value(a.id), hold);
       const z = a.noise > 0 ? d.rng.stream([d.seed, id, a.id, ctx.attempt, "noise"]).gaussian() : 0;
       const noise = (a.noiseRelative ? st.value * a.noise : a.noise) * z;
       const value = (a.factor ? st.value * (1 + instrument / 100) : st.value) + noise;

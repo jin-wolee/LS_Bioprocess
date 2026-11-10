@@ -3,6 +3,8 @@ import { loadBreakout } from "./breakout/config.ts";
 import type { BreakoutConfig } from "./breakout/config.ts";
 import { planBreakout } from "./breakout/plan.ts";
 import { wholeSeconds } from "./clock.ts";
+import { loadDownstream } from "./downstream/config.ts";
+import type { DownstreamConfig } from "./downstream/config.ts";
 import type { Param } from "./generated/profile.schema";
 import type { Scenario } from "./generated/scenario.schema";
 import { loadBays, loadFleet, refuseRawSharedGroup } from "./fleet.ts";
@@ -70,6 +72,8 @@ export interface ScenarioConfig {
   raw?: RawSettings;
   /** The break-out event of the scenario (spec 11.4, 11.8): present only when the scenario has a `breakout` block; absent leaves every earlier scenario exactly as it was. */
   breakout?: BreakoutConfig;
+  /** The downstream items of the scenario (spec 12.2 rules R1 to R4): present only when the scenario has a `downstream` block; absent leaves every earlier scenario exactly as it was (rule R12). */
+  downstream?: DownstreamConfig;
   process: ProcessConfig;
   sampling: SamplingConfig;
   analysis: AnalysisConfig;
@@ -127,12 +131,17 @@ export const loadScenario = (raw: unknown, lookup: ProfileLookup): ScenarioConfi
   const proc = bays ? { ...base, bayVolume_l: bays.map((b) => workingVolume(b.params)) } : base;
   const rawLayer = rawSettings(sc, settings, proc);
   const breakout = sc.breakout === undefined ? undefined : loadBreakout(sc.breakout, sc.scenario_id, lookup);
-  if (breakout) planBreakout(breakout, sc.scenario_id, proc); // the refusals that need the units; the run plans again for the script
+  const script = breakout && planBreakout(breakout, sc.scenario_id, proc); // the refusals that need the units; the run plans again for the script
+  const downstream = sc.downstream === undefined ? undefined : loadDownstream(sc.downstream, sc.scenario_id, settings, proc, script);
+  if (downstream && rawLayer) throw new Error(`scenario ${sc.scenario_id}: raw_layer cannot be combined with a downstream block: the raw layer maps an instrument to one stage and has no template for sec_hmw (spec section 12.2, rule R14)`);
   const lots = (sc.lot_changes ?? []).map((l) => ({ analyzer: l.analyzer, at_s: minutes(l.at) }));
   const v = readAll(settings, { analyzers: ["analyzer_count", "analyzers"], rerun: ["rerun_probability", "fraction"], qcStart: ["qc_window_start_min", "min"], qcLength: ["qc_window_length_min", "min"] });
   if (!Number.isFinite(v.rerun) || v.rerun < 0 || v.rerun >= 1) throw new Error("scenario: rerun_probability must be at least 0 and less than 1");
   const fleet = loadFleet(sc.scenario_id, sc.analyzer_profiles, analyzer, v.analyzers, lookup, routeConfig);
   if (rawLayer) refuseRawSharedGroup(sc.scenario_id, fleet.plan); // rule R14: the raw layer maps one instrument to one stage
+  if (downstream && !fleet.plan.some((st) => st.applies_to.includes("pool"))) {
+    throw new Error(`scenario ${sc.scenario_id}: a downstream block needs an analyzer profile with a stage that applies to pool, and none of ${[...new Set(fleet.analyzers)].join(", ")} has one: the pool sample would visit nothing (spec sections 4.5.3 and 12.2, rule R14)`);
+  }
   const plan = oneOf(sc.sampling_plan, ["burst", "staggered"], "burst", "sampling_plan");
   const label = oneOf(sc.label_method, ["handwritten", "preprinted_barcode", "issued_at_draw"], "handwritten", "label_method");
   return {
@@ -142,6 +151,7 @@ export const loadScenario = (raw: unknown, lookup: ProfileLookup): ScenarioConfi
     feedback: sc.feedback ?? false,
     ...(rawLayer && { raw: rawLayer }),
     ...(breakout && { breakout }),
+    ...(downstream && { downstream }),
     process: proc,
     sampling: { ...samplingConfig(settings, staff.params, bio.params, (fleet.plan[0] as StageCfg).storage, plan, label), ...(bays && { bays: bays.map((b) => drawVolumes(settings, b.params)) }), ...(moves.length > 0 && { moves }) },
     analysis: {

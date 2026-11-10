@@ -5,10 +5,11 @@ import { entityKey } from "../rng.ts";
 import { operatorOf } from "../sampling.ts";
 import type { SamplingConfig, SamplingRun } from "../sampling.ts";
 import type { BreakoutConfig } from "./config.ts";
+import { signalling } from "./plan.ts";
 import type { BreakoutPlan } from "./plan.ts";
 
 // The events of the break-out script that the process and the sampling do not emit themselves (spec 11.4, 11.8.2): the records of what each unit consumed and used, the hidden onsets, the
-// first signals, the one deviation, and the confirming draws with their results. They are the truth run's, identical for every architecture (11.1 rule 4). The stop and the multiplier moments are not here: they
+// first signals of the signalling units (a silent unit has none, rule R13), the one deviation, and the confirming draws with their results. They are the truth run's, identical for every architecture (11.1 rule 4). The stop and the multiplier moments are not here: they
 // are moments of the unit in process.ts. The tests report the truth: a result is `detected` exactly when the unit is affected, except that a test whose target the scenario says does not cover the
 // organism reports `not_detected` (A146, A224).
 
@@ -25,8 +26,9 @@ export const breakoutEvents = (b: BreakoutConfig, plan: BreakoutPlan, seed: numb
     out.push({ type: "contamination_onset", t: u.onset_s, unit_id: u.unit_id, batch_id: u.batch_id, contamination_type: b.profile.contamination_type, origin_kind: plan.origin.kind, origin_id: plan.origin.id });
   }
   const limit = (b.profile.signals.find((s) => s.signal === b.profile.alarm_signal) as { change: number }).change < 0 ? "low" : "high";
-  for (const u of plan.units) out.push({ type: "signal_observed", t: u.signal_s, unit_id: u.unit_id, batch_id: u.batch_id, signal: b.profile.alarm_signal, limit });
-  const first = plan.units.find((u) => u.signal_s === plan.deviation_s) as { unit_id: string; batch_id: string };
+  const loud = signalling(plan);
+  for (const u of loud) out.push({ type: "signal_observed", t: u.signal_s, unit_id: u.unit_id, batch_id: u.batch_id, signal: b.profile.alarm_signal, limit });
+  const first = loud.find((u) => u.signal_s === plan.deviation_s) as { unit_id: string; batch_id: string };
   out.push({ type: "deviation_opened", t: plan.deviation_s, deviation_id: "DEV-1", unit_id: first.unit_id, batch_id: first.batch_id, trigger: "signal" });
 
   // the confirming samples: each drawn at its instant (the first decision, or the decision of a later signal) unless the volume budget refuses it. The cap of the unit (A207) counts the routine

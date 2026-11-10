@@ -1,4 +1,5 @@
 import type { BreakoutConfig } from "../../breakout/config.ts";
+import { clockOffsetsOf } from "../../downstream/items.ts";
 import type { Contrast } from "../../evaluate/effects.ts";
 import type { EvaluationSettings } from "../../evaluate/config.ts";
 import { truthFromRun } from "../../evaluate/truth.ts";
@@ -63,7 +64,7 @@ export const seedInputFromRun = (run: ScenarioRun, s: RunSettings): SeedInput =>
   sensors: run.observableSensors,
   architectures: s.architectures,
   label_rate_by_operator: Object.fromEntries(run.operators.map((o) => [o.operator_id, labelErrorRate(s.staff)])),
-  ...(s.clock_offsets && { clock_offsets: s.clock_offsets }),
+  ...(s.clock_offsets && { clock_offsets: clockOffsetsOf(s.scenario_id, run.pools, s.clock_offsets) }), // refused with a downstream block (spec 12.2, rule R14)
   qualifications: qualificationsOf(run),
   ...(s.raw && { raw: withLayout(s.raw, run) }),
   ...(s.entry_rules && { entry_rules: s.entry_rules }),

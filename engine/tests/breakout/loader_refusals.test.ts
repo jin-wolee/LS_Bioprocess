@@ -199,8 +199,9 @@ describe("Loader: stops and confirming draws happen while the units run", () => 
     expect(refused(block, { cohort_size: 2 })).toMatch(/confirm.*U03.*not running at the first decision.*19 h.*24 h/);
   });
 
-  it("Given a unit that is scheduled to end before its own stop When loaded Then it is refused naming the unit, the stop and the end", () => {
-    // production_days 0.5: U01 ends at 12 h; its stop would be at 19 h
-    expect(refused(fx12a(), { production_days: 0.5 })).toMatch(/stops U01 at 19 h.*U01 runs only until 12 h/);
+  it("Given a unit that signals before its scheduled end and would stop after it When loaded Then it is refused naming the unit, the stop and the end", () => {
+    // production_days 0.75: U01 ends at 18 h; it signals at 17 h and its stop would be at 19 h. S4 batch 2 (rule R13): this case had production_days 0.5, an end at 12 h before the signal at 17 h;
+    // such a unit is now silent, and with no other consumer the event is refused for having no signalling unit (engine/tests/s4/r13_silent_unit.test.ts).
+    expect(refused(fx12a(), { production_days: 0.75 })).toMatch(/stops U01 at 19 h.*U01 runs only until 18 h/);
   });
 });

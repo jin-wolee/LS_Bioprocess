@@ -4,7 +4,7 @@ import { createRng } from "../rng.ts";
 import { runSampling } from "../sampling.ts";
 import type { ScenarioConfig } from "../scenario.ts";
 import type { BreakoutConfig } from "./config.ts";
-import { planBreakout } from "./plan.ts";
+import { planBreakout, signalling } from "./plan.ts";
 import type { BreakoutPlan } from "./plan.ts";
 
 // What the run needs of a break-out block before the process runs: the plan, the process settings with the stops and the seed lots added, and a check afterwards that the units ended
@@ -23,8 +23,8 @@ export const scriptOf = (cfg: ScenarioConfig, b: BreakoutConfig): BreakoutPlan =
 };
 
 /**
- * The process settings of the run: the scenario's, plus one stop and the multiplier moments of the event type (rule S13) per affected unit, the seed lot of each unit the topology names, and the
- * pH ramp of each affected unit when the type moves pH, so that a sample drawn from it carries the pH its sensor's truth has (one pH truth, C1).
+ * The process settings of the run: the scenario's, plus one stop per signalling unit (a silent unit has none, rule R13), the multiplier moments of the event type (rule S13) per affected unit, the
+ * seed lot of each unit the topology names, and the pH ramp of each affected unit when the type moves pH, so that a sample drawn from it carries the pH its sensor's truth has (one pH truth, C1).
  */
 export const withScript = (c: ProcessConfig, plan: BreakoutPlan): ProcessConfig => {
   const phRamps = Object.fromEntries(plan.units.flatMap((u) => (u.ph_ramp === undefined ? [] : [[u.unit_id, u.ph_ramp]])));
@@ -32,7 +32,7 @@ export const withScript = (c: ProcessConfig, plan: BreakoutPlan): ProcessConfig 
     ...c,
     scripted: [
       ...c.scripted,
-      ...plan.units.map((u) => ({ type: "stop" as const, unit_id: u.unit_id, at_s: u.stop_s })),
+      ...signalling(plan).map((u) => ({ type: "stop" as const, unit_id: u.unit_id, at_s: u.stop_s })),
       ...plan.units.flatMap((u) => u.effects.map((e) => ({ type: "multiplier" as const, unit_id: u.unit_id, ...e }))),
     ],
     ...(Object.keys(plan.seedLots).length > 0 && { seedLots: plan.seedLots }),
@@ -40,9 +40,9 @@ export const withScript = (c: ProcessConfig, plan: BreakoutPlan): ProcessConfig 
   };
 };
 
-/** An affected unit that ended before its stop (the harvest rule took it first) would leave a script that did not happen: the run says so instead of logging it. */
+/** A signalling unit that ended before its stop (the harvest rule took it first) would leave a script that did not happen: the run says so instead of logging it. A silent unit has no stop (R13). */
 export const checkStops = (scenario: string, plan: BreakoutPlan, proc: ProcessRun): void => {
-  for (const u of plan.units) {
+  for (const u of signalling(plan)) {
     const end = proc.byUnit.get(u.unit_id)?.harvested_s;
     if (end !== u.stop_s) throw new Error(`scenario ${scenario}: ${u.unit_id} ended at ${String(end)} s, not at its scripted stop ${u.stop_s} s (the harvest rule ended it first)`);
   }

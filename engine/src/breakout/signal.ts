@@ -4,8 +4,9 @@ import type { BreakoutConfig } from "./config.ts";
 import { rampOf } from "./plan.ts";
 import type { BreakoutPlan } from "./plan.ts";
 
-// The signal overlay (spec 11.8.2 rule S1): on every affected unit, the signals of the event type move from their set point along a linear ramp that starts at signal_at minus the ramp and
-// ends at signal_at, where the true value of the alarm signal reaches its alarm limit; afterwards the change holds until the unit stops. The true value and the process value move by
+// The signal overlay (spec 11.8.2 rule S1): on every affected unit, the signals of the event type move from their set point along a linear ramp that starts at the limit tick minus the ramp and
+// ends at the limit tick, where the true value of the alarm signal reaches its alarm limit; afterwards the change holds until the unit stops. The limit tick is signal_at for a signalling unit; a
+// silent unit (rule R13) keeps the overlay up to its end, which comes before its limit tick, so only the start of the ramp can show. The true value and the process value move by
 // the same amount, so process value minus true value stays the series' own noise: the keyed draw of sensors.ts is not touched and no new draw is made. The ramp is the one of plan.ts and
 // process.ts (`rampOf`, `rampAt`), which the pH of a sample drawn from the unit reads too (one pH truth, C1).
 

@@ -64,13 +64,19 @@ const downstream = (): Json => {
   };
 };
 
+/** The pool truth map of rule R4 as two scenario settings (S4 batch 2): A230 and A231 at their ledger values; the downstream block has no field for them. */
+export const POOL_TRUTH_SETTINGS = (): Json => ({ pool_titer_g_per_l: q(20, "g/L", "A230"), pool_sec_hmw_pct: q(1.3, "%", "A231") });
+
 /** The scenario of FX12p: the medium-lot scenario of SC12 with four reactors in two cohorts, the HPLC beside the all-in-one, the break-out block above and the downstream block. */
-export const fx12pDoc = (): Json =>
-  patched(rawScenario("sc12_medium_lot"), {
+export const fx12pDoc = (): Json => {
+  const doc = patched(rawScenario("sc12_medium_lot"), {
     // harvest_viability_pct of A013 at 1 %: the rule never fires, so the scheduled harvest is the harvest (the sc12 files set 80 %, where it harvests at day 12 10:00, before the scheduled day 14)
     settings: { reactor_count: 4, bay_size: 4, cohort_size: 2, cohort_interval_d: 1, analyzer_count: 2, horizon_days: FX12P.horizon_days, harvest_viability_pct: 1 },
     fields: { scenario_id: "fx12p", analyzer_profiles: ["allinone_atline", "hplc_titer_sec"], breakout: breakout(), downstream: downstream() },
   });
+  Object.assign(doc.settings as Json, POOL_TRUTH_SETTINGS());
+  return doc;
+};
 
 /** Variant 1 of the loader cells: U01 consumes ML-X at 331.5 h, and the lot is contaminated from then (else U01 is not affected at all): the signal is at 343.5 h, before its end at 344 h, and the stop at 345.5 h, after it. */
 export const fx12pEarlyConsumption = (): Json => {
