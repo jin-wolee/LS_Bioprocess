@@ -1,0 +1,17 @@
+{
+  "schema_version": "1",
+  "experiment_id": "sc15",
+  "description": "SC15 Shared HPLC (spec 12.5): what one HPLC costs when titer and SEC purity share it, on the run of SC10 (sc10_pool_genealogy), under the queue policies FIFO and method_grouping (A035) and with the changeover and system suitability time A030 swept over 30, 60 and 120 min. The seed list is written here before any run (the experiment-config rules, docs/prompts/20 Step 4): 20 seeds (A103, the minimum in data/scenarios/evaluation/default.json), neutral integers, none date-shaped, chosen by hand and not a function of any result. Stochastic, reported with the seed count and the spread, never gated. A case is a policy and one swept input, `profile.hplc_titer_sec.setup_s` (the third kind of `set`, beside `inputs.*` and `response.*` of the SC12 config): a parameter that exists already in the profile, given in the unit of the parameter (s) and keeping its ref A030, so no ledger value is added. 30, 60 and 120 min are 1800, 3600 and 7200 s. The metrics are truth quantities of the run (hold_time of the HPLC visit by method, changeovers per staffed day, the setup share of the busy time, utilisation with and without setup), the same in every architecture, so no architecture is run.",
+  "seeds": [
+    7001, 7129, 7243, 7351, 7459, 7561, 7673, 7789, 7883, 7993,
+    8101, 8209, 8317, 8423, 8537, 8641, 8753, 8861, 8963, 9071
+  ],
+  "cases": [
+    {"case_id": "fifo_setup_30min", "scenario": "sc10_pool_genealogy", "policy": "fifo", "set": {"profile.hplc_titer_sec.setup_s": {"value": 1800, "unit": "s", "ref": "A030"}}},
+    {"case_id": "fifo_setup_60min", "scenario": "sc10_pool_genealogy", "policy": "fifo", "set": {"profile.hplc_titer_sec.setup_s": {"value": 3600, "unit": "s", "ref": "A030"}}},
+    {"case_id": "fifo_setup_120min", "scenario": "sc10_pool_genealogy", "policy": "fifo", "set": {"profile.hplc_titer_sec.setup_s": {"value": 7200, "unit": "s", "ref": "A030"}}},
+    {"case_id": "method_grouping_setup_30min", "scenario": "sc10_pool_genealogy", "policy": "method_grouping", "set": {"profile.hplc_titer_sec.setup_s": {"value": 1800, "unit": "s", "ref": "A030"}}},
+    {"case_id": "method_grouping_setup_60min", "scenario": "sc10_pool_genealogy", "policy": "method_grouping", "set": {"profile.hplc_titer_sec.setup_s": {"value": 3600, "unit": "s", "ref": "A030"}}},
+    {"case_id": "method_grouping_setup_120min", "scenario": "sc10_pool_genealogy", "policy": "method_grouping", "set": {"profile.hplc_titer_sec.setup_s": {"value": 7200, "unit": "s", "ref": "A030"}}}
+  ]
+}

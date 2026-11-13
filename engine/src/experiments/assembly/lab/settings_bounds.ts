@@ -14,10 +14,10 @@ type Kind =
 const KINDS: Readonly<Record<string, Kind>> = {
   reactor_count: "count", bay_size: "count", analyzer_count: "count", cohort_size: "count", operators_per_shift: "count", weekend_operators: "count", samples_per_reactor_per_day: "count",
   second_sample_fraction: "probability", burst_share: "probability", rerun_probability: "rerun_probability", technique_error_probability: "probability",
-  feed_bolus_pct: "share_pct", volume_cap_pct: "share_pct",
+  feed_bolus_pct: "share_pct", volume_cap_pct: "share_pct", pool_sec_hmw_pct: "share_pct",
   initial_viability_pct: "viability", harvest_viability_pct: "viability",
   inoculation_density_e6_per_ml: "concentration", initial_glucose_g_per_l: "concentration", initial_glutamine_mm: "concentration", initial_lactate_g_per_l: "concentration",
-  initial_titer_g_per_l: "concentration", carrying_capacity_e6_per_ml: "concentration", glucose_ks_g_per_l: "concentration", glucose_floor_g_per_l: "concentration",
+  initial_titer_g_per_l: "concentration", pool_titer_g_per_l: "concentration", carrying_capacity_e6_per_ml: "concentration", glucose_ks_g_per_l: "concentration", glucose_floor_g_per_l: "concentration",
   feed_glucose_g_per_l: "concentration", feed_glutamine_mm: "concentration",
   horizon_days: "duration", production_days: "duration", cohort_interval_d: "duration", inoculation_step_min: "duration", temperature_lag_min: "duration", transport_lo_min: "duration",
   transport_hi_min: "duration", stagger_window_min: "duration", qc_window_length_min: "duration", recalibration_interval_h: "duration", ph_probe_readjust_interval_h: "duration",

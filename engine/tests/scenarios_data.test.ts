@@ -12,12 +12,12 @@ import { makeAjv, ledgerIds, refsOf, rejected } from "./support/schemas.ts";
 
 const KINDS = ["bioreactor", "analyzer", "staff"] as const;
 const profileFiles = KINDS.flatMap((k) => listFiles("data", "scenarios", "profiles", k).map((f) => [k, f.replace(/\.json$/, "")] as const));
-const scenarioFiles = ["default", "sc02_shift_burst", "sc03_feed_in_gap", "sc05_one_analyzer_down", "sc08_ph_restandardisation", "sc12_medium_lot", "sc12_seed_lot", "sc12_sampling", "sc12_equipment", "sc12_mycoplasma"]; // sc03 joined in S2c1, sc08 in S2c3, the five SC12 scenarios in break-out batch 6
+const scenarioFiles = ["default", "sc02_shift_burst", "sc03_feed_in_gap", "sc05_one_analyzer_down", "sc08_ph_restandardisation", "sc10_pool_genealogy", "sc12_medium_lot", "sc12_seed_lot", "sc12_sampling", "sc12_equipment", "sc12_mycoplasma"]; // sc03 joined in S2c1, sc08 in S2c3, the five SC12 scenarios in break-out batch 6, sc10 in S4 batch 4
 
 describe("Data: scenarios and profiles", () => {
   const ajv = makeAjv();
 
-  it("lists the nine profiles of the spec (4.1 to 4.3, and hplc_titer_sec of S4, 12.2 rule R5) and the scenarios of S1b, S2c1, S2c3 and the break-out batch 6 (default, SC2, SC3, SC5, SC8, the five of SC12)", () => {
+  it("lists the nine profiles of the spec (4.1 to 4.3, and hplc_titer_sec of S4, 12.2 rule R5) and the scenarios of S1b, S2c1, S2c3, the break-out batch 6 and S4 batch 4 (default, SC2, SC3, SC5, SC8, SC10, the five of SC12)", () => {
     expect(profileFiles.map(([, id]) => id).sort()).toEqual(["allinone_atline", "bench_manual", "experienced", "hplc", "hplc_titer_sec", "micro_mini_parallel", "pilot", "split_cellcounter_metabolite", "trainee"]);
     expect(listFiles("data", "scenarios").filter((f) => f.endsWith(".json")).map((f) => f.replace(".json", ""))).toEqual([...scenarioFiles].sort());
   });

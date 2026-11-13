@@ -30,6 +30,17 @@ export const staffedSeconds = (roster: StaffedRoster, days: number): number => {
 };
 
 /**
+ * The days of a horizon of `days` days on which the roster has a staffed window (spec 12.5, changeovers per staffed day): a weekday with a window from `start_s` to `end_weekday_s`, a weekend day
+ * (days 5 and 6 of a week; day 0 is a Monday, A188) with one to `end_weekend_s`. A day cut by the horizon end counts as one. Every day in the bundled rosters (A201).
+ */
+export const staffedDays = (roster: StaffedRoster, days: number): number => {
+  const horizon = Math.round(days * DAY);
+  let total = 0;
+  for (let day = 0; day * DAY < horizon; day += 1) if ((day % 7 >= 5 ? roster.end_weekend_s : roster.end_weekday_s) > roster.start_s) total += 1;
+  return total;
+};
+
+/**
  * Utilisation (spec section 8): analyzer busy time over analyzer-time in the stated window, always stated twice, each with and without setup.
  * With setup: a visit from `visit_started` (the sample is loaded; setup follows) to `visit_finished`. Without setup: from `run_started`.
  * Denominators: analyzers x the staffed seconds of the horizon (`staffedSeconds`: a weekday's window and a weekend day's, not the days times one window; audit A1, F4),
