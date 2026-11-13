@@ -95,10 +95,10 @@ def test_a_utilisation_with_the_setup_below_the_one_without_it_is_named_because_
     assert any("per_24h" in p for p in h.sc15_problems(bad, "A030"))
 
 
-def test_the_public_rule_is_read_from_the_constant_and_the_names_and_texts_from_the_files(tmp_path):
+def test_the_public_rule_is_read_from_the_generated_constant_and_the_names_and_texts_from_the_files(tmp_path):
     assert h.pool_public_rule() is False
-    (tmp_path / "src").mkdir()
-    (tmp_path / "src" / "pool_offer.ts").write_text("export const POOL_PUBLIC = true;\n", encoding="utf-8")
+    (tmp_path / "src" / "generated").mkdir(parents=True)
+    (tmp_path / "src" / "generated" / "pool_public.ts").write_text("export const POOL_PUBLIC = true;\n", encoding="utf-8")
     assert h.pool_public_rule(tmp_path) is True
     names = h.worker_names()
     assert names[:2] == ["sc10_pool_genealogy", "hplc_titer_sec"] and names[2:] == h.SC15_CASE_IDS

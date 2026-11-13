@@ -374,7 +374,7 @@ def test_the_public_view_keeps_an_id_that_a_dictionary_of_the_rest_of_the_lab_na
 def test_a_build_with_no_break_out_file_has_the_same_view_public_or_not(tmp_path):
     root = make_root(tmp_path, ("A002",))
     public = public_of(root)
-    assert public == {k: v for k, v in view_of(root).items() if k != "breakout"}
+    assert public == {k: v for k, v in view_of(root).items() if k not in ("breakout", "pool")}  # both blocks list ids of files a refusing build leaves out
 
 
 def test_check_fails_when_only_the_public_view_is_stale(tmp_path):

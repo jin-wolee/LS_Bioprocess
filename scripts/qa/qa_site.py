@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Headless QA for the assembled site folder (`dist/site`, written by scripts/assemble_site.py): eleven checks, exit 1 if any fails.
+"""Headless QA for the assembled site folder (`dist/site`, written by scripts/assemble_site.py): twelve checks, exit 1 if any fails.
 
     uv run python scripts/qa/qa_site.py [--root dist/site] [--out qa_out/site] [--timing judge|report]
 
@@ -15,6 +15,8 @@ at the root of a server and fail there. Drives headless Chromium (Playwright syn
                  Korean) is the language of the infographic after the click back: the pages are one origin and share one localStorage key, `sll.lang`
   infographic_size, lab_size, lab_time    the budgets of docs/design/lab_ui.md section 12 over the assembled pages (the lab's are the checks of qa_lab.py, served from here)
   lab_public     the lab of the folder is the public build: the Break-out screen is refused while a source of it is below main-reread (the check `breakout_public` of qa_lab.py, on this folder)
+  pool_public    the same for the pool reports: while a source of SC10 or SC15 is below main-reread the Worker of the folder holds none of their files, the picker has no SC10 and both screens carry the notice
+                 (the check `pool_public` of qa_lab.py, on this folder; the rule is POOL_PUBLIC of src/generated/pool_public.ts)
   plant_route, plant_size, plant_text   the plant on the folder under /LS_Bioprocess/lab/ (P9; docs/design/plant_ui.md section 11): Home asks for no plant chunk and entering asks for it once, the scene is drawn,
                  every request stays under the path of the site, and the page offers no case link and no Break-out screen (`plant_route`, in qa_site_plant.py); the first load and the plant chunk against their
                  limits (`size` of qa_plant_checks.py); and, with WebGL off, the text alternative with no request for the plant chunk (`plant_fallback` of qa_plant_checks.py)
@@ -39,6 +41,7 @@ from qa_lab_breakout import public_build_result
 from qa_lab_checks import check_size as check_lab_size
 from qa_lab_checks import check_time
 from qa_lab_helpers import cross_origin, outside_base
+from qa_lab_pool_report import pool_public_result
 from qa_plant_checks import check_plant_fallback
 from qa_plant_checks import check_size as check_plant_size
 from qa_plant_helpers import SOFTWARE_GL
@@ -257,6 +260,7 @@ def main(argv=None) -> int:
                            guarded("lab_size", lambda: renamed(check_lab_size(browser, lab, mount / "lab"), "lab_size")),
                            guarded("lab_time", lambda: renamed(check_time(browser, lab), "lab_time")),
                            guarded("lab_public", lambda: public_build_result(browser, lab, mount / "lab", name="lab_public")),
+                           guarded("pool_public", lambda: pool_public_result(browser, lab, mount / "lab", name="pool_public")),
                            guarded("plant_route", lambda: check_plant_route(gl, base)),
                            guarded("plant_size", lambda: renamed(check_plant_size(gl, lab, mount / "lab"), "plant_size")),
                            guarded("plant_text", lambda: renamed(check_plant_fallback(pw, lab, args.out), "plant_text"))]

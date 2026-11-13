@@ -10,7 +10,6 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 POOL_SCENARIO = "sc10_pool_genealogy"
-POOL_CONSTANT = REPO / "src" / "pool_offer.ts"
 
 # SC10 (spec 12.5, engine/tests/sc10.test.ts, typed by hand in batch 4): three pool samples P1-S1, P2-S1 and P3-S1, the same in every seed. C reconstructs all three (3 of 3 exact); A, B and C without
 # derivation_links reach no origin at all (0 of 3 exact, all three in no origin); the other shares and the count after the horizon are 0. The run asks for one seed, so each figure is defined by 1 of 1 seeds.
@@ -101,10 +100,10 @@ def sc15_problems(found, ledger_id: str, seeds: int = POOL_SEEDS) -> list[str]:
 # ---- the rule of the public build (pool_public) ----
 
 def pool_public_rule(repo: Path = REPO) -> bool:
-    """Whether the build offers the pool reports in the public build: the constant POOL_PUBLIC of src/pool_offer.ts, which tests/test_pool_public.py holds to the ledgers."""
-    found = re.search(r"export const POOL_PUBLIC = (true|false);", (repo / "src" / "pool_offer.ts").read_text(encoding="utf-8"))
+    """Whether the build offers the pool reports in the public build: the constant POOL_PUBLIC that src/pool_offer.ts re-exports from src/generated/pool_public.ts (written by scripts/lab_ledger.py, which tests/test_pool_public.py holds to the ledgers)."""
+    found = re.search(r"export const POOL_PUBLIC = (true|false);", (repo / "src" / "generated" / "pool_public.ts").read_text(encoding="utf-8"))
     if not found:
-        raise ValueError("src/pool_offer.ts has no POOL_PUBLIC constant")
+        raise ValueError("src/generated/pool_public.ts has no POOL_PUBLIC constant")
     return found.group(1) == "true"
 
 

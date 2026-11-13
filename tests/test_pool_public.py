@@ -1,7 +1,8 @@
 """The public-build rule of the pool reports (docs/design/lab_ui.md section 27, item 8; the author's ruling of 2026-11-13, "break-out과 같은 규칙").
 
-The public build refuses SC10, the profile `hplc_titer_sec` and the SC15 config exactly while an id they show follows to a source below `main-reread`. `src/pool_offer.ts` holds the rule as the constant
-`POOL_PUBLIC`. scripts/lab_ledger.py writes the Break-out constant but not this one (it is outside batch 6b), so this test computes the rule from the ledgers and fails when the committed constant differs.
+The public build refuses SC10, the profile `hplc_titer_sec` and the SC15 config exactly while an id they show follows to a source below `main-reread`. The page reads the rule as the constant `POOL_PUBLIC`
+(`src/pool_offer.ts` re-exports it from `src/generated/pool_public.ts`). Since batch 7a scripts/lab_ledger.py writes that constant, and this test is the second, independent computation: it reads the ledgers by hand
+(the ids typed below, the same walk as the script's but not its code) and fails when the committed constant or the `pool` block of the ledger view differs.
 The expected values below are read off the ledgers by hand (`docs/research/assumptions.yaml`), never taken from the code under test.
 """
 from __future__ import annotations
@@ -22,7 +23,9 @@ SCENARIO = "data/scenarios/sc10_pool_genealogy.json"
 PROFILE = "data/scenarios/profiles/analyzer/hplc_titer_sec.json"
 CONFIG = "data/scenarios/experiments/sc15.json"
 POOL_SETTINGS = ("pool_titer_g_per_l", "pool_sec_hmw_pct")
-CONSTANT = "src/pool_offer.ts"
+CONSTANT = "src/generated/pool_public.ts"
+OFFER = "src/pool_offer.ts"
+VIEW = "src/generated/ledger_view.json"
 
 
 def refs_in(doc, found: set[str]) -> set[str]:
@@ -84,6 +87,17 @@ def test_the_committed_constant_is_the_rule():
     assert committed(REPO) is public, f"{CONSTANT} says POOL_PUBLIC = {str(committed(REPO)).lower()}, the ledgers say {str(public).lower()} (sources below main-reread: {below or 'none'})"
 
 
+def test_the_page_reads_the_generated_constant_through_src_pool_offer():
+    # every importer (src/worker/data.ts, the dictionaries, the two report components, the Vitest mocks) names src/pool_offer.ts
+    assert 'export { POOL_PUBLIC } from "./generated/pool_public.ts";' in (REPO / OFFER).read_text(encoding="utf-8")
+
+
+def test_the_pool_block_of_the_ledger_view_is_the_rule_computed_here():
+    public, below = rule(REPO)
+    block = json.loads((REPO / VIEW).read_text(encoding="utf-8"))["pool"]
+    assert block == {"ids": sorted(pool_ids(REPO)), "below_main_reread": below, "public": public}
+
+
 def test_the_rule_turns_true_when_the_sources_behind_the_pool_reports_are_reread(tmp_path):
     root = tmp_path
     for rel in (SCENARIO, PROFILE, CONFIG, "docs/research/sources.yaml", "docs/research/assumptions.yaml"):
@@ -97,6 +111,6 @@ def test_the_rule_turns_true_when_the_sources_behind_the_pool_reports_are_reread
 
 
 def test_a_constant_that_is_not_the_rule_is_caught(tmp_path):
-    (tmp_path / "src").mkdir()
+    (tmp_path / "src/generated").mkdir(parents=True)
     (tmp_path / CONSTANT).write_text("export const POOL_PUBLIC = true;\n", encoding="utf-8")
     assert committed(tmp_path) is True and committed(tmp_path) is not rule(REPO)[0]
