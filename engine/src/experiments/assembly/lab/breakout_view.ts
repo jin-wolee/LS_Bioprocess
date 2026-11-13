@@ -51,7 +51,8 @@ export type ObservedView =
 
 export interface BreakoutArchitectureView {
   architecture: string;
-  reach: Reach;
+  /** What direction 3 can read (rule S8). The flag `derivation_links` of `Reach` is not shown until the lab batch of S4 (spec 12.6, batch 6). */
+  reach: Omit<Reach, "derivation">;
   /** The walk-back of the first signal, the one the identification metrics score (rule S10). */
   walk: {
     estimated_onset: number;
@@ -93,10 +94,16 @@ const isShare = (v: unknown): v is Share => typeof v === "object" && v !== null 
 const sharesOf = (node: unknown, path = ""): [string, Share][] =>
   isShare(node) ? [[path, node]] : node && typeof node === "object" && !Array.isArray(node) ? Object.entries(node).flatMap(([k, v]) => sharesOf(v, path === "" ? k : `${path}.${k}`)) : [];
 
+/**
+ * The metrics the lab shows today: the twenty of S3. The report gained the rows of the harvest and the pool and of direction 2 in S4 batch 5 (rules R10 and R11); the lab batch (spec 12.6, batch 6)
+ * shows them, and until then the view keeps the rows it showed, so that the answer of a case without a downstream block is the answer it was.
+ */
+const SHOWN = /^(containment\.(batch|material_lot|equipment|result)\.|identification\.direction_[13]\.|released_before_containment$|retro_flag_completeness$)/;
+
 /** The rows of one architecture: the report's status, denominator and reason, with the count behind each share taken from the cell of the seed. */
 const rowsOf = (rows: readonly Row[], cell: BreakoutMetrics): RowView[] => {
   const shares = new Map(sharesOf({ containment: cell.containment, identification: cell.identification, released_before_containment: cell.released_before_containment, retro_flag_completeness: cell.retro_flag_completeness }));
-  return rows.map((r) => {
+  return rows.filter((r) => SHOWN.test(r.metric)).map((r) => {
     const share = r.status === "not_reachable" ? undefined : shares.get(r.metric);
     return { metric: r.metric, status: r.status, value: r.median, num: share?.num ?? null, den: share?.den ?? null, denominator: r.denominator, reason: r.reason };
   });
@@ -131,7 +138,7 @@ export const viewOf = (inv: Investigation, cell: BreakoutMetrics, rows: readonly
   const items = (direction: 1 | 3): WalkItemView[] => walk.items.filter((i) => i.direction === direction).map(({ kind, id, path }) => ({ kind, id, path }));
   return {
     architecture: cell.architecture,
-    reach: { ...walk.reachable },
+    reach: { direction3: walk.reachable.direction3, lots: walk.reachable.lots, equipment: walk.reachable.equipment },
     walk: { estimated_onset: walk.estimated_onset, decision_at: walk.decision_at, direction_1: items(1), direction_3: walk.reachable.direction3 ? items(3) : null },
     events: eventsOf(inv),
     rows: rowsOf(rows, cell),

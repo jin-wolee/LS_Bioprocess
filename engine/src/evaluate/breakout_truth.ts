@@ -1,4 +1,6 @@
 import type { Event } from "../generated/event.schema";
+import { downstreamKey, downstreamTruth } from "./downstream_truth.ts";
+import type { DownstreamKind } from "./downstream_truth.ts";
 import { factsOf } from "./truth.ts";
 import type { Truth } from "./truth.ts";
 
@@ -7,12 +9,15 @@ import type { Truth } from "./truth.ts";
 // the origin lot or equipment item. Direction 1 is the first signalling unit (its batch and its results); direction 3 is the origin lot or equipment item, the other affected batches and their results.
 // The search universe of the false-alarm rate is, for direction 1, the signalling batch and its routine results; for direction 3 all lots and equipment items of the run, all other batches and their
 // routine results. Only the evaluator reads this (section 3, rule 2): the recorded side never sees an onset, an origin or an affected unit.
+// S4 (spec 12.2 rule R11, `downstream_truth.ts`): with a downstream block `T` gains the harvests, cycles, pools, pool samples and pool results that hold material of an affected unit, direction 2 for
+// the signalling unit (none in batch modes, R10) and direction 3 for any other; the search universe of directions 2 and 3 gains every downstream item of the run, the ones not in `T` being the
+// false-alarm denominator. Direction 1 is the reactor and reads no downstream item. A run with no downstream event adds nothing, so every earlier value stays.
 
-export type ItemKind = "batch" | "material_lot" | "equipment" | "result";
-export type Direction = 1 | 3;
+export type ItemKind = "batch" | "material_lot" | "equipment" | DownstreamKind;
+export type Direction = 1 | 2 | 3;
 
 /** The key of an item: its kind and its id. A result is `<request>/<analyte>`, the request being the id the record holds the sample under (so a label error does not hide a result). */
-export const itemKey = (kind: ItemKind, id: string): string => `${kind}:${id}`;
+export const itemKey = (kind: ItemKind, id: string): string => downstreamKey(kind, id);
 
 export interface TruthItem {
   kind: ItemKind;
@@ -79,12 +84,17 @@ export const breakoutTruth = (truth: Truth, held: (sample_id: string) => string 
     touched.set(x.key, { kind: "result", direction: directionOf(x.r.unit_id), in_hand, released_at: x.released_at });
   }
 
+  // the downstream items of the run (rule R11): the ones that hold material of an affected unit are in `T`; every one is in the universe of directions 2 and 3
+  const downstream = downstreamTruth(truth);
+  for (const [key, x] of downstream.items) touched.set(key, { kind: x.kind, direction: x.direction, in_hand: x.in_hand, released_at: x.released_at });
+
   const batches = new Set(of(truth.events, "inoculation").map((e) => e.batch_id));
   const universe: Record<Direction, Set<string>> = {
     1: new Set([itemKey("batch", signal.batch_id), ...results.filter((x) => x.r.batch_id === signal.batch_id).map((x) => x.key)]),
+    2: new Set(downstream.universe),
     3: new Set([
       ...topology.lots.map((l) => itemKey("material_lot", l.lot_id)), ...topology.equipment.map((e) => itemKey("equipment", e.equipment_id)),
-      ...[...batches].filter((b) => b !== signal.batch_id).map((b) => itemKey("batch", b)), ...results.filter((x) => x.r.batch_id !== signal.batch_id).map((x) => x.key),
+      ...[...batches].filter((b) => b !== signal.batch_id).map((b) => itemKey("batch", b)), ...results.filter((x) => x.r.batch_id !== signal.batch_id).map((x) => x.key), ...downstream.universe,
     ]),
   };
   return { signal, touched, universe };

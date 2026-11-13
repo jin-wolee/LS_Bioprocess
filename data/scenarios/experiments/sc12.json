@@ -1,7 +1,7 @@
 {
   "schema_version": "1",
   "experiment_id": "sc12",
-  "description": "SC12 Contamination break-out and walk-back (spec 11.5 and 11.8): one truth run per case and seed, recorded under every architecture of the list and investigated from the first signal. The seed list is written here before any run (the experiment-config rules, docs/prompts/20 Step 4): 20 seeds (A103, the minimum in data/scenarios/evaluation/default.json), neutral integers, none date-shaped, chosen by hand and not a function of any result. Stochastic, reported with the seed count and the spread, never gated. A case is a scenario file, with a swept input of its break-out block (`set`) and an assumed lag of the walk-back (`assumed_lag`, a decision setting) where the case names one: the first six cases are the five scenarios (the mycoplasma one with the nucleic-acid target covering the organism and not covering it, A146 and A224), the rest are the sweeps beside the default that rule S12 asks for (the assumed lag over the range of A139 and A138, and the delay d1 of A176). Without `assumed_lag` the walk-back assumes the lag the scenario gives the event. Every input without a default is a scenario input, printed with the result.",
+  "description": "SC12 Contamination break-out and walk-back (spec 11.5 and 11.8): one truth run per case and seed, recorded under every architecture of the list and investigated from the first signal. The seed list is written here before any run (the experiment-config rules, docs/prompts/20 Step 4): 20 seeds (A103, the minimum in data/scenarios/evaluation/default.json), neutral integers, none date-shaped, chosen by hand and not a function of any result. Stochastic, reported with the seed count and the spread, never gated. A case is a scenario file, with a swept input of its break-out block (`set`) and an assumed lag of the walk-back (`assumed_lag`, a decision setting) where the case names one: the first six cases are the five scenarios (the mycoplasma one with the nucleic-acid target covering the organism and not covering it, A146 and A224), the rest are the sweeps beside the default that rule S12 asks for (the assumed lag over the range of A139 and A138, and the delay d1 of A176). Without `assumed_lag` the walk-back assumes the lag the scenario gives the event. The last case, `pool`, is the pool variant of the medium-lot event (spec 12.4 FX12p, 12.5): a silent affected sibling harvested before its signal and pooled with a clean unit's cycle, so the walk-back reaches material downstream of the sibling (rules R10 and R11). Every input without a default is a scenario input, printed with the result.",
   "presets": ["a_manual", "b_lims_lite", "c_context"],
   "ablations_of": "c_context",
   "seeds": [
@@ -21,6 +21,7 @@
     {"case_id": "medium_lot_d1_12h", "scenario": "sc12_medium_lot", "set": {"response.signal_to_response": {"value": 12, "unit": "h", "ref": "A176"}}},
     {"case_id": "seed_lot_assumed_lag_12h", "scenario": "sc12_seed_lot", "assumed_lag": {"value": 12, "unit": "h", "ref": "A139"}},
     {"case_id": "seed_lot_assumed_lag_4h", "scenario": "sc12_seed_lot", "assumed_lag": {"value": 4, "unit": "h", "ref": "A139"}},
-    {"case_id": "mycoplasma_assumed_lag_6d", "scenario": "sc12_mycoplasma", "assumed_lag": {"value": 144, "unit": "h", "ref": "A138"}}
+    {"case_id": "mycoplasma_assumed_lag_6d", "scenario": "sc12_mycoplasma", "assumed_lag": {"value": 144, "unit": "h", "ref": "A138"}},
+    {"case_id": "pool", "scenario": "sc12_pool"}
   ]
 }

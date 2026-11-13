@@ -41,7 +41,9 @@ describe("C45: the SC12 truth logs do not change with rule R13 or the downstream
   it("Given the thirteen cases of the SC12 experiment at seed 9013 When each runs Then each truth log hash is the one of the base commit", async () => {
     const { input } = loadSc12(readJson("data", "scenarios", "experiments", "sc12.json"));
     const found: Record<string, string> = {};
-    for (const c of input.cases) found[c.case_id] = await logHash(runScenario({ ...c.scenario, seed: 9013 }).events);
+    // the case `pool` (S4 batch 5) joined the config after the pin; the thirteen that were pinned are the ones compared
+    for (const c of input.cases.filter((x) => x.case_id in CASES)) found[c.case_id] = await logHash(runScenario({ ...c.scenario, seed: 9013 }).events);
     expect(found).toEqual(CASES);
+    expect(input.cases.map((c) => c.case_id).filter((id) => !(id in CASES))).toEqual(["pool"]);
   });
 });

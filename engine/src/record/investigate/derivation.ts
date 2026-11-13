@@ -29,11 +29,11 @@ export interface DerivationRecord {
 /**
  * Whether a row exists in the record at `asOf` (data_model section 5): with the flag `available_at` from its `available_at`, else from its valid time, the only clock left. No `asOf` reads all rows.
  */
-const knownAt = (ds: DerivationRecord, valid: number, available: number | null, asOf: number | undefined): boolean =>
+const knownAt = (ds: Pick<DerivationRecord, "architecture">, valid: number, available: number | null, asOf: number | undefined): boolean =>
   asOf === undefined || (ds.architecture.flags.available_at ? available !== null && available <= asOf : valid <= asOf);
 
 /** The derivation edges the record holds at `asOf`; none without the flag. An edge of the lot and equipment set is never one of them (rule R9, C47). */
-const derivationEdges = (ds: DerivationRecord, asOf: number | undefined): DerivationEdge[] =>
+export const derivationEdges = (ds: Pick<DerivationRecord, "architecture" | "lineage_edge">, asOf: number | undefined): DerivationEdge[] =>
   ds.architecture.flags.derivation_links
     ? (ds.lineage_edge ?? []).filter((e) => RELATION_SET[e.relation] === "derivation" && knownAt(ds, e.occurred_at, e.available_at, asOf))
     : [];

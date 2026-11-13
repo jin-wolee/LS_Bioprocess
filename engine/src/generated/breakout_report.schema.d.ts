@@ -110,12 +110,13 @@ export interface BreakoutReport {
       ablated_flag: StringOrNull;
       n_seeds: number;
       /**
-       * What direction 3 can read from this record (rule S8): lots and the seed parent need material_lot_links, equipment needs equipment_links, and direction 3 as a whole is unreachable only when both are off. A direction that cannot be read returns nothing; that is not an empty set found.
+       * What the walk-back can read from this record (rules S8 and R10): lots and the seed parent need material_lot_links, equipment needs equipment_links, and direction 3 as a whole is unreachable only when both are off; the downstream items (harvests, cycles, pools, pool samples and their results) need derivation_links, and with it off the closure returns nothing. A direction that cannot be read returns nothing; that is not an empty set found.
        */
       reach: {
         direction3: boolean;
         lots: boolean;
         equipment: boolean;
+        derivation: boolean;
       };
       rows: Row[];
     }[];
@@ -144,7 +145,7 @@ export interface Use {
 }
 export interface Row {
   /**
-   * Path of the metric: containment.<kind>.contained, .median_s or .p90_s (kind batch, material_lot, equipment or result), identification.direction_<1|3>.recall, .precision or .false_alarm, released_before_containment, retro_flag_completeness. A share contributes its value; a time is in seconds.
+   * Path of the metric: containment.<kind>.contained, .median_s or .p90_s (kind batch, material_lot, equipment, result, harvest or pool: the kinds that can be held), identification.direction_<1|2|3>.recall, .precision or .false_alarm, released_before_containment, retro_flag_completeness. A share contributes its value; a time is in seconds.
    */
   metric: string;
   /**
@@ -178,7 +179,7 @@ export interface Row {
     max: number;
   };
   /**
-   * A sentence the reader needs beside the number: that the denominator is zero in every seed, that direction 3 is not reachable from this record, or that a time is over the held items only. Null when there is nothing to add.
+   * A sentence the reader needs beside the number: that the denominator is zero in every seed, that direction 3 or the downstream items are not reachable from this record, that direction 2 has no items in batch modes (rule R10), or that a time is over the held items only. Null when there is nothing to add.
    */
   reason: string | null;
 }

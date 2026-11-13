@@ -50,7 +50,7 @@ describe("A flag that is off hides its edges even if the dataset holds them (rul
     const c = rec(FX12A, FX12A_MASTER, "C");
     const grafted: RecordedDataset = { ...b, material_lot: c.material_lot ?? [], lineage_edge: [...(b.lineage_edge ?? []), ...(c.lineage_edge ?? [])] };
     const w = walk(grafted, FX12A);
-    expect(w.reachable).toEqual({ direction3: true, lots: false, equipment: true });
+    expect(w.reachable).toEqual({ direction3: true, lots: false, equipment: true, derivation: false });
     expect(items(w, grafted, 3)).toEqual([]);
   });
   it("Given C-E with the equipment row and the used_in edges of C grafted on When direction 3 runs Then equipment is not reachable and TL-1 and B-U02 are not returned through it", () => {
@@ -58,7 +58,7 @@ describe("A flag that is off hides its edges even if the dataset holds them (rul
     const c = rec(FX12E, FX12E_MASTER, "C");
     const grafted: RecordedDataset = { ...e, equipment: c.equipment ?? [], lineage_edge: [...(e.lineage_edge ?? []), ...(c.lineage_edge ?? []).filter((x) => x.relation === "used_in")] };
     const w = walk(grafted, FX12E);
-    expect(w.reachable).toEqual({ direction3: true, lots: true, equipment: false });
+    expect(w.reachable).toEqual({ direction3: true, lots: true, equipment: false, derivation: true });
     expect(items(w, grafted, 3)).toEqual(names("material_lot:SL-1", "material_lot:ML-1"));
   });
 });

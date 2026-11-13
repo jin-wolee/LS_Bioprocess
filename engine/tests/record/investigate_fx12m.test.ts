@@ -22,7 +22,7 @@ const LOTS = ["material_lot:SL-1", "material_lot:ML-1", "material_lot:ML-2"];
 const CFG_M = { ...CFG, assumed_lag_s: H(48) };
 
 interface Cell {
-  reachable: { direction3: boolean; lots: boolean; equipment: boolean };
+  reachable: { direction3: boolean; lots: boolean; equipment: boolean; derivation: boolean };
   dir3: string[];
   holds: string[];
   versions: string[];
@@ -35,11 +35,11 @@ const WITH_LOTS = (reachable: Cell["reachable"]): Cell => ({
   versions: names("U01-S2/v2", "U01-S3/v2", "U01-S4/v2", "U02-S1/v2", "U02-S2/v2", "U02-S3/v2", "U02-S4/v2"), rejected: names(...U01, ...LOTS), released: names(...U02), closed_at: H(731),
 });
 const CELL: Record<(typeof FIVE)[number], Cell> = {
-  A: { reachable: { direction3: false, lots: false, equipment: false }, dir3: [], holds: names(...U01), versions: [], rejected: names(...U01), released: [], closed_at: H(727) },
-  B: { reachable: { direction3: true, lots: false, equipment: true }, dir3: [], holds: names(...U01), versions: [], rejected: names(...U01), released: [], closed_at: H(727) },
-  C: WITH_LOTS({ direction3: true, lots: true, equipment: true }),
-  "C-L": { reachable: { direction3: true, lots: false, equipment: true }, dir3: [], holds: names(...U01), versions: names("U01-S2/v2", "U01-S3/v2", "U01-S4/v2"), rejected: names(...U01), released: [], closed_at: H(727) },
-  "C-E": WITH_LOTS({ direction3: true, lots: true, equipment: false }),
+  A: { reachable: { direction3: false, lots: false, equipment: false, derivation: false }, dir3: [], holds: names(...U01), versions: [], rejected: names(...U01), released: [], closed_at: H(727) },
+  B: { reachable: { direction3: true, lots: false, equipment: true, derivation: false }, dir3: [], holds: names(...U01), versions: [], rejected: names(...U01), released: [], closed_at: H(727) },
+  C: WITH_LOTS({ direction3: true, lots: true, equipment: true, derivation: true }),
+  "C-L": { reachable: { direction3: true, lots: false, equipment: true, derivation: true }, dir3: [], holds: names(...U01), versions: names("U01-S2/v2", "U01-S3/v2", "U01-S4/v2"), rejected: names(...U01), released: [], closed_at: H(727) },
+  "C-E": WITH_LOTS({ direction3: true, lots: true, equipment: false, derivation: true }),
 };
 
 describe.each([

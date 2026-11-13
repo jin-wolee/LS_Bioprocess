@@ -20,7 +20,7 @@ const LOTS_1 = ["material_lot:SL-1", "material_lot:ML-1"];
 const LOTS_2 = ["material_lot:SL-2", "material_lot:ML-2"];
 
 interface Cell {
-  reachable: { direction3: boolean; lots: boolean; equipment: boolean };
+  reachable: { direction3: boolean; lots: boolean; equipment: boolean; derivation: boolean };
   dir3_at_19: string[];
   holds_at_19: string[];
   holds_at_23: string[];
@@ -32,25 +32,25 @@ interface Cell {
 }
 const CELL: Record<Name, Cell> = {
   A: {
-    reachable: { direction3: false, lots: false, equipment: false }, dir3_at_19: [], holds_at_19: names(...U01), holds_at_23: names(...U02_AT_23), dir3_at_23: [],
+    reachable: { direction3: false, lots: false, equipment: false, derivation: false }, dir3_at_19: [], holds_at_19: names(...U01), holds_at_23: names(...U02_AT_23), dir3_at_23: [],
     first_hold_of_b_u02: H(23), versions: [], flagged_at_19: 0, flagged_at_23: 0,
   },
   B: {
-    reachable: { direction3: true, lots: false, equipment: true }, dir3_at_19: names(TL, ...U02_AT_19), holds_at_19: names(...U01, TL, ...U02_AT_19), holds_at_23: names("result:U02-S4"),
+    reachable: { direction3: true, lots: false, equipment: true, derivation: false }, dir3_at_19: names(TL, ...U02_AT_19), holds_at_19: names(...U01, TL, ...U02_AT_19), holds_at_23: names("result:U02-S4"),
     dir3_at_23: names(TL, "batch:B-U01", "result:U01-S2", "result:U01-S3"), first_hold_of_b_u02: H(19), versions: [], flagged_at_19: 0, flagged_at_23: 0,
   },
   C: {
-    reachable: { direction3: true, lots: true, equipment: true }, dir3_at_19: names(...LOTS_1, TL, ...U02_AT_19), holds_at_19: names(...U01, ...LOTS_1, TL, ...U02_AT_19),
+    reachable: { direction3: true, lots: true, equipment: true, derivation: true }, dir3_at_19: names(...LOTS_1, TL, ...U02_AT_19), holds_at_19: names(...U01, ...LOTS_1, TL, ...U02_AT_19),
     holds_at_23: names("result:U02-S4", ...LOTS_2), dir3_at_23: names(...LOTS_2, TL, "batch:B-U01", "result:U01-S2", "result:U01-S3"), first_hold_of_b_u02: H(19),
     versions: names("U01-S2/v2", "U01-S3/v2", "U02-S2/v2", "U02-S3/v2", "U02-S4/v2"), flagged_at_19: 4, flagged_at_23: 1,
   },
   "C-L": {
-    reachable: { direction3: true, lots: false, equipment: true }, dir3_at_19: names(TL, ...U02_AT_19), holds_at_19: names(...U01, TL, ...U02_AT_19), holds_at_23: names("result:U02-S4"),
+    reachable: { direction3: true, lots: false, equipment: true, derivation: true }, dir3_at_19: names(TL, ...U02_AT_19), holds_at_19: names(...U01, TL, ...U02_AT_19), holds_at_23: names("result:U02-S4"),
     dir3_at_23: names(TL, "batch:B-U01", "result:U01-S2", "result:U01-S3"), first_hold_of_b_u02: H(19),
     versions: names("U01-S2/v2", "U01-S3/v2", "U02-S2/v2", "U02-S3/v2", "U02-S4/v2"), flagged_at_19: 4, flagged_at_23: 1,
   },
   "C-E": {
-    reachable: { direction3: true, lots: true, equipment: false }, dir3_at_19: names(...LOTS_1), holds_at_19: names(...U01, ...LOTS_1), holds_at_23: names(...U02_AT_23, ...LOTS_2),
+    reachable: { direction3: true, lots: true, equipment: false, derivation: true }, dir3_at_19: names(...LOTS_1), holds_at_19: names(...U01, ...LOTS_1), holds_at_23: names(...U02_AT_23, ...LOTS_2),
     dir3_at_23: names(...LOTS_2), first_hold_of_b_u02: H(23), versions: names("U01-S2/v2", "U01-S3/v2", "U02-S2/v2", "U02-S3/v2", "U02-S4/v2"), flagged_at_19: 2, flagged_at_23: 3,
   },
 };

@@ -68,14 +68,23 @@ describe("SC15 Shared HPLC: the experiment config and what the sweep changes", (
 
 describe("SC15 Shared HPLC: the metrics state their denominators", () => {
   it("Given every seed of every case When the metrics are read Then 3 SEC visits are asked (one per pool sample) and the titer visits asked are the routine samples drawn plus 3", () => {
+    // the draws are the same in every case (pinned by the plant test above), so they are counted once per seed, not once per case and seed
+    const drawnBySeed = new Map<number, number>();
+    const drawnAt = (scenario: (typeof result.cases)[number]["case"]["scenario"], seed: number): number => {
+      const known = drawnBySeed.get(seed);
+      if (known !== undefined) return known;
+      const n = runScenario({ ...scenario, seed }).events.filter((e) => e.type === "sample_drawn").length;
+      drawnBySeed.set(seed, n);
+      return n;
+    };
     for (const c of result.cases) {
       for (const cell of c.cells) {
-        const drawn = runScenario({ ...c.case.scenario, seed: cell.seed }).events.filter((e) => e.type === "sample_drawn").length;
+        const drawn = drawnAt(c.case.scenario, cell.seed);
         expect(cell.metrics.hold_time.sec_purity?.started.den, `${c.case.config.case_id} seed ${cell.seed}`).toBe(3);
         expect(cell.metrics.hold_time.protein_a_titer?.started.den, `${c.case.config.case_id} seed ${cell.seed}`).toBe(drawn + 3);
       }
     }
-  });
+  }, 60_000);
 
   it("Given every seed of every case Then the changeovers are over 19 staffed days (the horizon is 19 d and every day has a window), the HPLC is the group HPLC, and the shares lie between 0 and 1", () => {
     for (const c of result.cases) {

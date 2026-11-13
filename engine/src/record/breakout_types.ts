@@ -79,7 +79,8 @@ export interface DeviationRow {
 export interface QualityHoldRow {
   hold_id: string;
   deviation_id: string;
-  target_kind: "batch" | "material_lot" | "equipment" | "result";
+  /** `harvest` and `pool` are the downstream targets of S4 (data_model 17.1); a cycle and a pool sample have no hold, their results are held one by one. */
+  target_kind: "batch" | "material_lot" | "equipment" | "result" | "harvest" | "pool";
   target_id: string;
   kind: "hold" | "quarantine";
   state: HoldState;

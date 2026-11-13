@@ -22,6 +22,8 @@ const IDS = [
   "c_context_minus_equipment_links", "c_context_minus_derivation_links",
 ];
 const FIVE = ["sc12_medium_lot", "sc12_seed_lot", "sc12_sampling", "sc12_equipment", "sc12_mycoplasma"];
+/** The pool variant of S4 batch 5 (spec 12.4 FX12p): the sixth scenario of the config, the last case. */
+const POOL = "sc12_pool";
 
 /** Every key of a document, at any depth. */
 const keysOf = (node: unknown): string[] => (node && typeof node === "object" ? Object.entries(node).flatMap(([k, v]) => [...(Array.isArray(node) ? [] : [k]), ...keysOf(v)]) : []);
@@ -29,8 +31,9 @@ const keysOf = (node: unknown): string[] => (node && typeof node === "object" ? 
 describe("SC12 contamination break-out and walk-back: the experiment config and the five scenarios", () => {
   const { config, input } = loadSc12(CONFIG);
 
-  it("Given the config When it is read Then it names the five scenarios (the mycoplasma one twice, with the nucleic-acid target covering the organism and not) and the sweeps beside the default, over at least 20 neutral seeds", () => {
-    expect(config.cases.map((c) => c.scenario).filter((s, i, all) => all.indexOf(s) === i).sort()).toEqual([...FIVE].sort());
+  it("Given the config When it is read Then it names the five scenarios (the mycoplasma one twice, with the nucleic-acid target covering the organism and not), the sweeps beside the default and the pool variant as the last case, over at least 20 neutral seeds", () => {
+    expect(config.cases.map((c) => c.scenario).filter((s, i, all) => all.indexOf(s) === i).sort()).toEqual([...FIVE, POOL].sort());
+    expect(config.cases.at(-1)).toMatchObject({ case_id: "pool", scenario: POOL });
     expect(config.cases.slice(0, 6).map((c) => c.case_id)).toEqual(["medium_lot", "seed_lot", "sampling", "equipment", "mycoplasma_nat_covers", "mycoplasma_nat_misses"]);
     expect(config.cases.filter((c) => c.assumed_lag !== undefined).length).toBeGreaterThan(0);
     expect(config.seeds.length).toBeGreaterThanOrEqual(20);
@@ -111,7 +114,9 @@ describe("SC12 contamination break-out and walk-back: one truth run, fourteen ar
       for (const o of c.outcomes) {
         const [full, without] = ["c_context", "c_context_minus_derivation_links"].map((id) => o.cells.find((x) => x.architecture === id));
         expect(without, `${c.case.case_id} seed ${o.seed}`).toBeDefined();
-        expect({ ...without, architecture: "" }, `${c.case.case_id} seed ${o.seed}`).toEqual({ ...full, architecture: "" });
+        // the flag it reads is the one thing that differs, and it is printed as the reach of the architecture
+        expect({ ...without, architecture: "", reach: null }, `${c.case.case_id} seed ${o.seed}`).toEqual({ ...full, architecture: "", reach: null });
+        expect([full?.reach.derivation, without?.reach.derivation], `${c.case.case_id} seed ${o.seed}`).toEqual([true, false]);
       }
     }
   });
@@ -191,17 +196,17 @@ describe("SC12 contamination break-out and walk-back: the report", () => {
   it("Given a record that cannot read direction 3 (A has neither lot nor equipment links) Then its direction 3 rows say so, and one with only equipment links says that it reads equipment only", () => {
     const rows = (id: string) => report.cases.find((c) => c.case_id === "medium_lot")?.architectures.find((a) => a.id === id);
     const a = rows("a_manual");
-    expect(a?.reach).toEqual({ direction3: false, lots: false, equipment: false });
+    expect(a?.reach).toEqual({ direction3: false, lots: false, equipment: false, derivation: false });
     for (const r of a?.rows.filter((x) => x.metric.startsWith("identification.direction_3.")) ?? []) expect(r.reason).toContain("not reachable from this record");
     const b = rows("b_lims_lite");
-    expect(b?.reach).toEqual({ direction3: true, lots: false, equipment: true });
+    expect(b?.reach).toEqual({ direction3: true, lots: false, equipment: true, derivation: false });
     expect(b?.rows.find((r) => r.metric === "identification.direction_3.recall")?.reason).toContain("reads equipment only");
   });
 
   it("Then recall never stands without precision and the false-alarm rate: every direction has the three rows, each with its denominator in words", () => {
     for (const c of report.cases) {
       for (const a of c.architectures) {
-        for (const d of [1, 3]) {
+        for (const d of [1, 2, 3]) {
           const rows = ["recall", "precision", "false_alarm"].map((m) => a.rows.find((r) => r.metric === `identification.direction_${d}.${m}`));
           for (const r of rows) {
             expect(r, `${c.case_id} ${a.id} direction ${d}`).toBeDefined();

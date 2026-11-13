@@ -4,6 +4,7 @@ import { retroFlag, vr022Unmet } from "../rules_holds.ts";
 import { transit } from "../transitions.ts";
 import type { Transition } from "../transitions.ts";
 import type { DeviationRow, EquipmentRow, MaterialLotRow, QualityHoldRow, RecordedDataset } from "../types.ts";
+import { holdable } from "./downstream.ts";
 import { confirmingOf, governing } from "./verdicts.ts";
 import type { Confirming } from "./verdicts.ts";
 import { walkBack } from "./walkback.ts";
@@ -14,7 +15,8 @@ export type { InvestigationConfig, InvestigationEvent, ItemKind, Reach, Signal, 
 // The investigation of a break-out event: a step after recording on the recorded side (spec 11.8.2 rule S9; break-out batch 4). It reads the recorded dataset of one architecture, the first signals
 // as plain data and the decision settings, and returns the dataset with the deviation, the holds, the retro-flag versions and the states that follow, and what happened in time order. A hold
 // is a record and never acts on the plant. For each signal, in time order:
-//   at signal + d1 the walk-back runs (directions 1 and 3) as of that instant, a hold is placed on every item it returns that is not held already, and VR-022 flags the released results under them;
+//   at signal + d1 the walk-back runs (directions 1, 2 and 3) as of that instant, a hold is placed on every item it returns that has a target kind, is in hand and is not held already, and VR-022 flags the released
+//   results under them;
 //   at the first positive result of the confirming sample a hold waits for, plus d2, the hold becomes quarantine and is rejected at the next review point (A215); when every test of that sample
 //   is not detected, the hold is released at the last result plus d2 and its versions are released again at the next review point. When every confirming result is in and every hold is ended the
 //   deviation is concluded and closed. The walk-back reads the record as recorded; the decisions never read a later row than their own instant.
@@ -73,6 +75,7 @@ export const investigate = (ds: RecordedDataset, signals: readonly Signal[], cfg
       dev.assumed_lag = cfg.assumed_lag_s;
     }
     for (const it of walk.items) {
+      if (!holdable(ds, it, decision)) continue; // a cycle and a pool sample have no hold, and a harvest is held only while it is in hand (rule R10, C51)
       if (holds.some((h) => h.target_kind === it.kind && h.target_id === it.id && inForce(h, decision))) continue; // an item already held is not held twice
       const h: QualityHoldRow = {
         hold_id: `H${holds.length + 1}`, deviation_id: dev.deviation_id, target_kind: it.kind, target_id: it.id, kind: "hold", state: transit("quality_hold", "placed", "under_test", "rule", log) as "under_test",

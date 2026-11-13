@@ -19,7 +19,7 @@ const U02 = ["batch:B-U02", "result:U02-S1", "result:U02-S2", "result:U02-S3"];
 const LOTS = ["material_lot:SL-1", "material_lot:ML-1", "material_lot:ML-2"];
 
 interface Cell {
-  reachable: { direction3: boolean; lots: boolean; equipment: boolean };
+  reachable: { direction3: boolean; lots: boolean; equipment: boolean; derivation: boolean };
   dir3: string[];
   holds: string[];
   versions: string[];
@@ -28,13 +28,13 @@ interface Cell {
   closed_at: number;
 }
 const CELL: Record<(typeof FOUR)[number], Cell> = {
-  A: { reachable: { direction3: false, lots: false, equipment: false }, dir3: [], holds: names(...U01), versions: [], rejected: names(...U01), released: [], closed_at: H(355) },
-  B: { reachable: { direction3: true, lots: false, equipment: true }, dir3: [], holds: names(...U01), versions: [], rejected: names(...U01), released: [], closed_at: H(355) },
+  A: { reachable: { direction3: false, lots: false, equipment: false, derivation: false }, dir3: [], holds: names(...U01), versions: [], rejected: names(...U01), released: [], closed_at: H(355) },
+  B: { reachable: { direction3: true, lots: false, equipment: true, derivation: false }, dir3: [], holds: names(...U01), versions: [], rejected: names(...U01), released: [], closed_at: H(355) },
   C: {
-    reachable: { direction3: true, lots: true, equipment: true }, dir3: names(...LOTS, ...U02), holds: names(...U01, ...LOTS, ...U02),
+    reachable: { direction3: true, lots: true, equipment: true, derivation: true }, dir3: names(...LOTS, ...U02), holds: names(...U01, ...LOTS, ...U02),
     versions: names("U01-S2/v2", "U01-S3/v2", "U02-S1/v2", "U02-S2/v2", "U02-S3/v2"), rejected: names(...U01, ...LOTS), released: names(...U02), closed_at: H(359),
   },
-  "C-L": { reachable: { direction3: true, lots: false, equipment: true }, dir3: [], holds: names(...U01), versions: names("U01-S2/v2", "U01-S3/v2"), rejected: names(...U01), released: [], closed_at: H(355) },
+  "C-L": { reachable: { direction3: true, lots: false, equipment: true, derivation: true }, dir3: [], holds: names(...U01), versions: names("U01-S2/v2", "U01-S3/v2"), rejected: names(...U01), released: [], closed_at: H(355) },
 };
 
 describe.each(FOUR)("FX12a investigated under %s", (n) => {

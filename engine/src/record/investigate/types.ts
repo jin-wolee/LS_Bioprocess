@@ -22,24 +22,27 @@ export interface InvestigationConfig {
   review: ReviewConfig;
 }
 
-export type ItemKind = "batch" | "material_lot" | "equipment" | "result";
+/** The items a walk-back returns: the S3 kinds, then the downstream kinds of S4 (data_model 17.1). A harvest and a pool have a target kind for a hold, a cycle and a pool sample have none. */
+export type ItemKind = "batch" | "material_lot" | "equipment" | "result" | "harvest" | "chromatography_cycle" | "pool" | "sample";
 
 /** One item the walk-back returns, with the direction that reached it and the path (data_model 15.4 item 4). */
 export interface WalkItem {
-  direction: 1 | 3;
+  /** 1 the reactor, 2 downstream of the signalling batch (empty in batch modes: the signalling unit stops and is never harvested, rule R10), 3 the siblings and what derives from them. */
+  direction: 1 | 2 | 3;
   kind: ItemKind;
-  /** The batch id, lot id, equipment id or result id of the latest version known at the decision time. */
+  /** The batch id, lot id, equipment id, result id (of the latest version known at the decision time) or, downstream, the harvest, cycle, pool or pool sample id. */
   id: string;
-  /** The batch the item belongs to (a batch or a result of it); null for a lot or an equipment item. It tells which confirming sample the hold on the item waits for. */
+  /** The batch the item belongs to (a batch or a result of it); null for a lot, an equipment item and every downstream item (a harvest, a pool and a pool result have no batch of their own, C22). It tells which confirming sample the hold on the item waits for. */
   batch: string | null;
   path: string;
 }
 
-/** What direction 3 can read from this record: a kind whose flag is off is `false` and returns no item, which is not the same as an empty set (rule S8). */
+/** What the walk-back can read from this record: a kind whose flag is off is `false` and returns no item, which is not the same as an empty set (rule S8). `derivation` is the flag `derivation_links`: with it off the closure returns nothing. */
 export interface Reach {
   direction3: boolean;
   lots: boolean;
   equipment: boolean;
+  derivation: boolean;
 }
 
 export interface WalkBack {

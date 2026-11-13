@@ -45,14 +45,21 @@ describe("S4 batch 3b C47: the one-hop step reads lot and equipment edges, not d
   });
 });
 
-describe("S4 batch 3b C47: the recorded derivation edges of FX12p change nothing in direction 1 and 3", () => {
+describe("S4 batch 3b C47, read again in batch 5: the recorded derivation edges of FX12p add only the downstream items of the sibling to the walk-back", () => {
   const C = (CONFIGS.find((c) => c.name === "C") as (typeof CONFIGS)[number]).config;
   const ds = record({ events: FX12P_OBSERVABLE, sensors: [], qualifications: VALID_QUALIFICATIONS, breakout: FX12P_MASTER }, C);
   const lotsOnly: RecordedDataset = { ...ds, lineage_edge: (ds.lineage_edge ?? []).filter((e) => ["seeded_from", "consumed_in", "used_in"].includes(e.relation)) };
   const signal = signalsOf(FX12P_OBSERVABLE)[0] as NonNullable<ReturnType<typeof signalsOf>[0]>;
+  const downstream = (i: { kind: string; id: string }): boolean =>
+    ["harvest", "chromatography_cycle", "pool", "sample"].includes(i.kind) || (i.kind === "result" && ds.result.find((r) => r.result_id === i.id)?.request_id === "P1-S1");
 
-  it("Given the dataset of C with its seven derivation edges and the same dataset without them When the walk-back runs at D = 353 h Then the two walks are equal", () => {
+  it("Given the dataset of C with its seven derivation edges and the same dataset without them When the walk-back runs at D = 353 h Then the two walks differ by the six downstream items of FX12p, all of direction 3, and by nothing else", () => {
     expect((ds.lineage_edge ?? []).length - (lotsOnly.lineage_edge ?? []).length).toBe(7);
-    expect(walkBack(ds, signal, H(353), H(12))).toEqual(walkBack(lotsOnly, signal, H(353), H(12)));
+    const withEdges = walkBack(ds, signal, H(353), H(12));
+    const without = walkBack(lotsOnly, signal, H(353), H(12));
+    expect(withEdges.items.filter((i) => !downstream(i))).toEqual(without.items);
+    expect(without.items.some(downstream)).toBe(false);
+    expect(withEdges.items.filter(downstream).map((i) => `${i.direction}:${i.kind}`).sort()).toEqual(["3:chromatography_cycle", "3:harvest", "3:pool", "3:result", "3:result", "3:sample"]);
+    expect({ ...withEdges, items: [] }).toEqual({ ...without, items: [] });
   });
 });

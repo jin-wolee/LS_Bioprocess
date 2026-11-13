@@ -12,8 +12,11 @@ import type { Truth } from "./truth.ts";
 // and retro-flag completeness. "Draws beyond the port limit" needs perfusion (S4). Every ratio carries its denominator in words, and a ratio with a zero denominator has the value null, never 0 or 1
 // (`ratio`). Recall is never shown without precision and false alarm (section 8, anti-gaming rule 3). There is no composite score and no ordering. Identification is scored on the walk-back of the first
 // signal; time to containment on the first hold from any signal.
+// S4 (spec 12.2 rules R10 and R11): `reach` gains `derivation`, identification gains direction 2 (the downstream material of the signalling unit: empty in batch modes, so its three ratios have a zero
+// denominator or nothing returned, R10), and time to containment is read for the kinds that can be held: the harvest and the pool join the four of S3. A cycle and a pool sample count in recall, precision and
+// false-alarm rate only. Direction 3 counts the downstream items of the siblings with its other items, so a run with no downstream block scores as it did.
 
-export const KINDS = ["batch", "material_lot", "equipment", "result"] as const satisfies readonly ItemKind[];
+export const KINDS = ["batch", "material_lot", "equipment", "result", "harvest", "pool"] as const satisfies readonly ItemKind[];
 
 export interface Containment {
   /** Items of `T` of the kind that were in hand at the first signal and were held (numerator) over all of them (denominator); an item never held counts as not contained. */
@@ -35,10 +38,10 @@ export interface BreakoutMetrics {
   architecture: string;
   /** The first signal: the investigation starts from it. */
   signal: BreakoutTruth["signal"];
-  /** What direction 3 can read from this record (rule S8): lots and the seed parent need `material_lot_links`, equipment needs `equipment_links`. A direction that cannot be read returns nothing because it cannot look, not because nothing is there. */
-  reach: { direction3: boolean; lots: boolean; equipment: boolean };
+  /** What the walk-back can read from this record (rule S8): lots and the seed parent need `material_lot_links`, equipment needs `equipment_links`, downstream items need `derivation_links`. A direction that cannot be read returns nothing because it cannot look, not because nothing is there. */
+  reach: { direction3: boolean; lots: boolean; equipment: boolean; derivation: boolean };
   containment: Record<ItemKind, Containment>;
-  identification: { direction_1: Identification; direction_3: Identification };
+  identification: { direction_1: Identification; direction_2: Identification; direction_3: Identification };
   released_before_containment: Ratio;
   retro_flag_completeness: Ratio;
 }
@@ -59,7 +62,11 @@ export interface BreakoutEvalInput {
   architecture: string;
 }
 
-const DIRECTION_WORDS: Record<Direction, string> = { 1: "direction 1 (the signalling unit)", 3: "direction 3 (other batches that share a lot, the seed or equipment)" };
+const DIRECTION_WORDS: Record<Direction, string> = {
+  1: "direction 1 (the signalling unit)",
+  2: "direction 2 (downstream of the signalling unit)",
+  3: "direction 3 (other batches that share a lot, the seed or equipment)",
+};
 
 /** The key of the item a hold or a walk-back names, as the record holds it: a result by its request and analyte (the id is the result id of a version). */
 const recordedKey = (ds: RecordedDataset): ((kind: ItemKind, id: string) => string) => {
@@ -138,7 +145,7 @@ export const breakoutMetrics = (input: BreakoutEvalInput): BreakoutMetrics => {
     signal: t.signal,
     reach: { ...walk.reachable },
     containment,
-    identification: { direction_1: identification(t, returned(1), 1), direction_3: identification(t, returned(3), 3) },
+    identification: { direction_1: identification(t, returned(1), 1), direction_2: identification(t, returned(2), 2), direction_3: identification(t, returned(3), 3) },
     released_before_containment: ratio(before.length, results.length, "results in T"),
     retro_flag_completeness: ratio(before.filter(([k]) => complete.has(k)).length, before.length, "results in T released before containment"),
   };
