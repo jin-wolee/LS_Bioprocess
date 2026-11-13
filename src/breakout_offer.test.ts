@@ -38,10 +38,10 @@ describe("a build", () => {
     expect(named).toBe(BREAKOUT_PUBLIC);
   });
 
-  it("Given a local build (VITE_LAB_LOCAL=1) Then the screen is offered, marked not for publication while a source is below main-reread, and the Worker bundles the five scenarios, both profiles and the config", async () => {
+  it("Given a local build (VITE_LAB_LOCAL=1) Then the screen is offered, marked not for publication while a source is below main-reread, and the Worker bundles the six scenarios, both profiles and the config", async () => {
     const { OFFER, LAB_DATA } = await load("1");
     expect(OFFER).toBe(BREAKOUT_PUBLIC ? "offered" : "local_only");
-    expect(Object.keys(LAB_DATA.breakout?.scenarios ?? {})).toEqual(["sc12_medium_lot", "sc12_seed_lot", "sc12_sampling", "sc12_equipment", "sc12_mycoplasma"]);
+    expect(Object.keys(LAB_DATA.breakout?.scenarios ?? {})).toEqual(["sc12_medium_lot", "sc12_seed_lot", "sc12_sampling", "sc12_equipment", "sc12_mycoplasma", "sc12_pool"]);
     expect(LAB_DATA.breakout?.profiles).toHaveLength(2);
   });
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { knownId } from "../../../src/ledger.ts";
+import { isProvisional, knownId } from "../../../src/ledger.ts";
 import { LAB_DATA, SHIPPED } from "../../../src/worker/data.ts";
 import { LAB_PROFILES, labData } from "../support/lab_data.ts";
 import { readJson } from "../support/paths.ts";
@@ -70,5 +70,28 @@ describe("every shipped ref resolves", () => {
 
   it("Given the ledger view Then an id of no ledger is not known", () => {
     expect(knownId("X001")).toBe(false);
+  });
+});
+
+// S4 batch 6 (lab_ui.md section 27, item 1): the ids of the pool block reach the page through the ledger view that scripts/lab_ledger.py writes from the files the Worker bundles. The scenario
+// sc10_pool_genealogy and the profile hplc_titer_sec are bundled in every build, so the view of a build that refuses the Break-out screen holds them too. A231 rests on an abstract only (S134),
+// A235 on A028, A029 and A229 (agent-read), so those two are provisional; A230 rests on a main-reread source, and A232 to A234 are assumed with no source.
+describe("the ids of the pool block", () => {
+  it.each([["A230", false], ["A231", true], ["A232", false], ["A233", false], ["A234", false], ["A235", true]])("Given %s Then the page knows it and its provisional chip is %s", (id, provisional) => {
+    expect(knownId(id)).toBe(true);
+    expect(isProvisional(id)).toBe(provisional);
+  });
+
+  it("Given the ids behind the profile hplc_titer_sec Then the page knows them as well", () => {
+    for (const id of ["A028", "A029", "A030", "A229"]) expect(knownId(id), id).toBe(true);
+  });
+
+  it("Given the bundle Then it holds the pool scenario and the profile, and every id they name is one of the ledger view", () => {
+    expect(Object.keys(LAB_DATA.scenarios)).toContain("sc10_pool_genealogy");
+    const scenarios: Record<string, unknown> = LAB_DATA.scenarios;
+    expect(LAB_DATA.lookup("analyzer", "hplc_titer_sec")).toEqual(lookup("analyzer", "hplc_titer_sec"));
+    const named = [...refsIn([scenarios.sc10_pool_genealogy, LAB_DATA.lookup("analyzer", "hplc_titer_sec")])];
+    expect(named).toEqual(expect.arrayContaining(["A230", "A231", "A232", "A233", "A234", "A235"]));
+    expect(named.filter((r) => !knownId(r))).toEqual([]);
   });
 });

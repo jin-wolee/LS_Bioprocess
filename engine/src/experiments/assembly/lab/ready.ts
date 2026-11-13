@@ -24,6 +24,8 @@ export interface ScenarioInfo {
   description: string;
   settings: RefValue[];
   profiles: Record<string, string>;
+  /** The analyzer profiles the scenario file lists itself, one per analyzer (a mixed fleet, ADR-0015); absent when it names the one profile of `profiles.analyzer`. */
+  analyzer_profiles?: string[];
 }
 
 export interface Ready {
@@ -48,12 +50,13 @@ export interface Ready {
 
 export const scenarioInfos = (data: LabData): ScenarioInfo[] =>
   Object.keys(data.scenarios).map((id) => {
-    const doc = scenarioDoc(data, id) as ReturnType<typeof scenarioDoc> & { description: string };
+    const doc = scenarioDoc(data, id) as ReturnType<typeof scenarioDoc> & { description: string; analyzer_profiles?: string[] };
     return {
       id,
       description: doc.description,
       settings: Object.entries(doc.settings).map(([name, s]) => ({ name, value: s.value, unit: s.unit, ref: s.ref })),
       profiles: { ...doc.profiles },
+      ...(doc.analyzer_profiles && { analyzer_profiles: [...doc.analyzer_profiles] }),
     };
   });
 

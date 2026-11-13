@@ -14,18 +14,38 @@ import { breakoutData } from "./breakout_data.ts";
 const data = breakoutData();
 const SEED = 9013;
 const ARCHS = ["a_manual", "b_lims_lite", "c_context", "c_context_minus_material_lot_links"];
-const PIN = "233bc1e759617263ba9d5f069ffb183ca1efd8cb89b748dfe3e78af02dd16954"; // sc12_medium_lot, seed 9013, the four architectures above
+// S4 batch 6: the answer shows every row of the report and the downstream fields (docs/design/lab_ui.md section 27, item 4), so the pin of P5c no longer holds for the whole answer. It holds for the answer
+// projected to the shape of S3 (`s3Shape`: the 20 rows of S3, no `reach.derivation`, `walk.direction_2`, `needs.derivation` or `downstream`), which is what shows that nothing else moved; `PIN` is the pin of the
+// whole answer as S4 batch 6 made it.
+const PIN_S3 = "233bc1e759617263ba9d5f069ffb183ca1efd8cb89b748dfe3e78af02dd16954"; // sc12_medium_lot, seed 9013, the four architectures above, as P5c took it from HEAD a32d9a7
+const PIN = "573dca1658753d489a7f322c76345714d32b79c6588d68e00151bc03dc2d5a5d"; // the same request, the whole answer of S4 batch 6 (29 rows per architecture)
+const S3_ROWS = /^(containment\.(batch|material_lot|equipment|result)\.|identification\.direction_[13]\.|released_before_containment$|retro_flag_completeness$)/;
 // The reader takes AN-1 down on day 5 from 13:00 (478,800 s = 7,980 min) for 120 min, deciding at day 5 09:00 (464,400 s).
 const DOWN = { kind: "analyzer_down", at: 464400, analyzer: "AN-1", from: 478800, length_min: 120 };
 const HAND: Json = { maintenance: [{ analyzer: "AN-1", start: { value: 7980, unit: "min", ref: "A228" }, length: { value: 2, unit: "h", ref: "A096" } }] };
 
 const digest = (a: unknown): Promise<string> => sha256Hex(canonicalJson(a));
+/** The answer as the Break-out screen of S3 had it: the rows it showed, and none of the fields S4 batch 6 added. */
+const s3Shape = (a: BreakoutAnswer): unknown => {
+  if (!a.ok) return a;
+  const out = structuredClone(a) as unknown as { result: { downstream?: boolean; needs: Record<string, string>; per_architecture: { reach: Record<string, boolean>; walk: Record<string, unknown>; rows: { metric: string }[] }[] } };
+  delete out.result.downstream;
+  delete out.result.needs.derivation;
+  for (const p of out.result.per_architecture) {
+    delete p.reach.derivation;
+    delete p.walk.direction_2;
+    p.rows = p.rows.filter((r) => S3_ROWS.test(r.metric));
+  }
+  return out;
+};
 const ask = (extra: Record<string, unknown> = {}, architectures: string[] = ARCHS, from = data): Promise<BreakoutAnswer> =>
   answerBreakout(from, { case: "sc12_medium_lot", architectures, seed: SEED, ...extra } as Parameters<typeof answerBreakout>[1]);
 
 describe("no actions: the answer is the answer of the code before P5c, byte for byte", () => {
-  it.each([["absent", {}], ["an empty list", { actions: [] }]])("Given %s Then the answer hashes to the pin", async (_n, extra) => {
-    expect(await digest(await ask(extra))).toBe(PIN);
+  it.each([["absent", {}], ["an empty list", { actions: [] }]])("Given %s Then the answer hashes to the pin, and projected to the shape of S3 to the pin of P5c", async (_n, extra) => {
+    const answer = await ask(extra);
+    expect(await digest(answer)).toBe(PIN);
+    expect(await digest(s3Shape(answer))).toBe(PIN_S3);
   }, 120_000);
 });
 

@@ -49,7 +49,7 @@ describe("start-up", () => {
     expect(ready.engine_version).toBe(ENGINE_VERSION);
     expect(ready.schema_version).toBe("1");
     expect(ready.flags).toEqual(FLAGS);
-    expect(ready.scenarios.map((s) => s.id)).toEqual(["default", "sc02_shift_burst", "sc03_feed_in_gap", "sc05_one_analyzer_down"]);
+    expect(ready.scenarios.map((s) => s.id)).toEqual(["default", "sc02_shift_burst", "sc03_feed_in_gap", "sc05_one_analyzer_down", "sc10_pool_genealogy"]);
     expect(ready.scenarios[0]?.settings[0]).toEqual({ name: "reactor_count", value: 24, unit: "reactors", ref: "A001" });
   });
 
@@ -62,7 +62,7 @@ describe("start-up", () => {
     expect(ready.seed_list).toHaveLength(30);
     expect(ready.presets).toHaveLength(3 + FLAGS.length);
     expect(ready.evaluation.map((e) => e.ref)).toEqual(["A097", "A098", "A046", "A103"]);
-    expect(ready.profiles).toHaveLength(8);
+    expect(ready.profiles).toHaveLength(9); // S4 batch 6: hplc_titer_sec joins the eight of S3
     expect(ready.challenge_variants).toEqual(["sample"]);
   });
 

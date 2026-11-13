@@ -88,9 +88,9 @@ describe("fleet_check and the engine give one verdict", () => {
   const triples = ANALYZERS.flatMap((p) => pairs.map(([q, r]) => [p, q, r] as string[]));
   const lists: string[][] = [...pairs.map(([p, q]) => [DEFAULT, p as string, q as string]), ...pairs, ...triples];
 
-  it("Given the catalogue Then it has the three analyzer profiles, so there are nine ordered pairs", () => {
-    expect(ANALYZERS.sort()).toEqual(["allinone_atline", "hplc", "split_cellcounter_metabolite"]);
-    expect(pairs).toHaveLength(9);
+  it("Given the catalogue Then it has the four analyzer profiles, so there are sixteen ordered pairs", () => {
+    expect(ANALYZERS.sort()).toEqual(["allinone_atline", "hplc", "hplc_titer_sec", "split_cellcounter_metabolite"]);
+    expect(pairs).toHaveLength(16);
   });
 
   it.each(lists.map((l) => [l.join(" | "), l] as const))("Given the list %s Then the answer is empty exactly when the scenario loads, and it names what a hand count finds", async (_label, list) => {

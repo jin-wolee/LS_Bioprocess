@@ -6,6 +6,8 @@ import type { ScenarioRun } from "../../../run.ts";
 import { runSeed } from "../run_seed.ts";
 import type { SeedInput } from "../run_seed.ts";
 import { drawnSampleIds, pickSample, sampleTruth } from "./pick.ts";
+import { firstPoolSample, poolColumn, poolSampleTruth } from "./lineage_pool.ts";
+import type { PoolTruth } from "./lineage_pool.ts";
 import { askQuestions, recordContext } from "./questions.ts";
 import type { SampleTruth, Verdict } from "./questions.ts";
 import { architecturesNamed, labSeed, materialisedOf } from "./seed_setup.ts";
@@ -46,13 +48,16 @@ export interface SampleRecord {
 }
 
 export interface LineageColumn extends SampleRecord {
-  answers: { question: "unit" | "sampled_at" | "process_context"; answer: unknown; verdict: Verdict }[];
+  /** A routine sample is asked three questions; a pool sample two (docs/design/lab_ui.md section 27, item 2): the origin batches and the instant. */
+  answers: { question: "unit" | "sampled_at" | "process_context" | "origin"; answer: unknown; verdict: Verdict }[];
   realised_errors: { type: string; detail: Record<string, string | number> }[];
 }
 
 export interface LineageView {
-  sample: { sample_id: string; unit_id: string; picked_by: "sc3_rule" | "reader" | "challenge" };
-  truth: { unit_id: string; sampled_at: number; context: { feed_epoch: number; batch_phase: string } };
+  /** `unit_id` is null for a pool sample (data_model 17.1). */
+  sample: { sample_id: string; unit_id: string | null; picked_by: "sc3_rule" | "pool_rule" | "reader" | "challenge" };
+  /** A pool sample has no unit and no process context; `origin` (the batches whose material is in it, sorted) exists for a pool sample only. */
+  truth: { unit_id: string | null; sampled_at: number; context: { feed_epoch: number; batch_phase: string } | null; origin?: string[] };
   columns: LineageColumn[];
 }
 
@@ -61,6 +66,8 @@ const field = (name: string, value: string | number | null | undefined): Lineage
 export interface RecordOptions {
   /** The decision variant: the recorded structure carries placeholder pH values (data_model section 7, "Experiment 2"), so the value of a pH result is not shown. */
   hide_ph_values?: boolean;
+  /** A pool sample (S4): no unit, batch, plan or container (null by design, spec 12.2 rule R4) and no process context, so none of them is drawn, not even as a gap. */
+  pool?: boolean;
 }
 
 /** The rows of a record for one sample as nodes and edges. */
@@ -74,7 +81,9 @@ export const sampleRecordOf = (ds: RecordedDataset, sample_id: string, o: Record
   };
 
   const samples = ds.sample.filter((s) => s.sample_id === sample_id).map((s) =>
-    node("sample", s.sample_id, [field("sample_id", s.sample_id), field("unit_id", s.unit_id), field("batch_id", s.batch_id), field("sampled_at", s.sampled_at), field("planned_at", s.planned_at), field("operator_id", s.operator_id), field("container", s.container)]));
+    node("sample", s.sample_id, o.pool
+      ? [field("sample_id", s.sample_id), field("sampled_at", s.sampled_at), field("operator_id", s.operator_id)]
+      : [field("sample_id", s.sample_id), field("unit_id", s.unit_id), field("batch_id", s.batch_id), field("sampled_at", s.sampled_at), field("planned_at", s.planned_at), field("operator_id", s.operator_id), field("container", s.container)]));
   const requests = ds.analysis_request.filter((r) => r.request_id === sample_id).map((r) => node("analysis_request", r.request_id, [field("request_id", r.request_id), field("control_id", r.control_id)]));
   const runs = ds.run.filter((r) => r.request_id === sample_id).sort((a, b) => a.attempt - b.attempt || a.visit - b.visit);
   const runNodes = runs.map((r) => node("run", r.run_id, [field("run_id", r.run_id), field("attempt", r.attempt), field("visit", r.visit), field("analyzer_name", r.analyzer_name), field("started_at", r.started_at), field("qc_outcome", r.qc_outcome)]));
@@ -92,7 +101,7 @@ export const sampleRecordOf = (ds: RecordedDataset, sample_id: string, o: Record
     field("result_id", r.result_id), field("analyte", r.analyte), field("version", r.version), valueOf(r),
     field("measured_at", r.measured_at), field("available_at", r.available_at), field("state", r.state),
   ]));
-  const ctx = recordContext(ds, sample_id);
+  const ctx = o.pool ? null : recordContext(ds, sample_id);
   const ctxNode = ctx ? node("process_context", "view", [field("join_basis", ctx.join_basis), field("join_time", ctx.join_time), field("feed_epoch", ctx.feed_epoch), field("batch_phase", ctx.batch_phase)]) : null;
 
   const sampleNode = samples[0];
@@ -100,7 +109,7 @@ export const sampleRecordOf = (ds: RecordedDataset, sample_id: string, o: Record
     if (requests.length === 0) edges.push({ from: sampleNode.id, to: null, relation: "request_id" });
     for (const r of requests) edges.push({ from: sampleNode.id, to: r.id, relation: "request_id" });
     if (ctxNode && ctx) edges.push({ from: sampleNode.id, to: ctxNode.id, relation: "process_context", basis: ctx.join_basis });
-    else edges.push({ from: sampleNode.id, to: null, relation: "process_context" });
+    else if (!o.pool) edges.push({ from: sampleNode.id, to: null, relation: "process_context" });
   }
   for (const r of requests) {
     if (runNodes.length === 0) edges.push({ from: r.id, to: null, relation: "request_id" });
@@ -152,11 +161,18 @@ export const lineageView = (truth: SampleTruth, picked_by: LineageView["sample"]
   columns: datasets.map((ds) => lineageColumn(ds, truth, materialised[ds.architecture.id] ?? [], o)),
 });
 
+/** The view of a pool sample (S4, docs/design/lab_ui.md section 27): the truth column has no unit and no process context, and holds the batches whose material is in the sample. */
+export const poolLineageView = (truth: PoolTruth, picked_by: "pool_rule" | "reader", datasets: readonly RecordedDataset[]): LineageView => ({
+  sample: { sample_id: truth.sample_id, unit_id: null, picked_by },
+  truth: { unit_id: null, sampled_at: truth.sampled_at, context: null, origin: truth.origin },
+  columns: datasets.map((ds) => poolColumn(ds, truth, sampleRecordOf(ds, truth.sample_id, { pool: true }))),
+});
+
 export interface LineageRequest {
   data: LabData;
   spec: RunSpec;
   seed: number;
-  pick: { rule: "sc3" } | { sample_id: string };
+  pick: { rule: "sc3" } | { rule: "pool" } | { sample_id: string };
 }
 
 export type LineageResult = { ok: true; view: LineageView; sample_ids: string[] } | { ok: false; message: string };
@@ -178,10 +194,17 @@ export const runLineage = ({ data, spec, seed, pick }: LineageRequest): LineageR
  * the realised errors. `runLineage` is this over the run of a spec with no action.
  */
 export const lineageOn = (run: ScenarioRun, input: SeedInput, pick: LineageRequest["pick"]): LineageResult => {
-  const rule = "rule" in pick;
+  const rule = "rule" in pick ? pick.rule : null;
+  // a pool sample (S4, docs/design/lab_ui.md section 27, item 2): the pool pick, or a reader who names one; it has no unit, so it is not asked the three questions
+  const pool = rule === "pool" ? firstPoolSample(run) : rule === null ? poolSampleTruth(run, (pick as { sample_id: string }).sample_id) : null;
+  if (rule === "pool" && pool === null) return refuse("the run has no pool sample (the scenario has no downstream block); pick a sample of this run instead");
+  if (pool !== null) {
+    const out = runSeed(input);
+    return { ok: true, view: poolLineageView(pool, rule === "pool" ? "pool_rule" : "reader", input.architectures.map((a) => out.datasets[a.id] as RecordedDataset)), sample_ids: drawnSampleIds(run) };
+  }
   let truth: SampleTruth | null;
   try {
-    truth = rule ? pickSample(run) : sampleTruth(run, pick.sample_id);
+    truth = rule === "sc3" ? pickSample(run) : sampleTruth(run, (pick as { sample_id: string }).sample_id);
   } catch (e) {
     // the rule is stated for a run with a feed between a draw and its measurement (SC3); where no sample qualifies it says so, and the reader picks a sample of the run instead
     return refuse(`${(e as Error).message}; pick a sample of this run instead`);
@@ -189,5 +212,5 @@ export const lineageOn = (run: ScenarioRun, input: SeedInput, pick: LineageReque
   if (truth === null) return refuse(`the run does not hold the sample ${JSON.stringify((pick as { sample_id: string }).sample_id)}`);
   const out = runSeed(input);
   const datasets = input.architectures.map((a) => out.datasets[a.id] as RecordedDataset);
-  return { ok: true, view: lineageView(truth, rule ? "sc3_rule" : "reader", datasets, materialisedOf(input)), sample_ids: drawnSampleIds(run) };
+  return { ok: true, view: lineageView(truth, rule === "sc3" ? "sc3_rule" : "reader", datasets, materialisedOf(input)), sample_ids: drawnSampleIds(run) };
 };

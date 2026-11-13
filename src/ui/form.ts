@@ -55,6 +55,13 @@ export const whole = (text: string): number | null => (/^\d+$/.test(text.trim())
 const scenarioOf = (ready: ReadyInfo, id: string) => ready.scenarios.find((s) => s.id === id) ?? ready.scenarios[0];
 const settingOf = (ready: ReadyInfo, scenario: string, name: string): number => Number(scenarioOf(ready, scenario)?.settings.find((s) => s.name === name)?.value ?? 0);
 const profileDefaults = (ready: ReadyInfo, scenario: string) => ({ bay: scenarioOf(ready, scenario)?.profiles.bioreactor ?? "", analyzer: scenarioOf(ready, scenario)?.profiles.analyzer ?? "" });
+/** The analyzer profiles the scenario file lists itself, one per analyzer (a mixed fleet, ADR-0015; SC10); none for a scenario that names the one profile of `profiles.analyzer`. */
+const ownAnalyzers = (ready: ReadyInfo, scenario: string): readonly string[] | undefined => scenarioOf(ready, scenario)?.analyzer_profiles;
+/** Whether the analyzer picks are what the scenario runs with: its own list exactly, or the one profile on every analyzer. Only a list that is not sent as the spec's `analyzer_profiles`. */
+const analyzersAreDefault = (ready: ReadyInfo, scenario: string, picks: readonly string[]): boolean => {
+  const own = ownAnalyzers(ready, scenario);
+  return own ? picks.length === own.length && picks.every((a, i) => a === own[i]) : picks.every((a) => a === profileDefaults(ready, scenario).analyzer);
+};
 
 /** The seeds of a text: whole numbers separated by commas or white space; null when the text holds none or holds something else. */
 export const parseSeeds = (text: string): number[] | null => {
@@ -75,7 +82,7 @@ export const defaultForm = (ready: ReadyInfo, scenarioId: string, previous?: For
     baySize: String(baySize),
     m: String(m),
     bays: resizeList([], bayCount(n ?? 0, baySize ?? 1), d.bay),
-    analyzers: resizeList([], m ?? 0, d.analyzer),
+    analyzers: resizeList(ownAnalyzers(ready, id) ?? [], m ?? 0, d.analyzer),
     archs: previous?.archs ?? ready.presets.filter((p) => p.role === "preset").map((p) => p.id),
     ablation: previous?.ablation ?? "",
     capture: previous?.capture ?? "",
@@ -122,7 +129,7 @@ export const specOf = (form: Form, ready: ReadyInfo): SpecOut => {
       scenario: form.scenario,
       settings,
       ...(form.bays.some((b) => b !== d.bay) && { bay_profiles: [...form.bays] }),
-      ...(form.analyzers.some((a) => a !== d.analyzer) && { analyzer_profiles: [...form.analyzers] }),
+      ...(!analyzersAreDefault(ready, form.scenario, form.analyzers) && { analyzer_profiles: [...form.analyzers] }),
       ...(form.capture !== "" && { capture_path: form.capture }),
       architectures,
       seeds,
@@ -157,7 +164,7 @@ export const toQuery = (form: Form, ready: ReadyInfo): string => {
     if (form[c].trim() !== String(settingOf(ready, form.scenario, COUNT_SETTINGS[c]))) pairs.push([`set.${COUNT_SETTINGS[c]}`, form[c].trim()]);
   }
   if (form.bays.some((b) => b !== d.bay)) pairs.push(["bays", form.bays.join(",")]);
-  if (form.analyzers.some((a) => a !== d.analyzer)) pairs.push(["analyzers", form.analyzers.join(",")]);
+  if (!analyzersAreDefault(ready, form.scenario, form.analyzers)) pairs.push(["analyzers", form.analyzers.join(",")]);
   pairs.push(["arch", [...ready.presets.filter((p) => p.role === "preset" && form.archs.includes(p.id)).map((p) => p.id), ...(form.ablation ? [form.ablation] : [])].join(",")]);
   if (form.capture !== "") pairs.push(["capture", form.capture]);
   if (form.actions.length > 0) pairs.push(["actions", JSON.stringify(form.actions)]);

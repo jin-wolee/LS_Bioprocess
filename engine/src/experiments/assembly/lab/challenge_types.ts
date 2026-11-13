@@ -6,7 +6,7 @@ import type { LineageView } from "./lineage.ts";
 export interface RecordView {
   architecture: string;
   flags_on: string[];
-  samples: { sample_id: string; unit_id: string; batch_id: string | null; sampled_at: number | null; planned_at: number | null; state: string | null }[];
+  samples: { sample_id: string; /** Null for a pool sample (data_model 17.1). */ unit_id: string | null; batch_id: string | null; sampled_at: number | null; planned_at: number | null; state: string | null }[];
   results: { request_id: string; analyte: string; version: number; value: number; measured_at: number; available_at: number | null; state: string | null }[];
   findings: { rule: string; target: string; severity: string; status: string }[];
   /** Where `audit_trail` is on; empty otherwise (S3e clarification: section 9 names the audit events among the tables the reader can open, the interface listed none). */

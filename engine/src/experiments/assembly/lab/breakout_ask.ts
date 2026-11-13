@@ -23,7 +23,12 @@ export interface ScenarioDoc {
   scenario_id: string;
   profiles: { staff: string };
   breakout: { profile: string; origin: { kind: string } };
+  /** The downstream block of S4 (spec 12.2 R3): present when the case has harvests, cycles and pools. */
+  downstream?: unknown;
 }
+
+/** Whether the case has a downstream block: only then are there downstream items to reach (docs/design/lab_ui.md section 27, item 4). */
+export const hasDownstream = (doc: ScenarioDoc): boolean => doc.downstream !== undefined;
 
 /** A `breakout` request that passed its checks (and the plant's `plant_run` of a case, which asks the same): the case, the records and the seed it names, and the scenario document the run reads. */
 export interface BreakoutAsk {

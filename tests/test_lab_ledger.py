@@ -202,7 +202,8 @@ def test_the_committed_view_names_every_ref_of_the_shipped_files():
 # ---------- the bundles of the profile files (no second list of their ids in src/worker) ----------
 # Hand-typed from the "bundle ..., grade ..." of each profile file's description and from docs/research/assumptions.yaml (A065 to A073; A066, the mini-scale class, has no profile file yet).
 # S3g: A158, the bundle of both event-type profiles of the Break-out screen (profile_contamination_detection, grade A in the ledger), ships with them.
-BUNDLE_GRADES = {"A065": "D", "A067": "D", "A068": "A", "A069": "D", "A070": "A", "A071": "A", "A072": "A", "A073": "A", "A158": "A"}
+# S4 batch 6: A235, the bundle of the profile hplc_titer_sec (spec 12.2 rule R5: "grade A, the weakest component being A030"), ships with it.
+BUNDLE_GRADES = {"A065": "D", "A067": "D", "A068": "A", "A069": "D", "A070": "A", "A071": "A", "A072": "A", "A073": "A", "A158": "A", "A235": "A"}
 
 
 def test_the_committed_view_holds_the_grade_of_the_bundle_of_every_profile_file_the_worker_bundles():

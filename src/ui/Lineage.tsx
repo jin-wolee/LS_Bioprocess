@@ -2,7 +2,7 @@ import { useContext } from "preact/hooks";
 import { hasKey, text } from "../i18n/index.ts";
 import type { ResultFooter } from "../protocol.ts";
 import { ErrorBlock } from "./ErrorBlock.tsx";
-import { LineageColumns, LineageTruth } from "./LineageView.tsx";
+import { LineageColumns, LineageTruth, PoolInputs } from "./LineageView.tsx";
 import { architecturesOf, editLineage, lineageRequest, seedOf } from "./lineage_form.ts";
 import { lineageShown } from "./one_seed_state.ts";
 import type { LineageForm } from "./lineage_form.ts";
@@ -27,7 +27,7 @@ export function Lineage({ ready, state, waiting, form, setForm, onShow }: { read
   const { answer, running } = lineageShown(lineage, waiting);
   const footer: ResultFooter | null =
     answer && lineage.asked
-      ? { kind: "simulation_result", scenario: lineage.asked.scenario, seeds: [lineage.asked.seed], engine_version: ready.engine_version, architectures: lineage.asked.architectures, inputs: [], check: state.check.state }
+      ? { kind: "simulation_result", scenario: lineage.asked.scenario, seeds: [lineage.asked.seed], engine_version: ready.engine_version, architectures: lineage.asked.architectures, inputs: answer.inputs ?? [], check: state.check.state }
       : null;
   return (
     <>
@@ -60,6 +60,10 @@ export function Lineage({ ready, state, waiting, form, setForm, onShow }: { read
             <input id="lineage-pick-rule" type="radio" name="lineage-pick" checked={form.pick === "rule"} onChange={() => update({ pick: "rule" })} /> <T k="lineage.pick.rule" />
           </label>
           <T as="p" k="lineage.pick.rule.note" class="pick-note" />
+          <label class="check-option">
+            <input id="lineage-pick-pool" type="radio" name="lineage-pick" checked={form.pick === "pool"} onChange={() => update({ pick: "pool" })} /> <T k="lineage.pick.pool" />
+          </label>
+          <T as="p" k="lineage.pick.pool.note" class="pick-note" />
           <label class="check-option">
             <input id="lineage-pick-reader" type="radio" name="lineage-pick" checked={form.pick === "reader"} onChange={() => update({ pick: "reader" })} /> <T k="lineage.pick.reader" />
           </label>
@@ -121,6 +125,7 @@ export function Lineage({ ready, state, waiting, form, setForm, onShow }: { read
       {answer && footer && (
         <ResultBlock footer={footer} check={displayedCheck(footer.check, state.check.state)}>
           <div id="lineage-view" data-lineage-view data-sample={answer.view.sample.sample_id}>
+            {answer.inputs && answer.inputs.length > 0 && <PoolInputs inputs={answer.inputs} />}
             <LineageTruth view={answer.view} />
             <LineageColumns view={answer.view} ready={ready} />
           </div>

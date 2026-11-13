@@ -7,7 +7,7 @@ import type { ReadyInfo } from "./state.ts";
 export interface LineageForm {
   scenario: string;
   seed: string;
-  pick: "rule" | "reader";
+  pick: "rule" | "pool" | "reader";
   sample: string;
   archs: string[];
   ablation: string;
@@ -62,7 +62,7 @@ export const lineageRequest = (form: LineageForm, id: number): Request | null =>
   const seed = seedOf(form.seed);
   const architectures = architecturesOf(form);
   if (seed === null || architectures.length === 0 || (form.pick === "reader" && form.sample.trim() === "")) return null;
-  const pick = form.pick === "rule" ? { rule: "sc3" as const } : { sample_id: form.sample.trim() };
+  const pick = form.pick === "rule" ? { rule: "sc3" as const } : form.pick === "pool" ? { rule: "pool" as const } : { sample_id: form.sample.trim() };
   if (form.plant) return { type: "lineage", id, spec: { ...form.plant.run, seeds: [form.plant.seed] }, seed: form.plant.seed, pick, actions: form.plant.actions };
   const spec: RunSpec = { schema_version: "1", scenario: form.scenario, settings: {}, architectures, seeds: [seed] };
   return { type: "lineage", id, spec, seed, pick };

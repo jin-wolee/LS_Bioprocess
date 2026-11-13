@@ -7,8 +7,13 @@ import type { ReadyInfo } from "./state.ts";
 // The pure parts of the Break-out screen (docs/design/lab_ui.md sections 3 and 20; spec section 8 and 11.6): the form and its request, how a metric row is read and how the rows of an
 // architecture are grouped. Nothing here orders the architectures or combines the metrics into a score; recall is grouped with precision and the false-alarm rate of its direction.
 
-export const KINDS = ["batch", "material_lot", "equipment", "result"] as const;
+/** The kinds of item that can be held, in the order of the report (spec 12.2 rule R11); harvest and pool are the downstream ones, and a cycle and a pool sample have no hold. */
+export const KINDS = ["batch", "material_lot", "equipment", "result", "harvest", "pool"] as const;
 export type Kind = (typeof KINDS)[number];
+/** The kinds and the identification direction that exist only in a case with a downstream block (lab_ui.md section 27, item 4). */
+export const DOWNSTREAM_KINDS: readonly Kind[] = ["harvest", "pool"];
+/** The items a walk-back can return, in the order the screen counts them: the kinds that can be held, then the downstream ones that cannot. */
+const ITEM_KINDS: readonly string[] = [...KINDS, "chromatography_cycle", "sample"];
 
 export interface BreakoutForm {
   case: string;
@@ -18,15 +23,22 @@ export interface BreakoutForm {
   plant?: PlantCaseSpec;
 }
 
-/** The first case, the first seed of the list, A, B and C and C with each of the flags that decide what direction 3 can read off (the ablations that show the difference). */
+/**
+ * The records a case starts with: A, B and C and C with each of the flags that decide what the walk-back can read off (the ablations that show the difference): lots and equipment for direction 3, and,
+ * for a case with a downstream block, the flag that reaches the downstream items. For a case without one that last ablation equals C (spec 12.2 rule R12), so it is not offered by default.
+ */
+export const archsFor = (ready: ReadyInfo, caseId: string): string[] => {
+  const offer = ready.breakout;
+  const downstream = offer?.cases.find((c) => c.id === caseId)?.downstream ?? false;
+  const needed: string[] = offer ? [offer.needs.lots, offer.needs.equipment, ...(downstream ? [offer.needs.derivation] : [])] : [];
+  return ready.presets.filter((p) => p.role === "preset" || (p.ablated_flag !== null && needed.includes(p.ablated_flag))).map((p) => p.id);
+};
+
+/** The first case, the first seed of the list, and the records of that case. */
 export const defaultBreakoutForm = (ready: ReadyInfo): BreakoutForm => {
   const offer = ready.breakout;
-  const needed: string[] = offer ? [offer.needs.lots, offer.needs.equipment] : [];
-  return {
-    case: offer?.cases[0]?.id ?? "",
-    seed: String(offer?.seed_list[0] ?? ""),
-    archs: ready.presets.filter((p) => p.role === "preset" || (p.ablated_flag !== null && needed.includes(p.ablated_flag))).map((p) => p.id),
-  };
+  const first = offer?.cases[0]?.id ?? "";
+  return { case: first, seed: String(offer?.seed_list[0] ?? ""), archs: archsFor(ready, first) };
 };
 
 /** The architectures ticked, in the order `ready` lists them (the order in which they were ticked says nothing). */
@@ -50,6 +62,13 @@ export const editBreakout = (form: BreakoutForm, patch: Partial<BreakoutForm>): 
   const own: BreakoutForm = { ...next };
   delete own.plant;
   return own;
+};
+
+/** The case changed: the records follow the case while the reader has not changed them (they are the default set of the case left), and stay as the reader made them otherwise. */
+export const changeCase = (form: BreakoutForm, ready: ReadyInfo, caseId: string): BreakoutForm => {
+  const kept = archsFor(ready, form.case);
+  const untouched = form.archs.length === kept.length && kept.every((id) => form.archs.includes(id));
+  return editBreakout(form, { case: caseId, ...(untouched && { archs: archsFor(ready, caseId) }) });
 };
 
 /** The link from the screen to the plant on this case, seed and records (plant_ui.md section 7), or null while the form cannot make a request (and in a build that offers no case). It runs nothing. */
@@ -78,7 +97,7 @@ export interface Containment {
   p90: BreakoutRow;
 }
 export interface Identification {
-  direction: 1 | 3;
+  direction: 1 | 2 | 3;
   recall: BreakoutRow;
   precision: BreakoutRow;
   false_alarm: BreakoutRow;
@@ -90,12 +109,12 @@ export interface MetricGroups {
   retro: BreakoutRow;
 }
 
-/** The 20 rows of an architecture in the groups the screen shows. A row the report lacks is a defect of the report and is named, because a screen that shows recall alone breaks rule 3 of spec section 8. */
+/** The 29 rows of an architecture in the groups the screen shows (the 20 of S3, then the harvest and pool containment and direction 2 of S4). A row the report lacks is a defect of the report and is named, because a screen that shows recall alone breaks rule 3 of spec section 8. */
 export const groupMetrics = (rows: readonly BreakoutRow[]): MetricGroups => {
   const need = (metric: string): BreakoutRow => rows.find((r) => r.metric === metric) ?? ((): never => { throw new Error(`the report lacks the row ${metric}`); })();
   return {
     containment: KINDS.map((kind) => ({ kind, contained: need(`containment.${kind}.contained`), median: need(`containment.${kind}.median_s`), p90: need(`containment.${kind}.p90_s`) })),
-    identification: ([1, 3] as const).map((direction) => ({
+    identification: ([1, 2, 3] as const).map((direction) => ({
       direction,
       recall: need(`identification.direction_${direction}.recall`),
       precision: need(`identification.direction_${direction}.precision`),
@@ -109,9 +128,9 @@ export const groupMetrics = (rows: readonly BreakoutRow[]): MetricGroups => {
 /** Seconds as hours for the eye, at most two decimals. */
 export const hoursText = (seconds: number): string => String(Number((seconds / 3600).toFixed(2)));
 
-/** The items of a walk-back counted by kind, in the order of KINDS; a kind with none is absent (an empty set is stated by the screen, not by a row of zeros). */
+/** The items of a walk-back counted by kind, in the order of ITEM_KINDS (a kind the report adds later follows them); a kind with none is absent (an empty set is stated by the screen, not by a row of zeros). */
 export const countsByKind = (items: readonly BreakoutWalkItem[]): { kind: string; count: number }[] =>
-  [...new Set([...KINDS, ...items.map((i) => i.kind)])].flatMap((kind) => {
+  [...new Set([...ITEM_KINDS, ...items.map((i) => i.kind)])].flatMap((kind) => {
     const count = items.filter((i) => i.kind === kind).length;
     return count > 0 ? [{ kind, count }] : [];
   });

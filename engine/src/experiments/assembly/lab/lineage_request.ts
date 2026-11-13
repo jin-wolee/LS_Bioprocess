@@ -2,9 +2,12 @@ import { parseActions } from "./actions.ts";
 import type { PlantRefusal } from "./actions.ts";
 import { checkSeed } from "./challenges.ts";
 import type { Challenges, Refusal } from "./challenges.ts";
+import type { RefValue } from "./catalogue.ts";
 import { lineageOn, runLineage } from "./lineage.ts";
-import type { LineageView } from "./lineage.ts";
+import type { LineageResult, LineageView } from "./lineage.ts";
+import { poolInputs } from "./lineage_pool.ts";
 import { truthOf } from "./plant.ts";
+import { scenarioDoc } from "./setup.ts";
 import type { LabData } from "./setup.ts";
 import { checkRunSpec } from "./spec.ts";
 
@@ -15,7 +18,9 @@ import { checkRunSpec } from "./spec.ts";
 // or an empty list, nothing below the check of the list runs and the answer is what it was. With some, the order is that of `plant_run`: the shape of the list, the lock of a challenge, then the
 // bounds of each action against the run (`truthOf`, which also applies them to the scenario), and the view is made over that truth run.
 
-export type LineageAnswer = { ok: true; view: LineageView; sample_ids: string[] } | Refusal | PlantRefusal;
+// S4 batch 6 (docs/design/lab_ui.md section 27, item 2): a third pick, `{ "rule": "pool" }` (the lowest pool-sample id of the run), and, for the view of a pool sample, the inputs its figures rest on (the pool truth map A230 and A231,
+// the plan A232 and A233, the delay A234), which the screen prints in its result block. A routine sample's answer has no `inputs`.
+export type LineageAnswer = { ok: true; view: LineageView; sample_ids: string[]; inputs?: RefValue[] } | Refusal | PlantRefusal;
 
 export const answerLineage = (data: LabData, challenges: Challenges, raw: { spec: unknown; seed: unknown; pick: unknown; actions?: unknown }): LineageAnswer => {
   const invalid = (message: string): Refusal => ({ ok: false, code: "invalid_spec", message });
@@ -24,21 +29,20 @@ export const answerLineage = (data: LabData, challenges: Challenges, raw: { spec
   const seed = checkSeed(raw.seed);
   if (!seed.ok) return invalid(seed.message);
   const pick = raw.pick as { rule?: unknown; sample_id?: unknown } | null;
-  const rule = pick?.rule === "sc3";
-  if (!rule && typeof pick?.sample_id !== "string") return invalid('pick must be {"rule":"sc3"} or {"sample_id": "<id>"}');
+  const rule = pick?.rule === "sc3" ? ("sc3" as const) : pick?.rule === "pool" ? ("pool" as const) : null;
+  if (rule === null && typeof pick?.sample_id !== "string") return invalid('pick must be {"rule":"sc3"}, {"rule":"pool"} or {"sample_id": "<id>"}');
   const listed = raw.actions === undefined ? null : parseActions(raw.actions);
   if (listed && !listed.ok) return listed;
   if (challenges.locked(spec.spec, seed.seed)) return { ok: false, code: "locked", message: "this run is a challenge that has not been revealed; the lineage view of it opens after the guess or the give-up" };
-  const which = rule ? { rule: "sc3" as const } : { sample_id: pick?.sample_id as string };
-  if (listed === null || listed.actions.length === 0) {
-    const out = runLineage({ data, spec: spec.spec, seed: seed.seed, pick: which });
-    return out.ok ? out : invalid(out.message);
-  }
+  const which = rule === null ? { sample_id: pick?.sample_id as string } : { rule };
+  /** The answer of a view: for a pool sample the inputs its figures rest on go with it. */
+  const answered = (out: LineageResult): LineageAnswer =>
+    out.ok ? (out.view.truth.origin === undefined ? out : { ...out, inputs: poolInputs(scenarioDoc(data, spec.spec.scenario)) }) : invalid(out.message);
+  if (listed === null || listed.actions.length === 0) return answered(runLineage({ data, spec: spec.spec, seed: seed.seed, pick: which }));
   if (spec.spec.architectures.length === 0) return invalid("a lineage view needs at least one architecture");
   const made = truthOf(data, { run: spec.spec, seed: seed.seed, actions: listed.actions });
   if (!made.ok) return made;
   // audit R1, S-01: the actions can make the truth of a challenge out of a spec that is not the challenge's
   if (challenges.lockedTruth(made.truth.run.events)) return { ok: false, code: "locked", message: "this run is a challenge that has not been revealed; the lineage view of it opens after the guess or the give-up" };
-  const out = lineageOn(made.truth.run, made.truth.input, which);
-  return out.ok ? out : invalid(out.message);
+  return answered(lineageOn(made.truth.run, made.truth.input, which));
 };

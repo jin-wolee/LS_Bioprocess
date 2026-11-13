@@ -33,7 +33,7 @@ export interface LineageState {
   running: number | null;
   asked: LineageAsked | null;
   /** `key`: the key of the run of the view, as the Worker answered it; a challenge that answers with the same key empties the view (lab_ui.md section 4, rule 2). */
-  answer: { view: LineageView; sample_ids: string[]; key: string } | null;
+  answer: { view: LineageView; sample_ids: string[]; /** The inputs the figures of a pool sample rest on (S4, lab_ui.md section 27, item 2); absent for a routine sample. */ inputs?: RefValue[]; key: string } | null;
   problem: Problem | null;
 }
 
@@ -114,7 +114,7 @@ export const reduceLineage = (state: LineageState, action: Response | OneSeedAct
     case "lineage_started":
       return { running: action.id, asked: action.asked, answer: null, problem: null };
     case "lineage":
-      return action.id === state.running ? { ...state, running: null, answer: { view: action.view, sample_ids: action.sample_ids, key: action.key }, problem: null } : state;
+      return action.id === state.running ? { ...state, running: null, answer: { view: action.view, sample_ids: action.sample_ids, ...(action.inputs && { inputs: action.inputs }), key: action.key }, problem: null } : state;
     case "challenge_ready":
       // the run is a challenge now: the view of a run with its key is not kept (a request for it is `locked`, and one sent before the challenge was answered before it)
       return state.answer !== null && state.answer.key === action.key ? { ...state, answer: null, problem: null } : state;

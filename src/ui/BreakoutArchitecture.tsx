@@ -7,7 +7,7 @@ import { FlagLegend } from "./Flags.tsx";
 import type { ReadyInfo } from "./state.ts";
 import { Label, T } from "./T.tsx";
 
-// One architecture of the Break-out screen (lab_ui.md sections 3, 11 and 20): its flags and what they let direction 3 read, the walk-back of the first signal with the two directions and their sets,
+// One architecture of the Break-out screen (lab_ui.md sections 3, 11, 20 and 27): its flags and what they let direction 3 read, the walk-back of the first signal with the two directions and their sets,
 // the six metrics and what the investigation did. Direction 3 of a record that cannot read it is "not reachable from this record", never an empty set and never a recall of 0.
 
 const kindWord = (kind: string) => (hasKey(`breakout.kind.${kind}`) ? <T k={`breakout.kind.${kind}` as Key} /> : <Label>{kind}</Label>);
@@ -57,7 +57,9 @@ function Items({ items, name }: { items: readonly BreakoutWalkItem[]; name: stri
   );
 }
 
-export function Directions({ arch }: { arch: BreakoutArchitecture }) {
+/** Direction 2 (the downstream of the signalling unit) is a set where the record has `derivation_links` and not reachable where it has not; direction 3 is not reachable without a lot or equipment flag. */
+export function Directions({ arch, downstream = false }: { arch: BreakoutArchitecture; downstream?: boolean }) {
+  const d2 = arch.walk.direction_2;
   const d3 = arch.walk.direction_3;
   return (
     <section class="bo-walk">
@@ -77,6 +79,19 @@ export function Directions({ arch }: { arch: BreakoutArchitecture }) {
         <T as="h5" k="breakout.d1" parts={{ n: <Label>1</Label> }} />
         <Items items={arch.walk.direction_1} name="direction_1" />
       </div>
+      {downstream && (
+        <div data-direction-set="2" data-d2={d2 === null ? "not_reachable" : "set"} {...(d2 !== null && { "data-count": d2.length })}>
+          <T as="h5" k="breakout.d2" parts={{ n: <Label>2</Label> }} />
+          {d2 === null ? (
+            <T as="p" k="breakout.d2.unreachable" class="warn" data-warn="d2-unreachable" />
+          ) : (
+            <>
+              {d2.length === 0 && <T as="p" k="breakout.d2.empty" />}
+              <Items items={d2} name="direction_2" />
+            </>
+          )}
+        </div>
+      )}
       <div data-direction-set="3" data-d3={d3 === null ? "not_reachable" : "set"} {...(d3 !== null && { "data-count": d3.length })}>
         <T as="h5" k="breakout.d3" parts={{ n: <Label>3</Label> }} />
         {d3 === null ? (
@@ -86,6 +101,7 @@ export function Directions({ arch }: { arch: BreakoutArchitecture }) {
             {d3.length === 0 && <T as="p" k="breakout.d3.empty" />}
             {arch.reach.lots && !arch.reach.equipment && <T as="p" k="breakout.d3.lots_only" />}
             {!arch.reach.lots && arch.reach.equipment && <T as="p" k="breakout.d3.equipment_only" />}
+            {downstream && !arch.reach.derivation && <T as="p" k="breakout.d3.downstream_unreachable" class="warn" data-warn="d3-downstream-unreachable" />}
             <Items items={d3} name="direction_3" />
           </>
         )}
@@ -179,13 +195,19 @@ export function ArchitectureBlock({ arch, result, ready }: { arch: BreakoutArchi
           }}
         />
       </p>
+      {result.downstream && (
+        <p>
+          <T k="breakout.needs.derivation" parts={{ derivation: (<code><Label>{result.needs.derivation}</Label></code>) }} />
+        </p>
+      )}
       <ul class="bo-reach">
         <T as="li" k={arch.reach.lots ? "breakout.reach.lots.yes" : "breakout.reach.lots.no"} />
         <T as="li" k={arch.reach.equipment ? "breakout.reach.equipment.yes" : "breakout.reach.equipment.no"} />
+        {result.downstream && <T as="li" k={arch.reach.derivation ? "breakout.reach.derivation.yes" : "breakout.reach.derivation.no"} />}
       </ul>
-      <Directions arch={arch} />
+      <Directions arch={arch} downstream={result.downstream} />
       <T as="h4" k="breakout.metrics.heading" />
-      <Metrics rows={arch.rows} />
+      <Metrics rows={arch.rows} downstream={result.downstream} />
       <Investigation arch={arch} />
     </section>
   );

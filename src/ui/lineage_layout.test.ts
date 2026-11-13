@@ -102,3 +102,35 @@ describe("layoutRecord", () => {
     expect(layoutRecord({ nodes: [], edges: [] })).toMatchObject({ boxes: [], edges: [], width: COL_W });
   });
 });
+
+// S4 batch 6 (lab_ui.md section 27, item 2): the provenance of a pool sample is drawn above the sample, upstream first (batch, harvest, Protein A cycle, pool, then the sample), so that every edge of the
+// derivation relations points down the picture. The tables of a routine sample keep their order.
+describe("layoutRecord: the provenance of a pool sample", () => {
+  const nodes = [node("sample", "P1-S1"), node("pool", "P1"), node("chromatography_cycle", "C-B-U01-1"), node("harvest", "H-B-U01"), node("batch", "B-U01"), node("result", "R1"), node("analysis_request", "P1-S1")];
+  const edges = [
+    edge("batch:B-U01", "harvest:H-B-U01", "harvested_from"), edge("harvest:H-B-U01", "chromatography_cycle:C-B-U01-1", "split_into"),
+    edge("chromatography_cycle:C-B-U01-1", "pool:P1", "pooled_into"), edge("pool:P1", "sample:P1-S1", "drawn_as"), edge("sample:P1-S1", "analysis_request:P1-S1", "request_id"),
+  ];
+  const laid = layoutRecord({ nodes, edges });
+
+  it("Given the nodes in any order Then the boxes run batch, harvest, cycle, pool, sample, request, result", () => {
+    expect(laid.boxes.map((b) => b.table)).toEqual(["batch", "harvest", "chromatography_cycle", "pool", "sample", "analysis_request", "result"]);
+  });
+
+  it("Given the derivation edges Then each runs from a box above to a box below, and none is dashed", () => {
+    const at = new Map(laid.boxes.map((b) => [b.id, b.y]));
+    for (const e of laid.edges) {
+      expect(at.get(e.to) as number, `${e.relation}`).toBeGreaterThan(at.get(e.from) as number);
+      expect(e.dashed).toBe(false);
+    }
+  });
+
+  it("Given a many-to-many (two batches into one pool) Then each batch is a box and each edge has a lane of its own where they overlap", () => {
+    const two = layoutRecord({
+      nodes: [node("batch", "B-U01"), node("batch", "B-U02"), node("harvest", "H-B-U01"), node("harvest", "H-B-U02"), node("pool", "P1")],
+      edges: [edge("batch:B-U01", "harvest:H-B-U01", "harvested_from"), edge("batch:B-U02", "harvest:H-B-U02", "harvested_from"), edge("harvest:H-B-U01", "pool:P1", "pooled_into"), edge("harvest:H-B-U02", "pool:P1", "pooled_into")],
+    });
+    expect(two.boxes.map((b) => b.id)).toEqual(["batch:B-U01", "batch:B-U02", "harvest:H-B-U01", "harvest:H-B-U02", "pool:P1"]);
+    expect(new Set(two.edges.map((e) => `${e.lane}`)).size).toBeGreaterThan(1);
+  });
+});

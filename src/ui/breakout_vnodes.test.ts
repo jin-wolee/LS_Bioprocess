@@ -6,7 +6,7 @@ import { koBreakout } from "../i18n/ko_breakout.ts";
 import { ko } from "../i18n/ko.ts";
 import type { BreakoutResult } from "../protocol.ts";
 import { Breakout, C29, FormPanel, ResultView } from "./Breakout.tsx";
-import { ArchitectureBlock } from "./BreakoutArchitecture.tsx";
+import { ArchitectureBlock, Directions } from "./BreakoutArchitecture.tsx";
 import { MetricCell, Metrics } from "./BreakoutMetrics.tsx";
 import { BREAKOUT_READY, RESULT, architecture } from "./breakout_fixture.ts";
 import { defaultBreakoutForm } from "./breakout_view.ts";
@@ -79,12 +79,12 @@ describe("the form", () => {
   it("Given the ablations Then they are one flag list with one entry per ablation, so the check flags sees every flag once", () => {
     const list = form().find((n) => n.props["data-flag-list"] === "breakout-ablations") as VNode;
     const flags = walk(list.props.children).flatMap((n) => (typeof n.props["data-flag"] === "string" ? [n.props["data-flag"]] : []));
-    expect(flags).toEqual(["audit_trail", "material_lot_links", "equipment_links"]);
+    expect(flags).toEqual(["audit_trail", "material_lot_links", "equipment_links", "derivation_links"]);
   });
 
   it("Given the cases Then the select lists them by id", () => {
     const select = form().find((n) => n.type === "select" && n.props.id === "breakout-case") as VNode;
-    expect(walk(select.props.children).filter((n) => n.type === "option").map((n) => n.props.value)).toEqual(["sc12_medium_lot", "sc12_mycoplasma"]);
+    expect(walk(select.props.children).filter((n) => n.type === "option").map((n) => n.props.value)).toEqual(["sc12_medium_lot", "sc12_mycoplasma", "sc12_pool"]);
   });
 });
 
@@ -162,7 +162,7 @@ describe("recall is always beside precision and the false-alarm rate (spec secti
 
   it("Given the rows of an architecture Then each direction shows recall, precision and the false-alarm rate in one block, in this order", () => {
     const blocks = cells().filter((n) => n.props["data-direction"] !== undefined);
-    expect(blocks.map((b) => b.props["data-direction"])).toEqual([1, 3]);
+    expect(blocks.map((b) => b.props["data-direction"])).toEqual([1, 3]); // a case with no downstream block: direction 2 has nothing to find and is not drawn
     for (const b of blocks) {
       const d = b.props["data-direction"];
       expect(named(walk(b), "MetricCell").map((n) => (n.props.row as { metric: string }).metric)).toEqual(["recall", "precision", "false_alarm"].map((m) => `identification.direction_${d}.${m}`));
@@ -195,5 +195,100 @@ describe("the texts of the screen", () => {
 
   it("Given the texts Then the screen never says what a record 'finds' as a fact about a real plant: it speaks of the simulation and of this record", () => {
     expect(enBreakout["breakout.lead"]).toMatch(/simulation results under the inputs shown, not a prediction of a real plant/);
+  });
+});
+
+// S4 batch 6 (lab_ui.md section 27, item 4): the downstream items of a walk-back. Direction 2 is the downstream of the signalling unit: a list (empty in batch modes) where the record has
+// derivation_links, and "not reachable" where it has not, which is not an empty set. A downstream item is named by its kind; a record without the flag says that the downstream items of the other batches are
+// not reachable, and says it only for a case that has a downstream block.
+describe("direction 2 and the downstream items", () => {
+  const withDownstream = { ...RESULT, case: "sc12_pool", downstream: true };
+  const pool = (derivation: boolean, d3: boolean) => architecture(derivation ? "c_context" : "c_context_minus_derivation_links", d3, derivation);
+  const directions = (arch: ReturnType<typeof pool>, result: BreakoutResult = withDownstream) => walk(Directions({ arch, downstream: result.downstream }));
+  const set = (nodes: VNode[], n: number) => nodes.find((x) => x.props["data-direction-set"] === String(n));
+
+  it("Given a record with derivation_links and a downstream block Then direction 2 is a set, empty, and the screen says that it looked and why nothing is downstream of the signalling unit", () => {
+    const nodes = directions(pool(true, true));
+    expect(set(nodes, 2)?.props["data-d2"]).toBe("set");
+    expect(set(nodes, 2)?.props["data-count"]).toBe(0);
+    expect(keys(nodes)).toContain("breakout.d2.empty");
+    expect(keys(nodes)).not.toContain("breakout.d2.unreachable");
+  });
+
+  it("Given a record without derivation_links Then direction 2 is not reachable from this record, with a text of its own and no set", () => {
+    const nodes = directions(pool(false, true));
+    expect(set(nodes, 2)?.props["data-d2"]).toBe("not_reachable");
+    expect(set(nodes, 2)?.props["data-count"]).toBeUndefined();
+    expect(keys(nodes)).toContain("breakout.d2.unreachable");
+    expect(keys(nodes)).not.toContain("breakout.d2.empty");
+  });
+
+  it("Given a case with no downstream block Then direction 2 is not drawn at all, and direction 3 says nothing of downstream items", () => {
+    const nodes = directions(pool(false, true), RESULT);
+    expect(set(nodes, 2)).toBeUndefined();
+    expect(keys(nodes)).not.toContain("breakout.d3.downstream_unreachable");
+  });
+
+  it("Given a record that reads lots but not derivation_links, in a case with a downstream block Then direction 3 says that the downstream items of the other batches are not reachable, though it is a set", () => {
+    const nodes = directions(pool(false, true));
+    expect(set(nodes, 3)?.props["data-d3"]).toBe("set");
+    expect(keys(nodes)).toContain("breakout.d3.downstream_unreachable");
+    expect(keys(directions(pool(true, true)))).not.toContain("breakout.d3.downstream_unreachable");
+  });
+
+  it("Given downstream items in direction 3 Then they are counted by kind, in the order of the screen (the names of the kinds are keys of the dictionaries, checked below)", () => {
+    const arch = pool(true, true);
+    const items = [{ kind: "harvest", id: "H-B-U01", path: "downstream of B-U01" }, { kind: "pool", id: "P1", path: "downstream of B-U01" }, { kind: "chromatography_cycle", id: "C-B-U01-1", path: "x" }, { kind: "sample", id: "P1-S1", path: "x" }];
+    const withItems = { ...arch, walk: { ...arch.walk, direction_3: items } };
+    const d3Items = named(directions(withItems), "Items").filter((n) => n.props.name === "direction_3");
+    const expanded = walk(d3Items.map((n) => (n.type as (p: unknown) => unknown)(n.props)));
+    const counts = expanded.filter((n) => n.props["data-kind"] !== undefined).map((n) => n.props["data-kind"]);
+    expect(counts).toEqual(["harvest", "pool", "chromatography_cycle", "sample"]);
+  });
+
+  it("Given a case with a downstream block Then the architecture block names the flag the downstream items need, from the result, and says whether it is reachable", () => {
+    const tree = (arch: ReturnType<typeof pool>) => walk(ArchitectureBlock({ arch, result: withDownstream, ready: BREAKOUT_READY }));
+    const on = tree(pool(true, true));
+    expect(keys(on)).toEqual(expect.arrayContaining(["breakout.needs.derivation", "breakout.reach.derivation.yes"]));
+    expect(keys(tree(pool(false, true)))).toContain("breakout.reach.derivation.no");
+    const without = walk(ArchitectureBlock({ arch: pool(true, true), result: RESULT, ready: BREAKOUT_READY }));
+    expect(keys(without)).not.toContain("breakout.needs.derivation");
+    expect(keys(without)).not.toContain("breakout.reach.derivation.yes");
+  });
+
+  it("Given a case with a downstream block Then the metrics add the containment of harvests and pools and the identification of direction 2, recall beside precision and the false-alarm rate", () => {
+    const rows = pool(true, true).rows;
+    const nodes = walk(Metrics({ rows, downstream: true }));
+    expect(nodes.filter((n) => n.props["data-containment"] !== undefined).map((n) => n.props["data-containment"])).toEqual(["batch", "material_lot", "equipment", "result", "harvest", "pool"]);
+    const blocks = nodes.filter((n) => n.props["data-direction"] !== undefined);
+    expect(blocks.map((b) => b.props["data-direction"])).toEqual([1, 2, 3]);
+    expect(named(walk(blocks[1]), "MetricCell").map((n) => (n.props.row as { metric: string }).metric)).toEqual(["recall", "precision", "false_alarm"].map((m) => `identification.direction_2.${m}`));
+  });
+
+  it("Given a case with no downstream block Then the metrics are the four kinds and the two directions of S3, though the report holds the rows of the others", () => {
+    const nodes = walk(Metrics({ rows: pool(true, true).rows }));
+    expect(nodes.filter((n) => n.props["data-containment"] !== undefined).map((n) => n.props["data-containment"])).toEqual(["batch", "material_lot", "equipment", "result"]);
+    expect(nodes.filter((n) => n.props["data-direction"] !== undefined).map((n) => n.props["data-direction"])).toEqual([1, 3]);
+  });
+});
+
+describe("the texts of the downstream items (lab_ui.md section 27, item 5)", () => {
+  const KEYS = [
+    "breakout.kind.harvest", "breakout.kind.chromatography_cycle", "breakout.kind.pool", "breakout.kind.sample", "breakout.d2", "breakout.d2.unreachable", "breakout.d2.empty", "breakout.d3.downstream_unreachable",
+    "breakout.needs.derivation", "breakout.reach.derivation.yes", "breakout.reach.derivation.no", "breakout.case.sc12_pool",
+  ] as const;
+
+  it.each(KEYS)("Given %s Then both languages have it, with the same placeholders, no digit and no id", (key) => {
+    const [e, k] = [(enBreakout as Record<string, string>)[key], (koBreakout as Record<string, string>)[key]];
+    expect(e, `en ${key}`).toBeTruthy();
+    expect(k, `ko ${key}`).toBeTruthy();
+    const holders = (t: string) => (t.match(/\{\w+\}/g) ?? []).sort();
+    expect(holders(k as string)).toEqual(holders(e as string));
+    expect(`${e}${k}`).not.toMatch(/\d|[AS]\d{3}/);
+  });
+
+  it("Given the unreachable texts Then each says that this is not an empty set found", () => {
+    expect(enBreakout["breakout.d2.unreachable"]).toMatch(/not an empty set/i);
+    expect(enBreakout["breakout.d3.downstream_unreachable"]).toMatch(/not an empty set/i);
   });
 });

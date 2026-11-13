@@ -24,6 +24,14 @@ describe("lineage", () => {
     expect(s.lineage).toEqual({ running: null, asked, answer: { view, sample_ids: ["S1"], key: "k" }, problem: null });
   });
 
+  it("Given the answer for a pool sample Then the inputs its figures rest on are kept with the view (S4, lab_ui.md section 27, item 2); a routine answer keeps none", () => {
+    const inputs = [{ name: "pool_titer_g_per_l", value: 20, unit: "g/L", ref: "A230" }];
+    const pool = apply(initial, { type: "lineage_started", id: 3, asked }, { type: "lineage", id: 3, view, sample_ids: ["P1-S1"], inputs, key: "k" });
+    expect(pool.lineage.answer).toEqual({ view, sample_ids: ["P1-S1"], inputs, key: "k" });
+    const routine = apply(initial, { type: "lineage_started", id: 3, asked }, { type: "lineage", id: 3, view, sample_ids: ["S1"], key: "k" });
+    expect(routine.lineage.answer).not.toHaveProperty("inputs");
+  });
+
   it("Given an answer to another request Then it is ignored", () => {
     const s = apply(initial, { type: "lineage_started", id: 3, asked }, { type: "lineage", id: 4, view, sample_ids: [], key: "k" });
     expect(s.lineage.answer).toBeNull();

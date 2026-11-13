@@ -22,20 +22,23 @@ export const BREAKOUT_READY: ReadyInfo = {
     preset("c_context_minus_audit_trail", FLAGS.filter((f) => f !== "audit_trail"), "audit_trail"),
     preset("c_context_minus_material_lot_links", FLAGS.filter((f) => f !== "material_lot_links"), "material_lot_links"),
     preset("c_context_minus_equipment_links", FLAGS.filter((f) => f !== "equipment_links"), "equipment_links"),
+    preset("c_context_minus_derivation_links", FLAGS.filter((f) => f !== "derivation_links"), "derivation_links"),
   ],
   breakout: {
     cases: [
-      { id: "sc12_medium_lot", event_type: "bacterial", origin_kind: "medium_lot" },
-      { id: "sc12_mycoplasma", event_type: "mycoplasma", origin_kind: "medium_lot" },
+      { id: "sc12_medium_lot", event_type: "bacterial", origin_kind: "medium_lot", downstream: false },
+      { id: "sc12_mycoplasma", event_type: "mycoplasma", origin_kind: "medium_lot", downstream: false },
+      { id: "sc12_pool", event_type: "bacterial", origin_kind: "medium_lot", downstream: true },
     ],
     seed_list: [9013, 9127, 9239],
-    needs: { lots: "material_lot_links", equipment: "equipment_links" },
+    needs: { lots: "material_lot_links", equipment: "equipment_links", derivation: "derivation_links" },
   },
 };
 
+/** The 29 rows of an architecture in the order of the report: the 20 of S3, then the harvest and pool containment and direction 2 (S4). */
 export const ROW_PATHS = [
-  ...["batch", "material_lot", "equipment", "result"].flatMap((k) => [`containment.${k}.contained`, `containment.${k}.median_s`, `containment.${k}.p90_s`]),
-  ...[1, 3].flatMap((d) => ["recall", "precision", "false_alarm"].map((m) => `identification.direction_${d}.${m}`)),
+  ...["batch", "material_lot", "equipment", "result", "harvest", "pool"].flatMap((k) => [`containment.${k}.contained`, `containment.${k}.median_s`, `containment.${k}.p90_s`]),
+  ...[1, 2, 3].flatMap((d) => ["recall", "precision", "false_alarm"].map((m) => `identification.direction_${d}.${m}`)),
   "released_before_containment",
   "retro_flag_completeness",
 ];
@@ -43,13 +46,14 @@ export const ROW_PATHS = [
 const row = (metric: string, over: Partial<BreakoutRow> = {}): BreakoutRow => ({ metric, status: "reported", value: 1, num: 2, den: 2, denominator: "items of T", reason: null, ...over });
 const unreachable = (metric: string): BreakoutRow => row(metric, { status: "not_reachable", value: null, num: null, den: null, reason: "not reachable from this record: neither link flag is on" });
 
-export const architecture = (id: string, direction3: boolean): BreakoutArchitecture => ({
+export const architecture = (id: string, direction3: boolean, derivation = direction3): BreakoutArchitecture => ({
   architecture: id,
-  reach: { direction3, lots: direction3, equipment: direction3 },
+  reach: { direction3, lots: direction3, equipment: direction3, derivation },
   walk: {
     estimated_onset: 3600 * 52,
     decision_at: 3600 * 78,
     direction_1: [{ kind: "batch", id: "B-U01", path: "the signalling batch" }, { kind: "result", id: "R1", path: "a result of the batch" }],
+    direction_2: derivation ? [] : null,
     direction_3: direction3 ? [{ kind: "material_lot", id: "ML-3", path: "consumed_in" }] : null,
   },
   events: [{ type: "hold_placed", t: 3600 * 78, hold_id: "H1", target_kind: "batch", target_id: "B-U01" }],
@@ -75,7 +79,8 @@ export const RESULT: BreakoutResult = {
     { type: "signal_observed", t: 3600 * 76, unit_id: "U01", signal: "DO", limit: "low" },
     { type: "confirm_result", t: 3600 * 200, sample_id: "U01-CONF", test: "bioburden", outcome: "detected" },
   ],
-  needs: { lots: "material_lot_links", equipment: "equipment_links" },
+  needs: { lots: "material_lot_links", equipment: "equipment_links", derivation: "derivation_links" },
+  downstream: false,
   c29: null,
   per_architecture: [architecture("a_manual", false), architecture("c_context", true)],
 };

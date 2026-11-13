@@ -1,21 +1,15 @@
 import { FLAG_NAMES } from "../../../record/architecture.ts";
 import { hasValue } from "../../../record/types.ts";
-import type { RecordedDataset, SampleRow } from "../../../record/types.ts";
+import type { RecordedDataset } from "../../../record/types.ts";
 import type { RecordView } from "./challenge_types.ts";
 
 // 2026-10-30 S3e (docs/design/lab_ui.md section 9, "What the reader can open"): the tables of the shown record, as plain rows. Recorded rows are observable by construction; every row of a
-// table has the same keys, so nothing marks a row as the planted one.
+// table has the same keys, so nothing marks a row as the planted one. A pool sample has no unit (data_model 17.1): its `unit_id` is null, shown as every null cell is (docs/design/lab_ui.md section 27, item 3).
 
 export const flagsOn = (ds: Pick<RecordedDataset, "architecture">): string[] => FLAG_NAMES.filter((f) => ds.architecture.flags[f]);
 
-// The page's table carries a unit string (src/protocol_views.ts). A pool sample has none (data_model 17.1) and no recorder writes one yet, so this cannot throw today; the lab batch decides how a pool sample is shown.
-const unitOf = (s: SampleRow): string => {
-  if (s.unit_id === null) throw new Error(`record_view: sample ${s.sample_id} has no unit; the lab does not show a pool sample yet`);
-  return s.unit_id;
-};
-
 export const sampleRows = (ds: RecordedDataset): RecordView["samples"] =>
-  ds.sample.map((s) => ({ sample_id: s.sample_id, unit_id: unitOf(s), batch_id: s.batch_id, sampled_at: s.sampled_at, planned_at: s.planned_at, state: s.state }));
+  ds.sample.map((s) => ({ sample_id: s.sample_id, unit_id: s.unit_id, batch_id: s.batch_id, sampled_at: s.sampled_at, planned_at: s.planned_at, state: s.state }));
 
 export const findingRows = (ds: RecordedDataset): RecordView["findings"] => ds.validation_finding.map((f) => ({ rule: f.rule, target: f.target, severity: f.severity, status: f.status }));
 

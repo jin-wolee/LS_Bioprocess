@@ -24,14 +24,14 @@ const ASK = { type: "breakout", id: 11, case: "sc12_medium_lot", architectures: 
 const codeOf = (r: Response): string => (r.type === "error" ? r.code : r.type);
 
 describe("ready", () => {
-  it("Given a build with break-out data Then ready lists the five cases, the seed list and the flags direction 3 needs", async () => {
+  it("Given a build with break-out data Then ready lists the six cases, the seed list and the flags direction 3 needs", async () => {
     const { posted, worker } = setup();
     await worker.start();
     const ready = posted[0];
     if (ready?.type !== "ready") throw new Error("ready first");
-    expect(ready.breakout?.cases.map((c) => c.id)).toEqual(["sc12_medium_lot", "sc12_seed_lot", "sc12_sampling", "sc12_equipment", "sc12_mycoplasma"]);
+    expect(ready.breakout?.cases.map((c) => c.id)).toEqual(["sc12_medium_lot", "sc12_seed_lot", "sc12_sampling", "sc12_equipment", "sc12_mycoplasma", "sc12_pool"]);
     expect(ready.breakout?.seed_list.slice(0, 2)).toEqual([9013, 9127]);
-    expect(ready.breakout?.needs).toEqual({ lots: "material_lot_links", equipment: "equipment_links" });
+    expect(ready.breakout?.needs).toEqual({ lots: "material_lot_links", equipment: "equipment_links", derivation: "derivation_links" });
     expect(ready.scenarios.map((s) => s.id)).not.toContain("sc12_medium_lot"); // reachable from the Break-out screen only
   });
 

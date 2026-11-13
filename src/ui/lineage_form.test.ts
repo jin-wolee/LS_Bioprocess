@@ -43,3 +43,16 @@ describe("lineageRequest", () => {
     expect(lineageRequest({ ...form, pick: "reader", sample: " " }, 1)).toBeNull();
   });
 });
+
+// S4 batch 6 (lab_ui.md section 27, item 2): the third pick, the first pool sample of the run.
+describe("the pool pick", () => {
+  const form = { ...defaultLineageForm(ready), pick: "pool" as const };
+
+  it("Given the pool pick Then the request carries the rule and no sample id", () => {
+    expect(lineageRequest(form, 3)).toMatchObject({ type: "lineage", id: 3, pick: { rule: "pool" }, seed: 1 });
+  });
+
+  it("Given a sample typed earlier and the pool pick Then the typed sample is not sent: the rule picks", () => {
+    expect(lineageRequest({ ...form, sample: "U01-D01-1" }, 4)).toMatchObject({ pick: { rule: "pool" } });
+  });
+});

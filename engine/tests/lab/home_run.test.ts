@@ -58,7 +58,7 @@ describe("scenarioInfos: the inputs the page shows with their ids", () => {
 
   it("Given the bundled data Then the scenario default is listed with its description and profiles from the file", () => {
     const file = readJson<{ description: string; profiles: Record<string, string> }>("data", "scenarios", "default.json");
-    expect(info.map((s) => s.id)).toEqual(["default", "sc02_shift_burst", "sc03_feed_in_gap", "sc05_one_analyzer_down"]);
+    expect(info.map((s) => s.id)).toEqual(["default", "sc02_shift_burst", "sc03_feed_in_gap", "sc05_one_analyzer_down", "sc10_pool_genealogy"]);
     expect(info[0]?.description).toBe(file.description);
     expect(info[0]?.profiles).toEqual(file.profiles);
   });

@@ -1,6 +1,7 @@
 import { ClockReading } from "../plant/ActionRefs.tsx";
-import type { LineageView as View } from "../protocol.ts";
+import type { LineageView as View, RefValue } from "../protocol.ts";
 import { FlagLegend } from "./Flags.tsx";
+import { Ref } from "./Ref.tsx";
 import { RecordSvg } from "./RecordSvg.tsx";
 import { ErrorTypeName } from "./Figure.tsx";
 import type { ReadyInfo } from "./state.ts";
@@ -21,18 +22,55 @@ export function LineageTruth({ view }: { view: Pick<View, "truth" | "sample"> })
           <Label>{sample.sample_id}</Label> <T k={`lineage.picked.${sample.picked_by}`} class="chip" />
         </dd>
         <T as="dt" k="lineage.truth.unit" />
-        <dd data-truth="unit">
-          <Label>{truth.unit_id}</Label>
-        </dd>
+        <dd data-truth="unit">{truth.unit_id === null ? <T k="lineage.truth.unit.none" /> : <Label>{truth.unit_id}</Label>}</dd>
         <T as="dt" k="lineage.truth.sampled_at" />
         <dd data-truth="sampled_at">
           <ClockReading t={truth.sampled_at} />
         </dd>
-        <T as="dt" k="lineage.truth.context" />
-        <dd data-truth="process_context">
-          <T k="lineage.truth.context.value" parts={{ epoch: <Label>{truth.context.feed_epoch}</Label>, phase: <Label>{truth.context.batch_phase}</Label> }} />
-        </dd>
+        {truth.context !== null && (
+          <>
+            <T as="dt" k="lineage.truth.context" />
+            <dd data-truth="process_context">
+              <T k="lineage.truth.context.value" parts={{ epoch: <Label>{truth.context.feed_epoch}</Label>, phase: <Label>{truth.context.batch_phase}</Label> }} />
+            </dd>
+          </>
+        )}
+        {truth.origin !== undefined && (
+          <>
+            <T as="dt" k="lineage.truth.origin" />
+            <dd data-truth="origin">
+              {truth.origin.map((batch, i) => (
+                <span key={batch}>
+                  {i > 0 && ", "}
+                  <Label>{batch}</Label>
+                </span>
+              ))}
+            </dd>
+          </>
+        )}
       </dl>
+    </section>
+  );
+}
+
+/** The inputs the figures of a pool sample rest on (S4, lab_ui.md section 27, item 2): each an input with its ledger id, grade word and, where a source is below main-reread, the provisional chip. */
+export function PoolInputs({ inputs }: { inputs: readonly RefValue[] }) {
+  return (
+    <section class="inputs-printed" data-pool-inputs aria-labelledby="lg-inputs-heading">
+      <T as="h3" k="lineage.inputs.heading" id="lg-inputs-heading" />
+      <T as="p" k="lineage.inputs.lead" />
+      <ul class="inputs">
+        {inputs.map((input) => (
+          <li key={input.name}>
+            <code class="input-name">
+              <Label>{input.name}</Label>
+            </code>
+            <Ref ids={[input.ref]}>
+              {input.value} {input.unit}
+            </Ref>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

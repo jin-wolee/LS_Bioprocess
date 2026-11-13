@@ -34,8 +34,8 @@ export const contextAt = (run: ScenarioRun, unit_id: string, batch_id: string, t
   return { feed_epoch: upTo.filter((p) => p.kind === "feed").length, batch_phase: upTo.some((p) => p.kind === "harvest") ? "harvested" : upTo.some((p) => p.kind === "temperature_shift") ? "after_shift" : "before_shift" };
 };
 
-/** The ids of the samples the run drew, in plain string order (the ids are zero-padded). */
-export const drawnSampleIds = (run: ScenarioRun): string[] => eventsOf(run, "sample_drawn").map((e) => e.sample_id).sort();
+/** The ids of the samples the run drew, pool samples included (S4), in plain string order (the ids are zero-padded). */
+export const drawnSampleIds = (run: ScenarioRun): string[] => [...eventsOf(run, "sample_drawn"), ...eventsOf(run, "pool_sample_drawn")].map((e) => e.sample_id).sort();
 
 /** What truth says of any drawn sample (for a sample the reader picks): its unit, the instant it was drawn and the context at the draw; null for an id the run did not draw. */
 export const sampleTruth = (run: ScenarioRun, sample_id: string): { sample_id: string; unit_id: string; sampled_at: number; context_at_draw: Context } | null => {

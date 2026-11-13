@@ -27,12 +27,15 @@ export interface SampleRecord {
   edges: LineageEdge[];
 }
 export interface LineageColumn extends SampleRecord {
-  answers: { question: "unit" | "sampled_at" | "process_context"; answer: unknown; verdict: Verdict }[];
+  /** A routine sample is asked three questions; a pool sample two: the origin batches and the instant (lab_ui.md section 27, item 2). */
+  answers: { question: "unit" | "sampled_at" | "process_context" | "origin"; answer: unknown; verdict: Verdict }[];
   realised_errors: { type: string; detail: Record<string, string | number> }[];
 }
 export interface LineageView {
-  sample: { sample_id: string; unit_id: string; picked_by: "sc3_rule" | "reader" | "challenge" };
-  truth: { unit_id: string; sampled_at: number; context: { feed_epoch: number; batch_phase: string } };
+  /** `unit_id` is null for a pool sample (data_model 17.1). */
+  sample: { sample_id: string; unit_id: string | null; picked_by: "sc3_rule" | "pool_rule" | "reader" | "challenge" };
+  /** A pool sample has no unit and no process context; `origin` (the batches whose material is in it, sorted) exists for a pool sample only. */
+  truth: { unit_id: string | null; sampled_at: number; context: { feed_epoch: number; batch_phase: string } | null; origin?: string[] };
   columns: LineageColumn[];
 }
 
@@ -55,7 +58,7 @@ export type TruthOverlay =
 export interface RecordView {
   architecture: string;
   flags_on: string[];
-  samples: { sample_id: string; unit_id: string; batch_id: string | null; sampled_at: number | null; planned_at: number | null; state: string | null }[];
+  samples: { sample_id: string; /** Null for a pool sample. */ unit_id: string | null; batch_id: string | null; sampled_at: number | null; planned_at: number | null; state: string | null }[];
   results: { request_id: string; analyte: string; version: number; value: number; measured_at: number; available_at: number | null; state: string | null }[];
   findings: { rule: string; target: string; severity: string; status: string }[];
   audit_events: { audit_id: string; request_id: string; analyte: string; at: number; old_value: number | null; new_value: number | null; old_version: number; new_version: number }[];
@@ -96,11 +99,12 @@ export interface Reveal {
 // The Break-out screen (lab_ui.md sections 3 and 20). A case is one of the five bundled SC12 scenarios; the result is built from the report of the experiment over this one seed, so a status, a
 // denominator and a reason are the report's own words (engine strings, shown verbatim in a lang="en" element).
 export interface BreakoutOffer {
-  cases: { id: string; event_type: string; origin_kind: string }[];
+  /** `downstream`: the scenario has a downstream block (S4), so there are downstream items to reach. */
+  cases: { id: string; event_type: string; origin_kind: string; downstream: boolean }[];
   /** The seed list of the SC12 config (A103). */
   seed_list: number[];
-  /** The flags that decide what direction 3 can read: lots and the seed parent, and equipment. */
-  needs: { lots: string; equipment: string };
+  /** The flags that decide what the walk-back can read: lots and the seed parent, equipment, and the derivation edges to the downstream items. */
+  needs: { lots: string; equipment: string; derivation: string };
 }
 export interface BreakoutInput {
   name: string;
@@ -145,8 +149,9 @@ export type BreakoutObserved =
   | { type: "confirm_result"; t: number; sample_id: string; test: string; outcome: "detected" | "not_detected" };
 export interface BreakoutArchitecture {
   architecture: string;
-  reach: { direction3: boolean; lots: boolean; equipment: boolean };
-  walk: { estimated_onset: number; decision_at: number; direction_1: BreakoutWalkItem[]; direction_3: BreakoutWalkItem[] | null };
+  reach: { direction3: boolean; lots: boolean; equipment: boolean; derivation: boolean };
+  /** `direction_2` is null where the record lacks `derivation_links`: the closure could not run, which is not an empty set. */
+  walk: { estimated_onset: number; decision_at: number; direction_1: BreakoutWalkItem[]; direction_2: BreakoutWalkItem[] | null; direction_3: BreakoutWalkItem[] | null };
   events: BreakoutInvestigationEvent[];
   rows: BreakoutRow[];
   not_evaluable: { rule: string; reason: string }[];
@@ -167,7 +172,9 @@ export interface BreakoutResult {
     equipment: { equipment_id: string; name: string; units: string[]; uses: BreakoutUse[] }[];
   };
   observed: BreakoutObserved[];
-  needs: { lots: string; equipment: string };
+  needs: { lots: string; equipment: string; derivation: string };
+  /** The scenario has a downstream block: harvests, cycles, pools and pool samples exist. */
+  downstream: boolean;
   /** The sentence of the author's ruling on C29 for the mycoplasma type; null for the other types. */
   c29: string | null;
   per_architecture: BreakoutArchitecture[];

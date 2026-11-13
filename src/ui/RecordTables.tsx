@@ -28,7 +28,7 @@ export function SampleTables({ record, actions }: { record: RecordView; actions:
       <RowTable
         name="samples" title="challenge.record.samples" rows={record.samples} idOf={(r) => r.sample_id}
         columns={[
-          { head: "sample_id", cell: (r) => r.sample_id }, { head: "unit_id", cell: (r) => r.unit_id }, { head: "batch_id", cell: (r) => show(r.batch_id) },
+          { head: "sample_id", cell: (r) => r.sample_id }, { head: "unit_id", cell: (r) => show(r.unit_id) }, { head: "batch_id", cell: (r) => show(r.batch_id) },
           { head: "sampled_at", cell: (r) => show(r.sampled_at) }, { head: "planned_at", cell: (r) => show(r.planned_at) }, { head: "state", cell: (r) => show(r.state) },
         ]}
         actions={(r) => <SampleActions id={r.sample_id} actions={actions} />}

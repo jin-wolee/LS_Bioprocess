@@ -28,7 +28,7 @@ const localBundle = async () => {
 };
 
 describe("the bundled break-out data", () => {
-  it("Given a local build Then the bundle holds the five SC12 scenarios, the two event-type profiles and the SC12 config, as the files say", async () => {
+  it("Given a local build Then the bundle holds the six SC12 scenarios, the two event-type profiles and the SC12 config, as the files say", async () => {
     const { LAB_DATA } = await localBundle();
     expect(LAB_DATA.breakout).toEqual(breakoutData().breakout);
     expect(Object.keys(LAB_DATA.breakout?.scenarios ?? {})).toEqual([...BREAKOUT_SCENARIOS]);

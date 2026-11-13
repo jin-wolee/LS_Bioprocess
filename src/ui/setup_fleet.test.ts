@@ -174,8 +174,8 @@ const engineRefusal = (list: string[]): string | null => {
 describe("Setup: Run is off exactly when the engine would refuse the list (M = 3, default bays, every ordered pair)", () => {
   const pairs = CATALOGUE.flatMap((p) => CATALOGUE.map((q) => [p, q] as const));
 
-  it("Given the catalogue Then there are nine ordered pairs", () => {
-    expect(pairs).toHaveLength(9);
+  it("Given the catalogue Then there are sixteen ordered pairs (S4 batch 6: hplc_titer_sec joins the three of S3)", () => {
+    expect(pairs).toHaveLength(16);
   });
 
   it.each(pairs.map(([p, q]) => [`${DEFAULT} | ${p} | ${q}`, [DEFAULT, p, q]] as const))("Given analyzers %s Then Run is off exactly when the engine refuses, and the message names what the engine names", async (_label, list) => {
@@ -191,8 +191,12 @@ describe("Setup: Run is off exactly when the engine would refuse the list (M = 3
     if (refusal !== null) {
       const named = /the analyte (\w+) is measured by both (\w+) \(analyzer (\d)\) and (\w+) \(analyzer (\d)\)/.exec(refusal);
       const unmeasured = /the analyte (\w+) is requested/.exec(refusal);
+      const grouped = /analyzer profiles (\w+) and (\w+) both name the group (\w+);/.exec(refusal); // S4: hplc and hplc_titer_sec both name the group HPLC
       const first = notes[0] as VNode;
-      if (named) {
+      if (grouped) {
+        expect(first.props["data-fleet-note"]).toBe("group");
+        for (const lang of ["en", "ko"] as const) expect(textOf(first, lang), lang).toContain(grouped[3] as string);
+      } else if (named) {
         expect(first.props["data-fleet-analyzers"]).toBe(`${named[3]} ${named[5]}`);
         for (const lang of ["en", "ko"] as const) expect(textOf(first, lang), lang).toContain(named[1] as string);
       } else {

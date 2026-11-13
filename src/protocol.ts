@@ -20,7 +20,7 @@ export type Request =
   | { type: "seed_check"; id: number; seeds: number[] }
   | { type: "fleet_check"; id: number; scenario: string; analyzers: string[] }
   // `actions` (P5c, plant_ui.md section 6, rule 9): the operator actions of the plant the view was opened from; absent or empty, the answer is as before
-  | { type: "lineage"; id: number; spec: RunSpec; seed: number; pick: { rule: "sc3" } | { sample_id: string }; actions?: PlantAction[] }
+  | { type: "lineage"; id: number; spec: RunSpec; seed: number; pick: { rule: "sc3" } | { rule: "pool" } | { sample_id: string }; actions?: PlantAction[] }
   | { type: "challenge_start"; id: number; variant: ChallengeVariant; spec: RunSpec; seed: number; shown: string }
   | { type: "challenge_open"; id: number; challenge: string; sample_id: string }
   | { type: "challenge_guess"; id: number; challenge: string; target: { sample_id: string } | { decision_id: string } }
@@ -73,6 +73,8 @@ export interface ScenarioInfo {
   description: string;
   settings: RefValue[];
   profiles: Record<string, string>;
+  /** The analyzer profiles the scenario file lists itself, one per analyzer (a mixed fleet, ADR-0015); absent when it names the one profile of `profiles.analyzer`. */
+  analyzer_profiles?: string[];
 }
 
 /** One entry of the profile catalogue (spec section 4.5.6): `bundle` is the profile file's own field (A065 to A073); its grade comes from the ledger view. */
@@ -161,7 +163,8 @@ export type Response =
   | { type: "fleet_checked"; id: number; problems: FleetProblem[] }
   | { type: "result"; id: number; summary?: RunSummary; report?: ExperimentReport; utilisation?: UtilisationView; footer: ResultFooter }
   // `key` (audit A1, F7; lab_ui.md section 4, rule 2): the key of the truth of the run, its actions stripped; the page empties what it holds of a run whose key a challenge answers with
-  | { type: "lineage"; id: number; view: LineageView; sample_ids: string[]; key: string }
+  // `inputs` (S4, lab_ui.md section 27, item 2): the inputs the figures of a pool sample rest on; absent for a routine sample
+  | { type: "lineage"; id: number; view: LineageView; sample_ids: string[]; inputs?: RefValue[]; key: string }
   | { type: "challenge_ready"; id: number; challenge: string; announced_type: string; record: RecordView | DecisionRecordView; inputs: RefValue[]; key: string }
   | { type: "sample_record"; id: number; sample: SampleRecord }
   | { type: "challenge_reveal"; id: number; reveal: Reveal }

@@ -228,3 +228,52 @@ describe("processing bounds", () => {
     expect([form.bays.length, form.analyzers.length, specOf(form, READY).ok]).toEqual([100, 100, true]);
   });
 });
+
+// S4 batch 6 (lab_ui.md section 27, item 1): a scenario that lists its own analyzer profiles (SC10: the all-in-one beside the shared HPLC) shows that list in Setup, and a run with that list sends none.
+// Hand arithmetic: 8 reactors in one bay and two analyzers; the scenario's list is [allinone_atline, hplc_titer_sec].
+describe("a scenario with a list of analyzer profiles of its own", () => {
+  const POOL_READY = {
+    ...READY,
+    profiles: [...READY.profiles, { kind: "analyzer" as const, id: "hplc_titer_sec", bundle: "A235", description: "hplc shared", stages: [{ group: "HPLC", analytes: ["titer"] }, { group: "HPLC", analytes: ["sec_hmw"] }] }],
+    scenarios: [
+      ...READY.scenarios,
+      {
+        id: "pool", description: "a pool", analyzer_profiles: ["allinone_atline", "hplc_titer_sec"],
+        settings: [{ name: "reactor_count", value: 8, unit: "reactors", ref: "A001" }, { name: "bay_size", value: 8, unit: "reactors", ref: "A001" }, { name: "analyzer_count", value: 2, unit: "analyzers", ref: "A022" }],
+        profiles: { bioreactor: "bench_manual", analyzer: "allinone_atline", staff: "experienced" },
+      },
+    ],
+  };
+  const pool = (): Form => defaultForm(POOL_READY, "pool");
+  const spec = (form: Form) => {
+    const out = specOf(form, POOL_READY);
+    if (!out.ok) throw new Error(out.problems.join(", "));
+    return out.spec;
+  };
+
+  it("Given the scenario Then the form starts with its list on the two analyzers, not the one profile twice", () => {
+    expect(pool().analyzers).toEqual(["allinone_atline", "hplc_titer_sec"]);
+  });
+
+  it("Given the form untouched Then the spec carries no list (the scenario's own is the default) and the link carries none", () => {
+    expect(spec(pool())).not.toHaveProperty("analyzer_profiles");
+    expect(toQuery(pool(), POOL_READY)).not.toMatch(/analyzers=/);
+  });
+
+  it("Given a reader who changes analyzer 2 Then the spec carries the whole list, and the link restores it", () => {
+    const own = { ...pool(), analyzers: ["allinone_atline", "allinone_atline"] };
+    expect(spec(own).analyzer_profiles).toEqual(["allinone_atline", "allinone_atline"]);
+    expect(fromQuery(toQuery(own, POOL_READY), POOL_READY).form.analyzers).toEqual(["allinone_atline", "allinone_atline"]);
+  });
+
+  it("Given a third analyzer Then it takes the profile of the analyzer before it, and the list is sent (the scenario's own list has two)", () => {
+    const three = withCounts(pool(), POOL_READY, { m: "3" });
+    expect(three.analyzers).toEqual(["allinone_atline", "hplc_titer_sec", "hplc_titer_sec"]);
+    expect(spec(three).analyzer_profiles).toEqual(["allinone_atline", "hplc_titer_sec", "hplc_titer_sec"]);
+  });
+
+  it("Given a scenario with no list of its own (the default) Then nothing changes: one profile on every analyzer, and no list in the spec", () => {
+    expect(defaultForm(POOL_READY, "default").analyzers).toEqual(["allinone_atline", "allinone_atline"]);
+    expect(specOf(defaultForm(POOL_READY, "default"), POOL_READY)).toMatchObject({ ok: true });
+  });
+});

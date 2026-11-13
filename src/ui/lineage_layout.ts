@@ -13,7 +13,8 @@ const PAD = 6;
 const GAP = 22;
 const LANE_X0 = 36;
 const LANE_DX = 7;
-const ORDER = ["sample", "process_context", "analysis_request", "run", "instrument_state", "result", "audit_event", "validation_finding"];
+// the provenance of a pool sample (S4, lab_ui.md section 27, item 2) runs upstream first, so that its derivation edges point down the picture; a routine sample has none of these tables
+const ORDER = ["batch", "harvest", "chromatography_cycle", "pool", "sample", "process_context", "analysis_request", "run", "instrument_state", "result", "audit_event", "validation_finding"];
 
 export interface Box {
   id: string;

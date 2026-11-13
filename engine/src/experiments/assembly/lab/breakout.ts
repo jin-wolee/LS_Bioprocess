@@ -6,7 +6,7 @@ import { investigateBreakoutSeed } from "../breakout.ts";
 import { parseBreakoutConfig } from "../breakout_config.ts";
 import { MYCOPLASMA_NOTE, buildBreakoutReport } from "../breakout_report.ts";
 import type { PlantRefusal } from "./actions.ts";
-import { breakoutAsk, breakoutRunOf } from "./breakout_ask.ts";
+import { breakoutAsk, breakoutRunOf, hasDownstream } from "./breakout_ask.ts";
 import type { ScenarioDoc } from "./breakout_ask.ts";
 import { observedOf, viewOf } from "./breakout_view.ts";
 import type { BreakoutResult, ReportCase } from "./breakout_view.ts";
@@ -21,21 +21,26 @@ import { ablationBaseId } from "./spec.ts";
 // Plain data only: the truth log, the answer key and the hidden script stay here (spec section 3, rule 2). What leaves is what the report prints of a case as a simulation result.
 // The checks of the request are breakout_ask.ts; the result's shape and the builders of its views are breakout_view.ts.
 
-/** The flags that decide what direction 3 can read (rule S8): lots and the seed parent need the first, equipment the second. The page names them from here and types no flag. */
-export const BREAKOUT_NEEDS = { lots: "material_lot_links", equipment: "equipment_links" } as const;
+/**
+ * The flags that decide what the walk-back can read: lots and the seed parent need the first, equipment the second (rule S8, direction 3), and the derivation edges to the harvests, cycles, pools and
+ * pool samples need the third (rules R9 and R10, directions 2 and 3). The page names them from here and types no flag.
+ */
+export const BREAKOUT_NEEDS = { lots: "material_lot_links", equipment: "equipment_links", derivation: "derivation_links" } as const;
 
 export interface BreakoutCaseInfo {
   /** The scenario id, which is the id of the case. */
   id: string;
   event_type: string;
   origin_kind: string;
+  /** The scenario has a downstream block (S4): there are downstream items to reach, and the default records add C without the flag that reaches them. */
+  downstream: boolean;
 }
 
 export interface BreakoutOffer {
   cases: BreakoutCaseInfo[];
   /** The seed list of the SC12 config (A103, neutral integers). */
   seed_list: number[];
-  needs: { lots: string; equipment: string };
+  needs: { lots: string; equipment: string; derivation: string };
 }
 
 export type BreakoutAnswer = { ok: true; result: BreakoutResult } | Refusal | PlantRefusal;
@@ -48,7 +53,7 @@ export const breakoutOffer = (data: LabData): BreakoutOffer | null => {
   return {
     cases: Object.entries(b.scenarios).map(([id, doc]) => {
       const { breakout } = doc as ScenarioDoc;
-      return { id, event_type: profile(breakout.profile).contamination_type, origin_kind: breakout.origin.kind };
+      return { id, event_type: profile(breakout.profile).contamination_type, origin_kind: breakout.origin.kind, downstream: hasDownstream(doc as ScenarioDoc) };
     }),
     seed_list: parseBreakoutConfig(b.experiment, evaluationSettings(data.evaluation).min_seeds).seeds,
     needs: { ...BREAKOUT_NEEDS },
@@ -81,7 +86,7 @@ export const answerBreakout = async (data: LabData, raw: { case: unknown; archit
     ok: true,
     result: {
       kind: "simulation_result", case: ask.case_id, scenario: ask.doc.scenario_id, seed: ask.seed, engine_version: ENGINE_VERSION, architectures: architectures.map((a) => a.id), truth_log_hash: outcome.truth_log_hash,
-      event: reported.event, inputs: reported.inputs, topology: reported.topology, observed: observedOf(events), needs: { ...BREAKOUT_NEEDS },
+      event: reported.event, inputs: reported.inputs, topology: reported.topology, observed: observedOf(events), needs: { ...BREAKOUT_NEEDS }, downstream: hasDownstream(ask.doc),
       c29: reported.event.type === "mycoplasma" ? MYCOPLASMA_NOTE : null,
       per_architecture: architectures.map((a, i) => viewOf(investigations[i] as Investigation, outcome.cells[i] as BreakoutMetrics, reported.architectures.find((x) => x.id === a.id)?.rows ?? [])),
     },

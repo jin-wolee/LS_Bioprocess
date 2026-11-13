@@ -33,8 +33,8 @@ describe("lineage with actions", () => {
     const without = await send(lineage(1));
     const feed = await send(lineage(2, { actions: [FEED] }));
     if (without.type !== "lineage" || feed.type !== "lineage") throw new Error(`lineage expected, got ${JSON.stringify([without, feed]).slice(0, 300)}`);
-    expect(without.view.truth.context.feed_epoch).toBe(0);
-    expect(feed.view.truth.context.feed_epoch).toBe(1);
+    expect(without.view.truth.context?.feed_epoch).toBe(0);
+    expect(feed.view.truth.context?.feed_epoch).toBe(1);
     expect(feed.id).toBe(2);
   }, 120_000);
 

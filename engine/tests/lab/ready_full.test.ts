@@ -13,8 +13,13 @@ const data = labData();
 const ready = readyOf(data);
 
 describe("ready: what the Setup page is built from", () => {
-  it("Given the bundle Then the scenarios are the four of the Setup picker, in this order", () => {
-    expect(ready.scenarios.map((s) => s.id)).toEqual(["default", "sc02_shift_burst", "sc03_feed_in_gap", "sc05_one_analyzer_down"]);
+  it("Given the bundle Then the scenarios are the four of S3 and the pool genealogy of S4, in this order", () => {
+    expect(ready.scenarios.map((s) => s.id)).toEqual(["default", "sc02_shift_burst", "sc03_feed_in_gap", "sc05_one_analyzer_down", "sc10_pool_genealogy"]);
+  });
+
+  it("Given a scenario with a list of analyzer profiles of its own (SC10: the all-in-one beside the shared HPLC) Then ready carries the list, and the others carry none", () => {
+    expect(ready.scenarios.find((s) => s.id === "sc10_pool_genealogy")?.analyzer_profiles).toEqual(["allinone_atline", "hplc_titer_sec"]);
+    for (const s of ready.scenarios.filter((x) => x.id !== "sc10_pool_genealogy")) expect(s, s.id).not.toHaveProperty("analyzer_profiles");
   });
 
   it("Given the experiment config and the evaluation file Then min_seeds is the A103 value and the seed list is the whole list of experiment 1 (30 neutral integers)", () => {
@@ -113,6 +118,7 @@ describe("ready: the profile catalogue (spec section 4.5.6)", () => {
       "bioreactor/pilot/A068",
       "analyzer/allinone_atline/A069",
       "analyzer/hplc/A071",
+      "analyzer/hplc_titer_sec/A235",
       "analyzer/split_cellcounter_metabolite/A070",
       "staff/experienced/A072",
       "staff/trainee/A073",
@@ -122,6 +128,7 @@ describe("ready: the profile catalogue (spec section 4.5.6)", () => {
   it("Given an analyzer profile Then it carries its stages with the analytes each measures (typed from the profile files)", () => {
     expect(find("analyzer", "allinone_atline")?.stages).toEqual([{ group: "AIO", analytes: ["vcd", "viability", "glucose", "lactate", "glutamine", "ph"] }]);
     expect(find("analyzer", "hplc")?.stages).toEqual([{ group: "HPLC", analytes: ["titer"] }]);
+    expect(find("analyzer", "hplc_titer_sec")?.stages).toEqual([{ group: "HPLC", analytes: ["titer"] }, { group: "HPLC", analytes: ["sec_hmw"] }]); // spec 12.2 rule R5: one group, two methods
     expect(find("analyzer", "split_cellcounter_metabolite")?.stages).toEqual([
       { group: "CELL", analytes: ["vcd", "viability"] },
       { group: "CHEM", analytes: ["glucose", "lactate", "glutamine", "ph"] },

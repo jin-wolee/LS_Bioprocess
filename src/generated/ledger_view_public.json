@@ -1331,6 +1331,74 @@
       "unit": "min",
       "sources": [],
       "provisional": false
+    },
+    "A229": {
+      "grade": "S",
+      "range_grade": "A",
+      "range": [
+        2.1,
+        35
+      ],
+      "unit": "min",
+      "sources": [
+        "S133"
+      ],
+      "provisional": true
+    },
+    "A230": {
+      "grade": "S",
+      "range_grade": "S",
+      "range": "n/a",
+      "unit": "g/L",
+      "sources": [
+        "S017"
+      ],
+      "provisional": false
+    },
+    "A231": {
+      "grade": "S",
+      "range_grade": "S",
+      "range": "n/a",
+      "unit": "%",
+      "sources": [
+        "S134"
+      ],
+      "provisional": true
+    },
+    "A232": {
+      "grade": "A",
+      "range_grade": "A",
+      "range": "n/a",
+      "unit": "cycles and min",
+      "sources": [],
+      "provisional": false
+    },
+    "A233": {
+      "grade": "A",
+      "range_grade": "A",
+      "range": "n/a",
+      "unit": "cycles per pool and min",
+      "sources": [],
+      "provisional": false
+    },
+    "A234": {
+      "grade": "A",
+      "range_grade": "A",
+      "range": "n/a",
+      "unit": "min",
+      "sources": [],
+      "provisional": false
+    },
+    "A235": {
+      "grade": "A",
+      "range_grade": "A",
+      "range": "bundle",
+      "unit": "bundle",
+      "sources": [
+        "S026",
+        "S133"
+      ],
+      "provisional": true
     }
   },
   "sources": {
@@ -1513,6 +1581,12 @@
     },
     "S132": {
       "verification": "agent-read"
+    },
+    "S133": {
+      "verification": "agent-read"
+    },
+    "S134": {
+      "verification": "snippet"
     }
   }
 }

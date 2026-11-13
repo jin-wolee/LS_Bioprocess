@@ -5,7 +5,7 @@
 
 Runs `npm run build:lab` first unless --no-build, serves --root over http.server on a free localhost port, drives headless Chromium (Playwright sync API) for every check and, for
 `engines`, headless Firefox and WebKit as well (the standing test of ADR-0019's claim: the check reads `identical` in each). Every browser is closed. Writes results.json,
-summary.md and shots/*.png to --out. This file is the CLI, the build and the report; the checks live in qa_lab_checks.py (page as a whole), qa_lab_sweeps.py (screens by language and theme), qa_lab_flags.py, qa_lab_results.py, qa_lab_oneflag.py (the card of the one-flag experiment on Home: one_flag), qa_lab_one_seed.py (lineage and challenge) and qa_lab_breakout.py (Break-out: sc12 and breakout_public),
+summary.md and shots/*.png to --out. This file is the CLI, the build and the report; the checks live in qa_lab_checks.py (page as a whole), qa_lab_sweeps.py (screens by language and theme), qa_lab_flags.py, qa_lab_results.py, qa_lab_oneflag.py (the card of the one-flag experiment on Home: one_flag), qa_lab_one_seed.py (lineage and challenge), qa_lab_breakout.py (Break-out: sc12 and breakout_public) and qa_lab_pool.py (the pool genealogy: lineage_pool and sc12_pool),
 the browser plumbing in qa_lab_browser.py and the unit-tested helpers in qa_lab_helpers.py.
 
 The Pages workflow (P9; docs/design/lab_ui.md section 13) runs `--timing report --no-engines`: the engine run of `time` is printed with its conditions and not failed on (scripts/qa/qa_timing.py), and Firefox and WebKit are not
@@ -26,6 +26,7 @@ from qa_lab_checks import check_check, check_engines, check_load, check_size, ch
 from qa_lab_flags import check_flags
 from qa_lab_one_seed import check_challenge, check_lineage_sc3
 from qa_lab_oneflag import check_one_flag
+from qa_lab_pool import check_lineage_pool, check_sc12_pool
 from qa_lab_results import check_results
 from qa_lab_robust import check_robust
 from qa_lab_sweeps import check_contrast, check_ko, check_matrix, check_numbers
@@ -79,6 +80,8 @@ def main(argv=None) -> int:
                        guarded("lineage_sc3", lambda: check_lineage_sc3(browser, url)),
                        guarded("challenge", lambda: check_challenge(browser, url)),
                        guarded("sc12", lambda: check_sc12(browser, url)),
+                       guarded("lineage_pool", lambda: check_lineage_pool(browser, url, args.out)),
+                       guarded("sc12_pool", lambda: check_sc12_pool(browser, url, args.out)),
                        guarded("breakout_public", lambda: check_breakout_public(browser)),
                        guarded("numbers", lambda: check_numbers(browser, url)),
                        guarded("flags", lambda: check_flags(browser, url)),

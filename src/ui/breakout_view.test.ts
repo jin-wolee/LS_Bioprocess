@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
 import type { BreakoutRow } from "../protocol.ts";
 import { BREAKOUT_READY } from "./breakout_fixture.ts";
-import { KINDS, cellOf, countsByKind, defaultBreakoutForm, groupMetrics, hoursText, breakoutRequest, selectedArchitectures } from "./breakout_view.ts";
+import { KINDS, archsFor, cellOf, changeCase, countsByKind, defaultBreakoutForm, groupMetrics, hoursText, breakoutRequest, selectedArchitectures } from "./breakout_view.ts";
 
-// The pure parts of the Break-out screen (lab_ui.md sections 3 and 20; spec section 8 and 11.6): how a metric row is read, how the 20 rows of an architecture are grouped, and what the form asks.
+// The pure parts of the Break-out screen (lab_ui.md sections 3, 20 and 27; spec section 8 and 11.6): how a metric row is read, how the 29 rows of an architecture are grouped (the 20 of S3, then the harvest and pool containment and direction 2 of S4), and what the form asks.
 // Nothing here orders the architectures or combines the metrics into a score. Rows are typed by hand in the shape of the report (engine/src/experiments/assembly/lab/breakout.ts).
 
 const row = (metric: string, over: Partial<BreakoutRow> = {}): BreakoutRow => ({ metric, status: "reported", value: 0.5, num: 1, den: 2, denominator: "items of T", reason: null, ...over });
 const PATHS = [
   ...KINDS.flatMap((k) => [`containment.${k}.contained`, `containment.${k}.median_s`, `containment.${k}.p90_s`]),
-  ...[1, 3].flatMap((d) => ["recall", "precision", "false_alarm"].map((m) => `identification.direction_${d}.${m}`)),
+  ...[1, 2, 3].flatMap((d) => ["recall", "precision", "false_alarm"].map((m) => `identification.direction_${d}.${m}`)),
   "released_before_containment",
   "retro_flag_completeness",
 ];
@@ -38,11 +38,12 @@ describe("cellOf: how one row is read", () => {
   });
 });
 
-describe("groupMetrics: the 20 rows in the groups the screen shows", () => {
-  it("Given the 20 rows Then there are four containment kinds, two directions of identification, released and retro-flag", () => {
+describe("groupMetrics: the 29 rows in the groups the screen shows", () => {
+  it("Given the 29 rows Then there are six containment kinds, three directions of identification, released and retro-flag", () => {
+    expect(ROWS).toHaveLength(29);
     const g = groupMetrics(ROWS);
-    expect(g.containment.map((c) => c.kind)).toEqual(["batch", "material_lot", "equipment", "result"]);
-    expect(g.identification.map((i) => i.direction)).toEqual([1, 3]);
+    expect(g.containment.map((c) => c.kind)).toEqual(["batch", "material_lot", "equipment", "result", "harvest", "pool"]);
+    expect(g.identification.map((i) => i.direction)).toEqual([1, 2, 3]);
     expect(g.released?.metric).toBe("released_before_containment");
     expect(g.retro?.metric).toBe("retro_flag_completeness");
   });
@@ -58,7 +59,7 @@ describe("groupMetrics: the 20 rows in the groups the screen shows", () => {
 
   it("Given rows with the three direction 3 rows not reachable Then the group keeps them as not reachable rows, never drops them", () => {
     const rows = ROWS.map((r) => (r.metric.startsWith("identification.direction_3.") ? { ...r, status: "not_reachable" as const, value: null, num: null, den: null } : r));
-    const d3 = groupMetrics(rows).identification[1];
+    const d3 = groupMetrics(rows).identification[2];
     expect([d3?.recall, d3?.precision, d3?.false_alarm].map((r) => r?.status)).toEqual(["not_reachable", "not_reachable", "not_reachable"]);
   });
 
@@ -82,14 +83,40 @@ describe("the small helpers", () => {
     ]);
     expect(countsByKind([])).toEqual([]);
   });
+
+  it("Given downstream items Then the counts name the harvests, the Protein A cycles, the pools and the pool samples after the kinds of S3, and the results last of the batch kinds", () => {
+    const item = (kind: string, id: string) => ({ kind, id, path: "p" });
+    const items = [item("sample", "P1-S1"), item("pool", "P1"), item("chromatography_cycle", "C-B-U01-1"), item("harvest", "H-B-U01"), item("result", "R539"), item("result", "R540"), item("batch", "B-U01"), item("material_lot", "ML-X")];
+    expect(countsByKind(items)).toEqual([
+      { kind: "batch", count: 1 }, { kind: "material_lot", count: 1 }, { kind: "result", count: 2 }, { kind: "harvest", count: 1 }, { kind: "pool", count: 1 }, { kind: "chromatography_cycle", count: 1 }, { kind: "sample", count: 1 },
+    ]);
+  });
 });
 
 describe("the form", () => {
-  it("Given the ready payload Then the default is the first case, the first seed of the list, A, B and C and the ablations of the two link flags", () => {
+  it("Given the ready payload Then the default is the first case, the first seed of the list, A, B and C and the ablations of the two link flags (that case has no downstream block)", () => {
     const f = defaultBreakoutForm(BREAKOUT_READY);
     expect(f.case).toBe("sc12_medium_lot");
     expect(f.seed).toBe("9013");
     expect(f.archs).toEqual(["a_manual", "b_lims_lite", "c_context", "c_context_minus_material_lot_links", "c_context_minus_equipment_links"]);
+  });
+
+  it("Given a case with a downstream block Then the records add C without derivation_links, the flag that reaches the downstream items, in the order of ready", () => {
+    expect(archsFor(BREAKOUT_READY, "sc12_pool")).toEqual(["a_manual", "b_lims_lite", "c_context", "c_context_minus_material_lot_links", "c_context_minus_equipment_links", "c_context_minus_derivation_links"]);
+    expect(archsFor(BREAKOUT_READY, "sc12_mycoplasma")).toEqual(archsFor(BREAKOUT_READY, "sc12_medium_lot"));
+  });
+
+  it("Given a reader who has not changed the records When the case becomes the pool case Then the records follow the case; given one who has Then they stay", () => {
+    const f = defaultBreakoutForm(BREAKOUT_READY);
+    expect(changeCase(f, BREAKOUT_READY, "sc12_pool")).toMatchObject({ case: "sc12_pool", archs: archsFor(BREAKOUT_READY, "sc12_pool") });
+    const own = { ...f, archs: ["a_manual", "c_context"] };
+    expect(changeCase(own, BREAKOUT_READY, "sc12_pool")).toMatchObject({ case: "sc12_pool", archs: ["a_manual", "c_context"] });
+  });
+
+  it("Given a form opened from the plant When the case changes Then the plant is dropped, as for any change of the run", () => {
+    const plant = { case: "sc12_medium_lot", architectures: ["a_manual"], seed: 9013, actions: [] };
+    const f = { ...defaultBreakoutForm(BREAKOUT_READY), plant };
+    expect(changeCase(f, BREAKOUT_READY, "sc12_pool").plant).toBeUndefined();
   });
 
   it("Given a form Then the request carries the case, the architectures in the order of ready (not the order they were ticked) and the seed", () => {

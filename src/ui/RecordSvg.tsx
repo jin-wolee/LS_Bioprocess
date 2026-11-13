@@ -13,7 +13,7 @@ import { LangContext } from "./T.tsx";
 // the plant's record panel has none, so the drawing marks its own figures (P9; plant_ui.md section 12, item 20).
 
 type Question = LineageColumn["answers"][number];
-const QUESTION_KEY = { unit: "lineage.q.unit", sampled_at: "lineage.q.sampled_at", process_context: "lineage.q.process_context" } as const satisfies Record<Question["question"], Key>;
+const QUESTION_KEY = { unit: "lineage.q.unit", sampled_at: "lineage.q.sampled_at", process_context: "lineage.q.process_context", origin: "lineage.q.origin" } as const satisfies Record<Question["question"], Key>;
 const ANSWER_H = 52;
 const ANSWER_GAP = 10;
 
@@ -23,11 +23,12 @@ const contextText = (lang: Lang, c: { feed_epoch: number; batch_phase: string })
 const shown = (lang: Lang, question: Question["question"], value: unknown): string | null => {
   if (value === null || value === undefined) return null;
   if (question === "process_context") return contextText(lang, value as { feed_epoch: number; batch_phase: string });
+  if (question === "origin") return (value as string[]).join(", ");
   return String(formatValue(value as string | number));
 };
 
 const truthOf = (lang: Lang, question: Question["question"], truth: LineageView["truth"]): string =>
-  question === "unit" ? truth.unit_id : question === "sampled_at" ? String(truth.sampled_at) : contextText(lang, truth.context);
+  question === "unit" ? (truth.unit_id ?? "") : question === "sampled_at" ? String(truth.sampled_at) : question === "origin" ? (truth.origin ?? []).join(", ") : truth.context === null ? "" : contextText(lang, truth.context);
 
 const clip = (s: string, n: number): string => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 

@@ -4,7 +4,7 @@ import type { Offer } from "../breakout_offer.ts";
 import type { BreakoutResult, ResultFooter } from "../protocol.ts";
 import { ArchitectureBlock } from "./BreakoutArchitecture.tsx";
 import { EventFacts, Inputs, Observed, Topology } from "./BreakoutEvent.tsx";
-import { breakoutRequest, caseLink, editBreakout } from "./breakout_view.ts";
+import { breakoutRequest, caseLink, changeCase, editBreakout } from "./breakout_view.ts";
 import type { BreakoutForm } from "./breakout_view.ts";
 import { ErrorBlock } from "./ErrorBlock.tsx";
 import { FlagName } from "./Flags.tsx";
@@ -50,7 +50,7 @@ export function FormPanel({ ready, form, setForm, onRun, busy }: { ready: ReadyI
     <section id="breakout-form">
       <div class="field">
         <T as="label" k="breakout.form.case" for="breakout-case" />
-        <select id="breakout-case" data-label value={form.case} onChange={(event) => setForm(editBreakout(form, { case: event.currentTarget.value }))}>
+        <select id="breakout-case" data-label value={form.case} onChange={(event) => setForm(changeCase(form, ready, event.currentTarget.value))}>
           {(offer?.cases ?? []).map((c) => (
             <option key={c.id} value={c.id}>
               {c.id}

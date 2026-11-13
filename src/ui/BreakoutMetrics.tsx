@@ -1,11 +1,11 @@
 import { hasKey } from "../i18n/index.ts";
 import type { Key } from "../i18n/index.ts";
 import type { BreakoutRow } from "../protocol.ts";
-import { cellOf, groupMetrics, hoursText } from "./breakout_view.ts";
+import { DOWNSTREAM_KINDS, cellOf, groupMetrics, hoursText } from "./breakout_view.ts";
 import { fmt } from "./results_view.ts";
 import { Label, T } from "./T.tsx";
 
-// The six extension metrics of one architecture for one seed (lab_ui.md sections 3 and 20; spec section 8 and 11.6, rule S10 of 11.8.2). Each figure is a count over its denominator in words; a
+// The six extension metrics of one architecture for one seed (lab_ui.md sections 3, 20 and 27; spec section 8 and 11.6, rule S10 of 11.8.2). Each figure is a count over its denominator in words; a
 // row that is not reachable says so and carries no number; recall always comes with precision and the false-alarm rate of its direction; nothing is combined and nothing is ordered. All of it is
 // an output, so the screen puts it inside a result block (invariant 3).
 
@@ -41,9 +41,13 @@ export function MetricCell({ row }: { row: BreakoutRow }) {
 
 const kindKey = (kind: string): Key | null => (hasKey(`breakout.kind.${kind}`) ? (`breakout.kind.${kind}` as Key) : null);
 
-/** The rows of one architecture, in the groups of the screen: containment by kind, identification by direction (recall, precision and false alarm together), released, retro-flag. */
-export function Metrics({ rows }: { rows: readonly BreakoutRow[] }) {
-  const g = groupMetrics(rows);
+/**
+ * The rows of one architecture, in the groups of the screen: containment by kind, identification by direction (recall, precision and false alarm together), released, retro-flag. The harvest and pool
+ * containment and direction 2 exist in a case with a downstream block only (`downstream`, S4); in another case the report holds their rows and there is nothing for them to say.
+ */
+export function Metrics({ rows, downstream = false }: { rows: readonly BreakoutRow[]; downstream?: boolean }) {
+  const all = groupMetrics(rows);
+  const g = { ...all, containment: all.containment.filter((c) => downstream || !DOWNSTREAM_KINDS.includes(c.kind)), identification: all.identification.filter((i) => downstream || i.direction !== 2) };
   return (
     <section class="bo-metrics">
       <T as="h5" k="breakout.metrics.containment" />

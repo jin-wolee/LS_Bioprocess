@@ -87,7 +87,10 @@ const byText = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 const EVENT_ORDER = ["hold_placed", "result_reflagged", "hold_quarantined", "hold_released", "hold_rejected", "deviation_closed"] as const;
 const ON_ORDER = ["unit", "lot", "equipment", "sample"] as const;
 
-/** What the investigation of a record did, as the plan lists it: the Break-out screen's own events, each hold on the index of the item in the plan, identical entries merged, in time order. */
+/**
+ * What the investigation of a record did, as the plan lists it: the Break-out screen's own events, each hold on the index of the item in the plan, identical entries merged, in time order.
+ * A hold on a harvest, a pool or the result of a pool sample (S4) is left out: the plant has no object for them (spec 12.1: the 3D plant gets no downstream area), and the Break-out screen lists them.
+ */
 const holdsOf = (t: CaseTruth, run: ArchitectureRun): PlanHold[] => {
   const units = new Map(Array.from({ length: t.c.scenario.process.reactors }, (_, i) => [unitIdOf(i), i] as const));
   const batchUnit = new Map(t.events.flatMap((e) => (e.type === "inoculation" ? [[e.batch_id, units.get(e.unit_id) as number] as const] : [])));
@@ -97,16 +100,27 @@ const holdsOf = (t: CaseTruth, run: ArchitectureRun): PlanHold[] => {
   const planned = new Map(t.samples.map((id, i) => [id, i]));
   const requestOf = new Map(run.investigation.dataset.result.map((r) => [r.result_id, r.request_id]));
   const found = (what: string, i: number | undefined): number => i ?? ((): never => { throw new Error(`plant: ${what} is not in the plan`); })();
-  const sampleOf = (result_id: string): number => found(`result ${result_id}`, planned.get(requestOf.get(result_id) as string));
-  const holds = eventsOf(run.investigation).map((e): PlanHold => {
-    if (e.type === "deviation_closed") return { t: e.t, event: e.type, on: null, target: null };
-    if (e.type === "result_reflagged") return { t: e.t, event: e.type, on: "sample", target: sampleOf(e.result_id as string) };
+  const pooled = new Set(t.events.flatMap((e) => (e.type === "pool_sample_drawn" ? [e.sample_id] : [])));
+  /** The index of the routine sample a result belongs to, or null for the result of a pool sample, which the plant has no card for. */
+  const sampleOf = (result_id: string): number | null => {
+    const request = requestOf.get(result_id) as string;
+    return pooled.has(request) ? null : found(`result ${result_id}`, planned.get(request));
+  };
+  const onSample = (e: { t: number; type: PlanHold["event"] }, result_id: string): PlanHold[] => {
+    const target = sampleOf(result_id);
+    return target === null ? [] : [{ t: e.t, event: e.type, on: "sample", target }];
+  };
+  const holds = eventsOf(run.investigation).flatMap((e): PlanHold[] => {
+    if (e.type === "deviation_closed") return [{ t: e.t, event: e.type, on: null, target: null }];
+    if (e.type === "result_reflagged") return onSample(e, e.result_id as string);
     const id = e.target_id as string;
     switch (e.target_kind) {
-      case "batch": return { t: e.t, event: e.type, on: "unit", target: found(`batch ${id}`, batchUnit.get(id)) };
-      case "material_lot": return { t: e.t, event: e.type, on: "lot", target: found(`lot ${id}`, lots.indexOf(id) < 0 ? undefined : lots.indexOf(id)) };
-      case "equipment": return { t: e.t, event: e.type, on: "equipment", target: found(`equipment ${id}`, equipment.indexOf(id) < 0 ? undefined : equipment.indexOf(id)) };
-      default: return { t: e.t, event: e.type, on: "sample", target: sampleOf(id) };
+      case "batch": return [{ t: e.t, event: e.type, on: "unit", target: found(`batch ${id}`, batchUnit.get(id)) }];
+      case "material_lot": return [{ t: e.t, event: e.type, on: "lot", target: found(`lot ${id}`, lots.indexOf(id) < 0 ? undefined : lots.indexOf(id)) }];
+      case "equipment": return [{ t: e.t, event: e.type, on: "equipment", target: found(`equipment ${id}`, equipment.indexOf(id) < 0 ? undefined : equipment.indexOf(id)) }];
+      case "harvest":
+      case "pool": return [];
+      default: return onSample(e, id);
     }
   });
   const seen = new Set<string>();

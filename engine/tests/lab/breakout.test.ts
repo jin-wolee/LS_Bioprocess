@@ -29,14 +29,15 @@ const arch = (r: BreakoutResult, id: string) => r.per_architecture.find((a) => a
 const row = (r: BreakoutResult, id: string, metric: string) => arch(r, id).rows.find((x) => x.metric === metric) ?? (() => { throw new Error(`no row ${metric}`); })();
 
 describe("what the build offers", () => {
-  it("Given the bundle Then the cases are the five SC12 scenarios in this order with the event type and the origin of each scenario file", () => {
+  it("Given the bundle Then the cases are the six SC12 scenarios in this order with the event type and the origin of each scenario file, and whether the scenario has a downstream block", () => {
     const offer = breakoutOffer(data);
     expect(offer?.cases).toEqual([
-      { id: "sc12_medium_lot", event_type: "bacterial", origin_kind: "medium_lot" },
-      { id: "sc12_seed_lot", event_type: "bacterial", origin_kind: "seed_lot" },
-      { id: "sc12_sampling", event_type: "bacterial", origin_kind: "sampling" },
-      { id: "sc12_equipment", event_type: "bacterial", origin_kind: "shared_equipment" },
-      { id: "sc12_mycoplasma", event_type: "mycoplasma", origin_kind: "medium_lot" },
+      { id: "sc12_medium_lot", event_type: "bacterial", origin_kind: "medium_lot", downstream: false },
+      { id: "sc12_seed_lot", event_type: "bacterial", origin_kind: "seed_lot", downstream: false },
+      { id: "sc12_sampling", event_type: "bacterial", origin_kind: "sampling", downstream: false },
+      { id: "sc12_equipment", event_type: "bacterial", origin_kind: "shared_equipment", downstream: false },
+      { id: "sc12_mycoplasma", event_type: "mycoplasma", origin_kind: "medium_lot", downstream: false },
+      { id: "sc12_pool", event_type: "bacterial", origin_kind: "medium_lot", downstream: true },
     ]);
     expect([...BREAKOUT_SCENARIOS]).toEqual(offer?.cases.map((c) => c.id));
   });
@@ -48,8 +49,8 @@ describe("what the build offers", () => {
     expect(seeds.at(-1)).toBe(11047);
   });
 
-  it("Given the flags direction 3 needs Then they are the two link flags, and both are flags of the engine", () => {
-    expect(BREAKOUT_NEEDS).toEqual({ lots: "material_lot_links", equipment: "equipment_links" });
+  it("Given the flags direction 3 needs Then they are the two link flags and the flag of the derivation edges, and all three are flags of the engine", () => {
+    expect(BREAKOUT_NEEDS).toEqual({ lots: "material_lot_links", equipment: "equipment_links", derivation: "derivation_links" });
     for (const f of Object.values(BREAKOUT_NEEDS)) expect([...FLAG_NAMES]).toContain(f);
   });
 
@@ -121,7 +122,7 @@ describe("direction 3 and the flags it needs (spec 11.8.2 rule S8)", () => {
   it("Given A, which has neither link flag Then direction 3 is not reachable: no set at all, and every direction 3 row is not_reachable with no value, never recall 0", async () => {
     const r = must(await run());
     const a = arch(r, "a_manual");
-    expect(a.reach).toEqual({ direction3: false, lots: false, equipment: false });
+    expect(a.reach).toEqual({ direction3: false, lots: false, equipment: false, derivation: false });
     expect(a.walk.direction_3).toBeNull();
     for (const m of ["recall", "precision", "false_alarm"]) {
       const x = row(r, "a_manual", `identification.direction_3.${m}`);
@@ -136,7 +137,7 @@ describe("direction 3 and the flags it needs (spec 11.8.2 rule S8)", () => {
   it("Given B, which has equipment_links but not material_lot_links Then direction 3 is reachable for equipment only, and an empty set is a set that was looked for", async () => {
     const r = must(await run());
     const b = arch(r, "b_lims_lite");
-    expect(b.reach).toEqual({ direction3: true, lots: false, equipment: true });
+    expect(b.reach).toEqual({ direction3: true, lots: false, equipment: true, derivation: false });
     expect(b.walk.direction_3).toEqual([]); // the walk-back looked at equipment, and the origin is a lot: nothing returned, which is not "not reachable"
     expect(row(r, "b_lims_lite", "identification.direction_3.recall")).toMatchObject({ status: "reported", num: 0, den: 2, value: 0 });
     expect(row(r, "b_lims_lite", "identification.direction_3.precision")).toMatchObject({ status: "none_occurred", num: 0, den: 0, value: null });
@@ -145,11 +146,11 @@ describe("direction 3 and the flags it needs (spec 11.8.2 rule S8)", () => {
 
   it("Given C Then direction 3 returns the contaminated lot; with material_lot_links off (C minus it) the lot is not in the set", async () => {
     const r = must(await run());
-    expect(arch(r, "c_context").reach).toEqual({ direction3: true, lots: true, equipment: true });
+    expect(arch(r, "c_context").reach).toEqual({ direction3: true, lots: true, equipment: true, derivation: true });
     expect(arch(r, "c_context").walk.direction_3).toContainEqual(expect.objectContaining({ kind: "material_lot", id: "ML-3" }));
     expect(row(r, "c_context", "identification.direction_3.recall")).toMatchObject({ status: "reported", num: 2, den: 2, value: 1 });
     const cl = arch(r, "c_context_minus_material_lot_links");
-    expect(cl.reach).toEqual({ direction3: true, lots: false, equipment: true });
+    expect(cl.reach).toEqual({ direction3: true, lots: false, equipment: true, derivation: true });
     expect(cl.walk.direction_3?.some((i) => i.kind === "material_lot")).toBe(false);
     expect(row(r, "c_context_minus_material_lot_links", "identification.direction_3.recall")).toMatchObject({ num: 0, den: 2 });
   }, 60_000);
@@ -221,6 +222,6 @@ describe("the other cases", () => {
   it.each(BREAKOUT_SCENARIOS)("Given %s Then the case runs under A and C and every row has a status", async (id) => {
     const r = must(await answerBreakout(data, { case: id, architectures: ["a_manual", "c_context"], seed: SEED }));
     expect(r.per_architecture).toHaveLength(2);
-    for (const a of r.per_architecture) expect(a.rows).toHaveLength(20); // rule S10 and C40: 20 rows per architecture
+    for (const a of r.per_architecture) expect(a.rows).toHaveLength(29); // rule S10 and C40 and S4 R10/R11: the 20 rows of S3, the harvest and pool containment (6) and direction 2 (3)
   }, 120_000);
 });
