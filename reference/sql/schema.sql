@@ -1,6 +1,6 @@
--- Canonical DDL of the recorded world (docs/prompts/60_user_track.md, Card A; docs/design/data_model.md sections 2, 4, 5, 6, 12 and 13).
+-- Canonical DDL of the recorded world (docs/prompts/60_user_track.md, Card A; docs/design/data_model.md sections 2, 4, 5, 6, 12, 13 and 17).
 -- Written by AI under ADR-0022, clean-room from the specification; the author did not write it, and no engine source was read.
--- Acceptance: tests/user_track/test_schema_sql.py, which measures the DDL against the card and the fixtures, nothing more.
+-- Acceptance: tests/user_track/test_schema_sql.py and test_pool_genealogy.py, which measure the DDL against the card, the fixtures and FX10a, nothing more.
 -- DuckDB dialect in standard SQL: TEXT, INTEGER, DOUBLE PRECISION, TIMESTAMP, PRIMARY KEY, UNIQUE, NOT NULL, CHECK, REFERENCES.
 --
 -- Decisions that are not obvious, and what was rejected:
@@ -42,6 +42,18 @@
 -- 8. Not in this file: the tables of the break-out extension (section 15: material_lot, equipment, deviation, quality_hold) and of the raw
 --    device layer (section 16), which add tables and columns later without touching these; the view process_context (the as-of join is the
 --    query reference/sql/queries/asof_join.sql); an index (none is needed at the fixture sizes, and ASOF and recursive queries do not use one).
+--    Nor the column analysis_request.purpose (routine, confirmatory, pool): it comes with the break-out extension and no query here reads it.
+--
+-- 9. Downstream items (section 17, S4): harvest, chromatography_cycle and pool follow the spine downward and carry the keys and times of 17.1 and
+--    nothing else. Their links are not columns that repeat an edge: a pool has no column that lists its cycles (they are its pooled_into edges),
+--    and a pool sample has no pool_id column (the pool reaches it through the drawn_as edge, clarification C49). With derivation_links off the
+--    three tables are empty and batch.downstream_note holds a free-text list of the pooled harvests, which a query cannot join. A cycle that has
+--    not eluted has its split_into edge and no row, so a cycle row is never half-written and no state column is needed (17.3).
+--    A pool sample has no unit, no batch and no volume (17.1, 17.4): sample.unit_id is nullable and keeps its foreign key, so a unit that is
+--    named must exist and only a missing one is storable. batch_id and volume_ul were already nullable. K5 then reads "never re-keyed" for a sample
+--    that has the key and K12 skips a sample with no volume; both checks already compare with IS DISTINCT FROM and IS NOT NULL, so neither query
+--    changed. Rejected: a NOT NULL on unit_id with a placeholder unit for pool samples (it would be a lie that K5 cannot tell from a real unit),
+--    and a separate pool_sample table (the request, aliquot and result chain joins on sample_id in every architecture).
 
 CREATE TABLE unit (
   unit_id TEXT PRIMARY KEY,
@@ -74,7 +86,8 @@ CREATE TABLE batch (
   unit_id TEXT NOT NULL REFERENCES unit (unit_id),
   process_mode TEXT,
   inoculated_at TIMESTAMP,
-  harvested_at TIMESTAMP                      -- NULL while the batch is open (K6 reads it)
+  harvested_at TIMESTAMP,                     -- NULL while the batch is open (K6 reads it)
+  downstream_note TEXT                        -- only with derivation_links off: "<pool>: <harvests it merges>" per pool, joined by "; " (17.2)
 );
 
 CREATE TABLE process_event (
@@ -89,6 +102,24 @@ CREATE TABLE process_event (
   source TEXT CHECK (source IN ('rule', 'scheduled', 'scripted'))
 );
 
+CREATE TABLE harvest (
+  harvest_id TEXT PRIMARY KEY,                -- H-<batch>; only with derivation_links on (17.2)
+  batch_id TEXT NOT NULL REFERENCES batch (batch_id),
+  harvested_at TIMESTAMP
+);
+
+CREATE TABLE chromatography_cycle (
+  cycle_id TEXT PRIMARY KEY,                  -- C-<batch>-<i>; the row is written at the elution, which carries the start (17.3)
+  harvest_id TEXT NOT NULL REFERENCES harvest (harvest_id),
+  started_at TIMESTAMP,
+  eluted_at TIMESTAMP
+);
+
+CREATE TABLE pool (
+  pool_id TEXT PRIMARY KEY,
+  formed_at TIMESTAMP                         -- its member cycles are its pooled_into edges, not a column (17.1)
+);
+
 CREATE TABLE method (
   method_id TEXT NOT NULL,
   version INTEGER NOT NULL CHECK (version >= 1),
@@ -101,8 +132,8 @@ CREATE TABLE method (
 
 CREATE TABLE sample (
   sample_id TEXT PRIMARY KEY,
-  unit_id TEXT NOT NULL REFERENCES unit (unit_id),
-  batch_id TEXT REFERENCES batch (batch_id),  -- NULL for a draw on a unit with no open batch (VR-020 holds it, so it must be storable)
+  unit_id TEXT REFERENCES unit (unit_id),     -- NULL for a pool sample (17.4); a unit that is named must exist
+  batch_id TEXT REFERENCES batch (batch_id),  -- NULL for a draw on a unit with no open batch (VR-020 holds it, so it must be storable) and for a pool sample
   sampled_at TIMESTAMP,                       -- K3: here and nowhere else, NULL when two_clocks is off
   arrived_at TIMESTAMP,
   planned_at TIMESTAMP,

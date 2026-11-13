@@ -34,6 +34,19 @@ REQUIRED = {
     "lineage_edge": ["edge_id", "from_item_id", "to_item_id", "relation", "occurred_at", "available_at"],
     "historian_value": ["tag", "ts", "value", "ingested_at"],
 }
+# S4 (data_model sections 17.1 and 17.2): the harvest, the Protein A cycle, the pool, and the note that a batch keeps with derivation_links off.
+REQUIRED_S4 = {
+    "harvest": ["harvest_id", "batch_id", "harvested_at"],
+    "chromatography_cycle": ["cycle_id", "harvest_id", "started_at", "eluted_at"],
+    "pool": ["pool_id", "formed_at"],
+    "batch": ["downstream_note"],
+}
+# A pool sample has no unit, no batch and no volume (data_model 17.1 and 17.4); its draw is the only time it has.
+POOL_SAMPLE = (
+    "INSERT INTO sample (sample_id, unit_id, batch_id, sampled_at, arrived_at, operator_id, volume_ul, state) "
+    "VALUES ('P1-S1', NULL, NULL, TIMESTAMP '2030-01-15 06:30:00', TIMESTAMP '2030-01-15 06:30:00', NULL, NULL, 'closed')"
+)
+POOL_ALIQUOT = "INSERT INTO aliquot (aliquot_id, sample_id, volume_ul, state) VALUES ('AL-P1-S1', 'P1-S1', 100, 'created')"
 TIME_COLUMN_NAMES = {"ts", "valid_from", "valid_to"}
 RESULT_COLUMNS = "result_id, request_id, analyte, version, run_id, value, unit_ucum, measured_at, ingested_at, reviewed_at, available_at, state"
 
@@ -167,3 +180,57 @@ def test_integrity_check_flags_bad_data(con, check_id: str, check_file: str, bad
     _load_good_with_snapshots(con)
     con.execute((INTEGRITY / bad_file).read_text())  # the recorded world must be able to hold wrong data so it can be detected
     assert con.execute((INTEGRITY / check_file).read_text()).fetchall(), f"{check_id} misses the bad dataset"
+
+
+# ---- S4: harvest, cycle and pool; a pool sample with no unit and no batch (data_model sections 17.1 and 17.4) -----------------------------------------------------------------------
+
+def test_s4_tables_and_columns_exist(con) -> None:
+    have = _columns(con)
+    missing = [f"{t}.{c}" for t, cols in REQUIRED_S4.items() for c in cols if c not in have.get(t, {})]
+    assert not missing, f"missing names of data_model section 17: {missing}"
+
+
+def test_s4_tables_keep_the_spine_foreign_keys(con) -> None:
+    """A stored link must point at a row: a harvest at its batch, a cycle at its harvest."""
+    con.execute((INTEGRITY / "good.sql").read_text())
+    with pytest.raises(duckdb.Error):
+        con.execute("INSERT INTO harvest (harvest_id, batch_id, harvested_at) VALUES ('H-X', 'B-NONE', TIMESTAMP '2030-01-21 00:00:00')")
+    with pytest.raises(duckdb.Error):
+        con.execute("INSERT INTO chromatography_cycle (cycle_id, harvest_id, started_at, eluted_at) VALUES ('C-X-1', 'H-NONE', TIMESTAMP '2030-01-21 01:00:00', TIMESTAMP '2030-01-21 03:00:00')")
+    con.execute("INSERT INTO harvest (harvest_id, batch_id, harvested_at) VALUES ('H-B-03-01', 'B-03-01', TIMESTAMP '2030-01-21 00:00:00')")
+    con.execute("INSERT INTO chromatography_cycle (cycle_id, harvest_id, started_at, eluted_at) VALUES ('C-B-03-01-1', 'H-B-03-01', TIMESTAMP '2030-01-21 01:00:00', TIMESTAMP '2030-01-21 03:00:00')")
+    con.execute("INSERT INTO pool (pool_id, formed_at) VALUES ('P1', TIMESTAMP '2030-01-21 04:00:00')")
+
+
+def test_a_pool_sample_has_no_unit_and_no_batch(con) -> None:
+    con.execute(POOL_SAMPLE)
+    assert con.execute("SELECT unit_id, batch_id, volume_ul FROM sample WHERE sample_id = 'P1-S1'").fetchall() == [(None, None, None)]
+
+
+def test_a_sample_with_a_unit_must_still_point_at_a_unit(con) -> None:
+    with pytest.raises(duckdb.Error):
+        con.execute("INSERT INTO sample (sample_id, unit_id, batch_id, sampled_at, state) VALUES ('S-X', 'U-NONE', NULL, TIMESTAMP '2030-01-15 06:30:00', 'closed')")
+
+
+def _snapshots(connection) -> None:
+    for table in SNAPSHOT_TABLES:
+        connection.execute(f"CREATE TABLE before_{table} AS SELECT * FROM {table}")
+
+
+def test_k5_and_k12_are_silent_on_a_pool_sample(con) -> None:
+    """K5 reads 'never re-keyed' for a sample that has the key, and K12 skips a sample whose volume is null (data_model 17.4)."""
+    con.execute((INTEGRITY / "good.sql").read_text())
+    con.execute(POOL_SAMPLE)
+    con.execute(POOL_ALIQUOT)  # an aliquot with a volume under a sample with none: skipped, not a violation
+    _snapshots(con)
+    assert con.execute((INTEGRITY / "k5_sample_keys.sql").read_text()).fetchall() == [], "K5 flags an untouched pool sample"
+    assert con.execute((INTEGRITY / "k12_aliquot_volume.sql").read_text()).fetchall() == [], "K12 flags a pool sample with a null volume"
+
+
+def test_k5_still_flags_a_pool_sample_given_a_unit_afterwards(con) -> None:
+    """A null key that later becomes a value is a re-key. No aliquot here: DuckDB cannot update a foreign-key column of a row that a child row references."""
+    con.execute((INTEGRITY / "good.sql").read_text())
+    con.execute(POOL_SAMPLE)
+    _snapshots(con)
+    con.execute("UPDATE sample SET unit_id = 'U03' WHERE sample_id = 'P1-S1'")
+    assert con.execute((INTEGRITY / "k5_sample_keys.sql").read_text()).fetchall() == [("P1-S1",)], "K5 misses the re-keying of a pool sample"
