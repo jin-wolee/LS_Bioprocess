@@ -1,11 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { isProvisional, knownId } from "../../../src/ledger.ts";
-import { LAB_DATA, SHIPPED } from "../../../src/worker/data.ts";
 import { LAB_PROFILES, labData } from "../support/lab_data.ts";
 import { readJson } from "../support/paths.ts";
 import { lookup } from "../support/scenarios.ts";
 
-// What the Worker bundles (src/worker/data.ts) is what the files say, and every ledger id those files name resolves in the ledger view of the page (lab_ui.md section 6).
+// What the Worker bundles (src/worker/data.ts) is what the files say, and every ledger id those files name resolves in the ledger view of the page (lab_ui.md section 6). S4 batch 6b: the bundle is read as a local
+// build has it (VITE_LAB_LOCAL=1), because the public build refuses SC10 and the profile hplc_titer_sec (lab_ui.md section 27, item 8; engine/tests/lab/pool_bundle.test.ts measures that refusal).
+vi.stubEnv("VITE_LAB_LOCAL", "1");
+const { LAB_DATA, SHIPPED } = await import("../../../src/worker/data.ts");
 
 /** The ids a document names: the `ref` of every parameter ({value, unit, ref}, ADR-0012) and the `bundle` of a profile. */
 const refsIn = (doc: unknown, found = new Set<string>()): Set<string> => {
@@ -74,7 +76,7 @@ describe("every shipped ref resolves", () => {
 });
 
 // S4 batch 6 (lab_ui.md section 27, item 1): the ids of the pool block reach the page through the ledger view that scripts/lab_ledger.py writes from the files the Worker bundles. The scenario
-// sc10_pool_genealogy and the profile hplc_titer_sec are bundled in every build, so the view of a build that refuses the Break-out screen holds them too. A231 rests on an abstract only (S134),
+// sc10_pool_genealogy and the profile hplc_titer_sec are bundled in a local build (batch 6b: not in the public build), and the view of a build that refuses the Break-out screen still holds their ids. A231 rests on an abstract only (S134),
 // A235 on A028, A029 and A229 (agent-read), so those two are provisional; A230 rests on a main-reread source, and A232 to A234 are assumed with no source.
 describe("the ids of the pool block", () => {
   it.each([["A230", false], ["A231", true], ["A232", false], ["A233", false], ["A234", false], ["A235", true]])("Given %s Then the page knows it and its provisional chip is %s", (id, provisional) => {

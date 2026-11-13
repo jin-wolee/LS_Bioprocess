@@ -5,9 +5,9 @@ import { fmt } from "./results_view.ts";
 import type { ReportRow } from "./results_view.ts";
 import { Label, T } from "./T.tsx";
 
-/** The name of a metric: its translated label, or the path the engine gave it until the dictionary has an entry (the engine adds a metric; the dictionary follows). */
-export function MetricName({ path }: { path: string }) {
-  const key = `metric.${path}`;
+/** The name of a metric: its translated label, or the path the engine gave it until the dictionary has an entry (the engine adds a metric; the dictionary follows). `prefix` names the family of keys (the SC10 and SC15 tables have their own). */
+export function MetricName({ path, prefix = "metric" }: { path: string; prefix?: string }) {
+  const key = `${prefix}.${path}`;
   return hasKey(key) ? <T k={key} /> : <Label>{path}</Label>;
 }
 

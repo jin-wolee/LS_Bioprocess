@@ -1,3 +1,4 @@
+import type { Key } from "../i18n/index.ts";
 import { ClockReading } from "../plant/ActionRefs.tsx";
 import type { LineageView as View, RefValue } from "../protocol.ts";
 import { FlagLegend } from "./Flags.tsx";
@@ -53,12 +54,15 @@ export function LineageTruth({ view }: { view: Pick<View, "truth" | "sample"> })
   );
 }
 
-/** The inputs the figures of a pool sample rest on (S4, lab_ui.md section 27, item 2): each an input with its ledger id, grade word and, where a source is below main-reread, the provisional chip. */
-export function PoolInputs({ inputs }: { inputs: readonly RefValue[] }) {
+/**
+ * The inputs the figures of a pool sample rest on (S4, lab_ui.md section 27, item 2): each an input with its ledger id, grade word and, where a source is below main-reread, the provisional chip. The tables of
+ * Results (item 8) print theirs through the same list, with a heading and a lead of their own.
+ */
+export function PoolInputs({ inputs, heading = "lineage.inputs.heading", lead = "lineage.inputs.lead", id = "lg-inputs-heading" }: { inputs: readonly RefValue[]; heading?: Key; lead?: Key; id?: string }) {
   return (
-    <section class="inputs-printed" data-pool-inputs aria-labelledby="lg-inputs-heading">
-      <T as="h3" k="lineage.inputs.heading" id="lg-inputs-heading" />
-      <T as="p" k="lineage.inputs.lead" />
+    <section class="inputs-printed" data-pool-inputs aria-labelledby={id}>
+      <T as="h3" k={heading} id={id} />
+      <T as="p" k={lead} />
       <ul class="inputs">
         {inputs.map((input) => (
           <li key={input.name}>

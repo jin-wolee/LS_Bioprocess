@@ -7,6 +7,7 @@ import type { Refusal } from "../../engine/src/experiments/assembly/lab/challeng
 import { checkFleet } from "../../engine/src/experiments/assembly/lab/fleet_check.ts";
 import { homeRun } from "../../engine/src/experiments/assembly/lab/home.ts";
 import { answerLineage } from "../../engine/src/experiments/assembly/lab/lineage_request.ts";
+import { answerSharedHplc } from "../../engine/src/experiments/assembly/lab/pool_report.ts";
 import { answerPlantRecord } from "../../engine/src/experiments/assembly/lab/plant_record.ts";
 import { answerPlantStart } from "../../engine/src/experiments/assembly/lab/plant_stage.ts";
 import { answerPlantTruth, checkTruthPick } from "../../engine/src/experiments/assembly/lab/plant_truth.ts";
@@ -54,6 +55,9 @@ import { createPlantWorker } from "./plant_worker.ts";
 //
 // U2 adds `fleet_check` (docs/design/lab_ui.md section 4, rule 6): the analyzer list as Setup holds it, answered at once with the problems that the engine's own check of the two lists finds
 // (fleet_check.ts), as data. It runs nothing and keeps nothing; the page keeps only the answer to the newest id.
+//
+// S4 batch 6b adds `shared_hplc` (docs/design/lab_ui.md section 27, item 8): the SC15 report over the seeds of the run on screen, answered once as `shared_hplc_result`; a build whose data has no SC15 config (the public
+// build) refuses it as `invalid_spec`. A run of a scenario with a downstream block also answers its SC10 report in `result.pool_genealogy`.
 //
 // createWorker holds the whole protocol and touches no global, so the unit tests drive it directly. The entry at the bottom wires it to postMessage when this file runs as a Worker.
 
@@ -119,7 +123,7 @@ export const createWorker = (post: (message: Response) => void, env: WorkerEnv) 
       }
       const out = await runLab(env.data, spec, { onProgress: (done, total) => post({ type: "progress", id, done, total }), isCancelled: () => cancelled.has(id) }, actions);
       if (!out.ok) return fail(id, "cancelled", `the run was cancelled after ${out.done} of ${spec.seeds.length} seeds`);
-      post({ type: "result", id, report: out.report, utilisation: out.utilisation, footer: footerOf(spec, out.inputs, actions) });
+      post({ type: "result", id, report: out.report, utilisation: out.utilisation, ...(out.pool_genealogy && { pool_genealogy: out.pool_genealogy }), footer: footerOf(spec, out.inputs, actions) });
     } catch (e) {
       fail(id, "engine_error", e instanceof Error ? e.message : String(e));
     } finally {
@@ -207,6 +211,17 @@ export const createWorker = (post: (message: Response) => void, env: WorkerEnv) 
     }
   };
 
+  /** The `shared_hplc` request: the SC15 cases over the seeds of the request, answered at once (six truth runs per seed, no record); a build that does not offer the report refuses it. */
+  const sharedHplc = (id: number, request: Record<string, unknown>): void => {
+    try {
+      const out = answerSharedHplc(env.data, { seeds: request.seeds });
+      if (out.ok) post({ type: "shared_hplc_result", id, report: out.report, inputs: out.inputs });
+      else fail(id, out.code, out.message);
+    } catch (e) {
+      fail(id, "engine_error", e instanceof Error ? e.message : String(e));
+    }
+  };
+
   const onMessage = (message: unknown): Promise<void> | void => {
     if (typeof message !== "object" || message === null || Array.isArray(message)) return fail(null, "invalid_spec", "a request must be an object with a type");
     const { type, id, spec, actions } = message as { type?: unknown; id?: unknown; spec?: unknown; actions?: unknown };
@@ -234,6 +249,7 @@ export const createWorker = (post: (message: Response) => void, env: WorkerEnv) 
       if (!(import.meta.env.VITE_LAB_LOCAL === "1" || BREAKOUT_PUBLIC)) return fail(requestId, "invalid_spec", "this build does not offer the Break-out screen");
       return breakout(requestId, message as Record<string, unknown>);
     }
+    if (type === "shared_hplc") return requestId === null ? fail(null, "invalid_spec", "a shared_hplc request needs a numeric id") : sharedHplc(requestId, message as Record<string, unknown>);
     if (type === "plant_run") return requestId === null ? fail(null, "invalid_spec", "a plant_run request needs a numeric id") : plantRun(requestId, message as Record<string, unknown>);
     if (type === "plant_record") return requestId === null ? fail(null, "invalid_spec", "a plant_record request needs a numeric id") : plantRecord(requestId, message as Record<string, unknown>);
     if (type === "plant_truth") return requestId === null ? fail(null, "invalid_spec", "a plant_truth request needs a numeric id") : plantTruth(requestId, message as Record<string, unknown>);

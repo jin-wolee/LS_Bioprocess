@@ -4,6 +4,8 @@ import { FlagLegend, FlagName } from "./Flags.tsx";
 import { ErrorTypeName, Figure, MetricName } from "./Figure.tsx";
 import { FooterInputs, ResultBlock } from "./ResultBlock.tsx";
 import { Ref } from "./Ref.tsx";
+import { PoolRefused, PoolSection } from "./PoolReport.tsx";
+import { SharedHplcCard } from "./SharedHplc.tsx";
 import { holdParts } from "./hold_parts.tsx";
 import { RunStatus } from "./RunStatus.tsx";
 import { Utilisation } from "./Utilisation.tsx";
@@ -121,22 +123,29 @@ export function Report({ state, ready }: { state: State; ready: ReadyInfo }) {
         <Architecture key={block.id} block={block} blocks={report.architectures} ready={ready} />
       ))}
       <Utilisation report={report} view={result.utilisation} ready={ready} />
+      {result.pool_genealogy && <PoolSection pool={result.pool_genealogy} />}
     </ResultBlock>
   );
 }
 
-export function Results({ state, ready, onCancel }: { state: State; ready: ReadyInfo; onCancel: () => void }) {
+export function Results({ state, ready, onCancel, onSharedHplc }: { state: State; ready: ReadyInfo; onCancel: () => void; onSharedHplc: () => void }) {
   const problem = state.problem && state.problem.id !== HOME_ID && state.problem.code !== "worker" ? state.problem : null;
+  // S4 batch 6b (lab_ui.md section 27, item 8): the SC15 card comes under the report of a run of the scenario its cases run on, in a build that offers it
+  const shared = ready.pool !== null && state.results?.report !== undefined && state.results.footer.scenario === ready.pool.scenario;
   return (
     <>
       <section aria-labelledby="results-heading">
         <T as="h1" k="results.heading" id="results-heading" />
         <T as="p" k="results.lead" />
+        <PoolRefused ready={ready} />
       </section>
       {state.running !== null && <RunStatus progress={state.progress} onCancel={onCancel} />}
       {problem && <ErrorBlock problem={problem} />}
       {state.results ? (
-        <Report state={state} ready={ready} />
+        <>
+          <Report state={state} ready={ready} />
+          {shared && <SharedHplcCard ready={ready} sharedHplc={state.sharedHplc} check={displayedCheck(state.results.footer.check, state.check.state)} interval={<Interval />} onRun={onSharedHplc} />}
+        </>
       ) : (
         state.running === null &&
         !problem && (

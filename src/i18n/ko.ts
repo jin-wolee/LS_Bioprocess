@@ -1,10 +1,12 @@
 import { BREAKOUT_PUBLIC } from "../generated/breakout_public.ts";
+import { POOL_PUBLIC } from "../pool_offer.ts";
 import type { Key, enBase } from "./en.ts";
 import { koBreakout } from "./ko_breakout.ts";
 import { koChallenge } from "./ko_challenge.ts";
 import { koLineage } from "./ko_lineage.ts";
 import { koNotes } from "./ko_notes.ts";
 import { koOneFlag } from "./ko_oneflag.ts";
+import { koPool } from "./ko_pool.ts";
 import { koAct } from "./ko_act.ts";
 import { koDrill } from "./ko_drill.ts";
 import { koItems } from "./ko_items.ts";
@@ -104,4 +106,4 @@ const koBase: Record<keyof typeof enBase, string> = {
   "grade.provisional": "잠정",
 };
 
-export const ko = { ...koBase, ...koSetup, ...koResults, ...koNotes, ...koLineage, ...koChallenge, ...((import.meta.env.VITE_LAB_LOCAL === "1" || BREAKOUT_PUBLIC) ? koBreakout : {}), ...koPlant, ...koDrill, ...koAct, ...koItems, ...koTour, ...koOneFlag } as Record<Key, string>;
+export const ko = { ...koBase, ...koSetup, ...koResults, ...koNotes, ...koLineage, ...koChallenge, ...((import.meta.env.VITE_LAB_LOCAL === "1" || BREAKOUT_PUBLIC) ? koBreakout : {}), ...((import.meta.env.VITE_LAB_LOCAL === "1" || POOL_PUBLIC) ? koPool : {}), ...koPlant, ...koDrill, ...koAct, ...koItems, ...koTour, ...koOneFlag } as Record<Key, string>;

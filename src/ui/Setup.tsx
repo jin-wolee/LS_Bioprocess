@@ -5,6 +5,7 @@ import { fleetView } from "./fleet_view.ts";
 import { FlagMatrix } from "./Flags.tsx";
 import { defaultForm, parseSeeds, rangeWarning, specOf, toQuery, whole, withCounts } from "./form.ts";
 import type { Form } from "./form.ts";
+import { PoolRefused } from "./PoolReport.tsx";
 import { Ref } from "./Ref.tsx";
 import { RunStatus } from "./RunStatus.tsx";
 import { ScenarioInputs } from "./ScenarioInputs.tsx";
@@ -142,6 +143,7 @@ export function Setup({ ready, form, setForm, state, link, linkEngine, leftOut, 
             <T k="setup.scenario.description" /> <Label engine>{scenario.description}</Label>
           </p>
         )}
+        <PoolRefused ready={ready} />
       </section>
 
       <section id="plant" aria-labelledby="plant-heading">

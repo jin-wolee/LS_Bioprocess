@@ -120,7 +120,8 @@ describe("Schemas: profile ids are free strings and never enumerated", () => {
     expect(files.length).toBeGreaterThanOrEqual(10);
     for (const f of files) {
       const text = readFileSync(f, "utf8");
-      for (const id of KNOWN) expect(text.includes(id), `${f} mentions ${id}`).toBe(false);
+      // a profile id as a token of its own: the name of the SC15 report schema (shared_hplc_report) holds the letters of the id hplc and mentions no profile
+      for (const id of KNOWN) expect(new RegExp(`(^|[^A-Za-z0-9_])${id}($|[^A-Za-z0-9_])`).test(text), `${f} mentions ${id}`).toBe(false);
     }
   });
 });

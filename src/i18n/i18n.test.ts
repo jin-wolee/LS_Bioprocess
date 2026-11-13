@@ -3,12 +3,14 @@ import { en } from "./en.ts";
 import { ko } from "./ko.ts";
 import { enBreakout } from "./en_breakout.ts";
 import { koBreakout } from "./ko_breakout.ts";
+import { enPool } from "./en_pool.ts";
+import { koPool } from "./ko_pool.ts";
 
 // docs/design/lab_ui.md section 10: English is the source, Korean follows (ADR-0006: the Korean text introduces no number, claim or source). A missing Korean key is also a type error
 // (ko.ts is typed Record<keyof typeof en, string>); this test is the runtime half and checks what a type cannot: placeholders, ledger ids and digits per key.
 
-const enAll = { ...en, ...enBreakout };
-const koAll = { ...ko, ...koBreakout };
+const enAll = { ...en, ...enBreakout, ...enPool };
+const koAll = { ...ko, ...koBreakout, ...koPool };
 const keys = Object.keys(enAll) as (keyof typeof enAll)[];
 const placeholders = (text: string): string[] => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1] as string).sort();
 const ids = (text: string): string[] => [...new Set(text.match(/\b[AS]\d{3}\b/g) ?? [])].sort();

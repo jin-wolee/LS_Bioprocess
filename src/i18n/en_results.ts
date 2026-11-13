@@ -3,6 +3,7 @@
 export const enResults = {
   "results.heading": "What each record can reconstruct",
   "results.lead": "One block per architecture: each metric of the specification as the median over the seeds with its spread, the number of seeds behind it, its denominator and its status. The figures are simulation results under the inputs shown, not a prediction of a real plant, and they are not combined into one score.",
+  "pool.refused.text": "The pool-genealogy and shared-HPLC tables are not offered in this build. Their inputs rest on sources that have not all been re-read, and they go on a public page only when they are. A local build shows them, marked as not for publication.",
   "results.empty": "No run yet. Choose a setup and press Run.",
   "results.empty.link": "Go to Setup",
   "results.meets.warn": "The seed count is below the minimum of {min}: the report does not call this a comparison. Read each spread as that of a small sample of seeds.",

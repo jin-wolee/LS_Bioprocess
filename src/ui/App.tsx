@@ -221,6 +221,15 @@ export function App({ worker }: { worker: Worker }) {
     if (request) send(request satisfies Request);
   };
 
+  // S4 batch 6b (lab_ui.md section 27, item 8): the SC15 card of Results asks for its report when the reader presses its button, with the seeds of the result on screen, and nowhere else
+  const runSharedHplc = () => {
+    const seeds = state.results?.footer.seeds;
+    if (!seeds || seeds.length === 0) return;
+    const id = take();
+    dispatch({ type: "shared_hplc_started", id, seeds });
+    send({ type: "shared_hplc", id, seeds } satisfies Request);
+  };
+
   const showLineage = (f: LineageForm) => {
     const id = take();
     const request = lineageRequest(f, id);
@@ -326,7 +335,7 @@ export function App({ worker }: { worker: Worker }) {
           ) : (
             <T as="p" k="app.loading" />
           ))}
-        {route.screen === "results" && (ready ? <Results state={state} ready={ready} onCancel={cancel} /> : <T as="p" k="app.loading" />)}
+        {route.screen === "results" && (ready ? <Results state={state} ready={ready} onCancel={cancel} onSharedHplc={runSharedHplc} /> : <T as="p" k="app.loading" />)}
         {route.screen === "lineage" &&
           (ready && lineageNow ? <Lineage ready={ready} state={state} waiting={waiting} form={lineageNow} setForm={setLineageForm} onShow={showLineage} /> : <T as="p" k="app.loading" />)}
         {route.screen === "challenge" &&

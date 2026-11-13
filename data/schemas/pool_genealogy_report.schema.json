@@ -1,0 +1,258 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "pool_genealogy_report.schema.json",
+  "title": "PoolGenealogyReport",
+  "description": "The stochastic report of SC10, pool genealogy (docs/design/simulation_spec.md section 8 and 12.2 rule R8, 12.5): per architecture the median and the spread across seeds of the exact share and of the four exclusive shares of the pool samples that are not exact (no origin, extra origin, partial, result missing), each with its denominator, and the count of pool results measured after the horizon end. Reported, never gated: the report orders no architectures and carries no composite score, so no rank, score or winner key exists. The spread is a percentile range across seeds, not a confidence interval.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "experiment_id",
+    "scenario_id",
+    "engine_version",
+    "seeds",
+    "n_seeds",
+    "min_seeds",
+    "meets_min_seeds",
+    "interval",
+    "inputs",
+    "notes",
+    "architectures"
+  ],
+  "$defs": {
+    "number_or_null": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "row": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "metric",
+        "n_seeds",
+        "n_defined",
+        "median",
+        "lo",
+        "hi"
+      ],
+      "properties": {
+        "metric": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Path in the metric of the table: exact, shares.<one of the four>, after_horizon; a share contributes its value."
+        },
+        "n_seeds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "n_defined": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Seeds for which the value is defined (a share over a zero denominator is not)."
+        },
+        "median": {
+          "$ref": "#/$defs/number_or_null"
+        },
+        "lo": {
+          "$ref": "#/$defs/number_or_null",
+          "description": "Lower end of the spread across seeds (see the report's interval)."
+        },
+        "hi": {
+          "$ref": "#/$defs/number_or_null",
+          "description": "Upper end of the spread across seeds (see the report's interval)."
+        }
+      }
+    },
+    "denominator": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "metric",
+        "denominator",
+        "min",
+        "median",
+        "max"
+      ],
+      "properties": {
+        "metric": {
+          "type": "string",
+          "minLength": 1
+        },
+        "denominator": {
+          "type": "string",
+          "minLength": 1,
+          "description": "What the denominator counts, in words (spec section 8: no share without one)."
+        },
+        "min": {
+          "type": "number"
+        },
+        "median": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        }
+      }
+    }
+  },
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1"
+    },
+    "experiment_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "scenario_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "engine_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "seeds": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "description": "The seed list of the run, in order."
+    },
+    "n_seeds": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "min_seeds": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "The seed minimum of the report (A103)."
+    },
+    "meets_min_seeds": {
+      "type": "boolean"
+    },
+    "interval": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What lo and hi are."
+    },
+    "inputs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The inputs of the scenario that the result rests on, each with its ledger id in the text (invariant 3)."
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "architectures": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "role",
+          "ablated_flag",
+          "table",
+          "denominators"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "preset",
+              "ablation"
+            ]
+          },
+          "ablated_flag": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "table": {
+            "type": "object",
+            "description": "The seed-aggregate table of the architecture (the table of experiment 1, evaluate/aggregate.ts).",
+            "additionalProperties": false,
+            "required": [
+              "scenario_id",
+              "architecture",
+              "seeds",
+              "n_seeds",
+              "min_seeds",
+              "meets_min_seeds",
+              "interval",
+              "rows"
+            ],
+            "properties": {
+              "scenario_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "architecture": {
+                "type": "string",
+                "minLength": 1
+              },
+              "seeds": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "n_seeds": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "min_seeds": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "meets_min_seeds": {
+                "type": "boolean"
+              },
+              "interval": {
+                "type": "string",
+                "minLength": 1
+              },
+              "rows": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/row"
+                }
+              }
+            }
+          },
+          "denominators": {
+            "type": "array",
+            "minItems": 1,
+            "description": "The denominator of every share: its wording and its count across the seeds (spec section 8: no metric without one).",
+            "items": {
+              "$ref": "#/$defs/denominator"
+            }
+          }
+        }
+      }
+    }
+  }
+}

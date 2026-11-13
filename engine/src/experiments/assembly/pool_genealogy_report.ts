@@ -1,9 +1,12 @@
-import { INTERVAL_TEXT, aggregate, denominatorsOf } from "../../evaluate/aggregate.ts";
-import type { AggregateTable, Cell } from "../../evaluate/aggregate.ts";
+import { INTERVAL_TEXT, aggregate } from "../../evaluate/aggregate.ts";
+import type { Cell } from "../../evaluate/aggregate.ts";
 import type { PoolOriginMetric } from "../../evaluate/pool_origin.ts";
 import { ratio } from "../../evaluate/ratio.ts";
-import { quantile } from "../../evaluate/stats.ts";
+import type { PoolGenealogyReport } from "../../generated/pool_genealogy_report.schema";
+import { denominatorRows } from "./denominators.ts";
 import type { PoolGenealogyResult } from "./pool_genealogy.ts";
+
+export type { PoolGenealogyReport };
 
 // The report of SC10, pool genealogy (spec 8, 12.2 rule R8 and 12.5): per architecture the median and the spread across seeds of the exact share and of the four exclusive shares of the samples that are not
 // exact, each with its denominator, and the count of pool results measured after the horizon end. It is the seed-aggregate table of experiment 1 (evaluate/aggregate.ts), fed with the cells of the metric.
@@ -14,30 +17,6 @@ export interface PoolGenealogyReportHead {
   min_seeds: number;
   /** The preset whose ablations carry the id `<preset>_minus_<flag>` (architecture.ts `ablate`). */
   ablations_of: string;
-}
-
-export interface PoolGenealogyArchitecture {
-  id: string;
-  role: "preset" | "ablation";
-  ablated_flag: string | null;
-  table: AggregateTable;
-  /** The denominator of every share: its wording and its count across the seeds (spec 8: no metric without one). */
-  denominators: { metric: string; denominator: string; min: number; median: number; max: number }[];
-}
-
-export interface PoolGenealogyReport {
-  experiment_id: string;
-  scenario_id: string;
-  engine_version: string;
-  seeds: number[];
-  n_seeds: number;
-  min_seeds: number;
-  meets_min_seeds: boolean;
-  interval: string;
-  /** The inputs of the scenario that the result rests on, with their ledger ids (invariant 3). */
-  inputs: string[];
-  notes: string[];
-  architectures: PoolGenealogyArchitecture[];
 }
 
 const INPUTS = ["Protein A cycles (A052)", "pool titer (A230)", "pool SEC HMW share (A231 (provisional))", "cycle plan (A232)", "pooling plan (A233)", "pool sample delay (A234)"];
@@ -63,14 +42,14 @@ const cellOf = (scenario_id: string, architecture: string, seed: number, m: Pool
 export const buildPoolGenealogyReport = (result: PoolGenealogyResult, head: PoolGenealogyReportHead): PoolGenealogyReport => {
   const prefix = `${head.ablations_of}_minus_`;
   return {
-    experiment_id: "sc10", scenario_id: result.scenario_id, engine_version: result.engine_version, seeds: [...result.seeds], n_seeds: result.seeds.length, min_seeds: head.min_seeds,
+    schema_version: "1", experiment_id: "sc10", scenario_id: result.scenario_id, engine_version: result.engine_version, seeds: [...result.seeds], n_seeds: result.seeds.length, min_seeds: head.min_seeds,
     meets_min_seeds: result.seeds.length >= head.min_seeds, interval: INTERVAL_TEXT, inputs: INPUTS, notes: NOTES,
-    architectures: result.architectures.map((id, i): PoolGenealogyArchitecture => {
+    architectures: result.architectures.map((id, i): PoolGenealogyReport["architectures"][number] => {
       const cells = result.outcomes.map((o) => cellOf(result.scenario_id, id, o.seed, o.cells[i] as PoolOriginMetric));
       const ablation = id.startsWith(prefix);
       return {
         id, role: ablation ? "ablation" : "preset", ablated_flag: ablation ? id.slice(prefix.length) : null, table: aggregate(cells, head.min_seeds),
-        denominators: [...denominatorsOf(cells)].map(([metric, d]) => ({ metric, denominator: d.text, min: Math.min(...d.counts), median: quantile(d.counts, 0.5) as number, max: Math.max(...d.counts) })),
+        denominators: denominatorRows(cells),
       };
     }),
   };

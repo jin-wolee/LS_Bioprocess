@@ -1,0 +1,241 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "shared_hplc_report.schema.json",
+  "title": "SharedHplcReport",
+  "description": "The stochastic report of SC15, the shared HPLC (docs/design/simulation_spec.md section 8 and 12.5): per case (a queue policy and a changeover time) the median and the spread across seeds of hold_time of the HPLC visit by method (started share, median and 90th percentile), changeovers per staffed day, the setup share of the busy time and the utilisation with and without setup, each ratio with its denominator. They are truth quantities of one run, the same in every data architecture, so no architecture is recorded. Reported, never gated: the report orders no cases and carries no composite score, so no rank, score or winner key exists. The spread is a percentile range across seeds, not a confidence interval.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "experiment_id",
+    "engine_version",
+    "seeds",
+    "n_seeds",
+    "min_seeds",
+    "meets_min_seeds",
+    "interval",
+    "notes",
+    "cases"
+  ],
+  "$defs": {
+    "number_or_null": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "value",
+        "unit",
+        "ref"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "number"
+            }
+          ]
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "ref": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[AS][0-9]{3}$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The ledger id of the input; null for the queue policy, which a case names without one."
+        }
+      }
+    },
+    "row": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "metric",
+        "n_seeds",
+        "n_defined",
+        "median",
+        "lo",
+        "hi"
+      ],
+      "properties": {
+        "metric": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Path in the metrics of a case: hold_time.<method>.started, hold_time.<method>.median_s, hold_time.<method>.p90_s, changeovers, setup_share, utilisation.*; a ratio contributes its value."
+        },
+        "n_seeds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "n_defined": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Seeds for which the value is defined (a ratio over a zero denominator, or a median of no visit, is not)."
+        },
+        "median": {
+          "$ref": "#/$defs/number_or_null"
+        },
+        "lo": {
+          "$ref": "#/$defs/number_or_null",
+          "description": "Lower end of the spread across seeds (see the report's interval)."
+        },
+        "hi": {
+          "$ref": "#/$defs/number_or_null",
+          "description": "Upper end of the spread across seeds (see the report's interval)."
+        }
+      }
+    },
+    "denominator": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "metric",
+        "denominator",
+        "min",
+        "median",
+        "max"
+      ],
+      "properties": {
+        "metric": {
+          "type": "string",
+          "minLength": 1
+        },
+        "denominator": {
+          "type": "string",
+          "minLength": 1,
+          "description": "What the denominator counts, in words (spec section 8: no metric without one)."
+        },
+        "min": {
+          "type": "number"
+        },
+        "median": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        }
+      }
+    }
+  },
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1"
+    },
+    "experiment_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "engine_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "seeds": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "description": "The seed list of the run, in order."
+    },
+    "n_seeds": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "min_seeds": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "The seed minimum of the report (A103)."
+    },
+    "meets_min_seeds": {
+      "type": "boolean"
+    },
+    "interval": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What lo and hi are."
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "case_id",
+          "scenario_id",
+          "inputs",
+          "rows",
+          "denominators"
+        ],
+        "properties": {
+          "case_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "scenario_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "inputs": {
+            "type": "array",
+            "minItems": 1,
+            "description": "The inputs of the case printed beside its figures: the queue policy and the swept changeover time (A030, in seconds).",
+            "items": {
+              "$ref": "#/$defs/input"
+            }
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/row"
+            }
+          },
+          "denominators": {
+            "type": "array",
+            "minItems": 1,
+            "description": "The denominator of every ratio: its wording and its count across the seeds (spec section 8: no metric without one).",
+            "items": {
+              "$ref": "#/$defs/denominator"
+            }
+          }
+        }
+      }
+    }
+  }
+}

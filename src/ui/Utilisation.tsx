@@ -13,7 +13,7 @@ import { Label, T } from "./T.tsx";
 const PATH = /^utilisation\.per_(staffed_window|24h)\.(with|without)_setup$/;
 
 /** The staffed window and the full day, with and without setup time: the name of a figure, the window length (A098) shown beside the staffed window. */
-function WindowName({ window, setup, staffed }: { window: "staffed" | "24h"; setup: "with" | "without"; staffed: RefValue | undefined }) {
+export function WindowName({ window, setup, staffed }: { window: "staffed" | "24h"; setup: "with" | "without"; staffed: RefValue | undefined }) {
   return (
     <>
       <T k={window === "staffed" ? "util.window.staffed" : "util.window.day"} />

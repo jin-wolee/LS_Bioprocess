@@ -4,6 +4,7 @@ import type { enResults } from "./en_results.ts";
 export const koResults: Record<keyof typeof enResults, string> = {
   "results.heading": "각 기록이 복원할 수 있는 것",
   "results.lead": "아키텍처마다 블록 하나씩, 명세의 각 지표를 시드에 걸친 중앙값과 분포 범위, 그 뒤에 있는 시드 수, 분모, 상태와 함께 보여 줍니다. 표시된 수치는 표시된 입력 아래의 시뮬레이션 결과이며 실제 공장에 대한 예측이 아니고, 하나의 점수로 합치지도 않습니다.",
+  "pool.refused.text": "풀 계보와 공유 HPLC 표는 이 빌드에서 제공하지 않습니다. 이 표들의 입력은 아직 모두 재확인되지 않은 출처에 기대고 있고, 재확인되기 전에는 공개 페이지에 올리지 않습니다. 로컬 빌드는 이 표들을 공개용 아님으로 표시해 보여 줍니다.",
   "results.empty": "아직 실행한 결과가 없습니다. 설정을 고르고 실행을 누르세요.",
   "results.empty.link": "설정으로 가기",
   "results.meets.warn": "시드 수가 최소값 {min}에 못 미칩니다. 보고서는 이것을 비교라고 부르지 않습니다. 각 분포 범위를 적은 수의 시드 표본의 범위로 읽으세요.",

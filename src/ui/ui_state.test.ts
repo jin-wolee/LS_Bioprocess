@@ -15,7 +15,7 @@ const REPORT = { schema_version: "1", architectures: [] } as unknown as NonNulla
 const running = (): State => reduce(initial, { type: "run_started", id: 5 });
 
 describe("reduce", () => {
-  it("Given the initial state Then nothing is ready, the check is pending, there is no result, no run, no problem, no lineage view, no challenge, no break-out result, no plant, no check of the analyzer list yet and no run of the card of the one-flag experiment", () => {
+  it("Given the initial state Then nothing is ready, the check is pending, there is no result, no run, no problem, no lineage view, no challenge, no break-out result, no SC15 request, no plant, no check of the analyzer list yet and no run of the card of the one-flag experiment", () => {
     expect(initial).toEqual({
       ready: null,
       check: { state: "pending", detail: { runs_ms: [], truth: [], repeats_equal: false, cells_equal: false } },
@@ -31,6 +31,7 @@ describe("reduce", () => {
       fleet: { asked: null, verdict: null },
       seedCheck: { asked: null, verdict: null },
       oneFlag: { running: null, progress: null, result: null, problem: null },
+      sharedHplc: { running: null, asked: null, answer: null, problem: null },
     });
   });
 

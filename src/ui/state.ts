@@ -1,8 +1,10 @@
-import type { CheckDetail, CheckState, FleetProblem, Request, Response, ResultFooter, RunSummary, UtilisationView } from "../protocol.ts";
+import type { CheckDetail, CheckState, FleetProblem, PoolGenealogyResult, Request, Response, ResultFooter, RunSummary, UtilisationView } from "../protocol.ts";
 import { initialPlant, reducePlant } from "../plant/plant_state.ts";
 import type { PlantPageAction, PlantState } from "../plant/plant_state.ts";
 import { initialOneFlag, isAboutOneFlag, reduceOneFlag } from "./one_flag_state.ts";
 import type { OneFlagAction, OneFlagState } from "./one_flag_state.ts";
+import { initialSharedHplc, reduceSharedHplc } from "./shared_hplc_state.ts";
+import type { SharedHplcAction, SharedHplcState } from "./shared_hplc_state.ts";
 import { initialBreakout, initialChallenge, initialLineage, problemOf, reduceBreakout, reduceChallenge, reduceLineage } from "./one_seed_state.ts";
 import type { BreakoutState, ChallengeState, LineageState, OneSeedAction, Problem } from "./one_seed_state.ts";
 
@@ -22,6 +24,8 @@ export interface ResultInfo {
   /** A full run: the report of the experiment, its utilisation by analyzer profile and what it was run with. */
   report?: NonNullable<Extract<Response, { type: "result" }>["report"]>;
   utilisation?: UtilisationView;
+  /** A run of a scenario with a downstream block (S4 batch 6b): the SC10 report beside the run's own, and the inputs it rests on. */
+  pool_genealogy?: PoolGenealogyResult;
   footer: ResultFooter;
 }
 
@@ -66,9 +70,11 @@ export interface State {
   seedCheck: { asked: { id: number; key: string } | null; verdict: { key: string; reason: string | null } | null };
   /** A3: the run of the card on Home, with a state of its own (one_flag_state.ts). */
   oneFlag: OneFlagState;
+  /** S4 batch 6b: the SC15 request of Results (shared_hplc_state.ts). */
+  sharedHplc: SharedHplcState;
 }
 
-export type Action = Response | OneSeedAction | PlantPageAction | { type: "worker_error"; message: string } | { type: "worker_timeout" } | { type: "run_started"; id: number } | { type: "fleet_asked"; id: number; key: string } | { type: "seed_asked"; id: number; key: string } | { type: "seed_clear" } | { type: "seed_edited" } | OneFlagAction;
+export type Action = Response | OneSeedAction | PlantPageAction | { type: "worker_error"; message: string } | { type: "worker_timeout" } | { type: "run_started"; id: number } | { type: "fleet_asked"; id: number; key: string } | { type: "seed_asked"; id: number; key: string } | { type: "seed_clear" } | { type: "seed_edited" } | OneFlagAction | SharedHplcAction;
 
 export const initial: State = {
   ready: null,
@@ -85,6 +91,7 @@ export const initial: State = {
   fleet: initialFleet,
   seedCheck: { asked: null, verdict: null },
   oneFlag: initialOneFlag,
+  sharedHplc: initialSharedHplc,
 };
 
 /** The run in flight is over when a message about it ends it. */
@@ -99,6 +106,8 @@ export const reduce = (state: State, action: Action): State => {
   const withOneSeed = (next: State): State => ({ ...next, lineage: reduceLineage(state.lineage, action as Response | OneSeedAction), challenge: reduceChallenge(state.challenge, action as Response | OneSeedAction), breakout: reduceBreakout(state.breakout, action as Response | OneSeedAction) });
   // A3: the card on Home has a run of its own: what is about its id is folded into its state and touches nothing else, and nothing about another request touches it
   if (action.type === "one_flag_started" || isAboutOneFlag(state.oneFlag, action)) return { ...state, oneFlag: reduceOneFlag(state.oneFlag, action as Parameters<typeof reduceOneFlag>[1]) };
+  // S4 batch 6b: the SC15 card of Results has a request of its own: what is about its id is folded into its state and touches nothing else (an error of its request is not the page's problem)
+  if (action.type === "shared_hplc_started" || action.type === "shared_hplc_result" || (action.type === "error" && action.id !== null && action.id === state.sharedHplc.running)) return { ...state, sharedHplc: reduceSharedHplc(state.sharedHplc, action) };
   switch (action.type) {
     case "challenge_ready":
       // the lineage view and the truth overlay of a run with the key the challenge answered with go (lab_ui.md section 4, rule 2)
@@ -147,11 +156,11 @@ export const reduce = (state: State, action: Action): State => {
       // only the answer to the newest request is kept: an older one that arrives last must not replace it
       return state.fleet.asked !== null && action.id === state.fleet.asked.id ? { ...state, fleet: { ...state.fleet, verdict: { key: state.fleet.asked.key, problems: action.problems } } } : state;
     case "run_started":
-      return { ...state, results: null, running: action.id, progress: null, problem: null };
+      return { ...state, results: null, running: action.id, progress: null, problem: null, sharedHplc: initialSharedHplc };
     case "progress":
       return action.id === state.running ? { ...state, progress: { id: action.id, done: action.done, total: action.total } } : withOneSeed(state);
     case "result": {
-      const info: ResultInfo = { id: action.id, ...(action.summary && { summary: action.summary }), ...(action.report && { report: action.report }), ...(action.utilisation && { utilisation: action.utilisation }), footer: action.footer };
+      const info: ResultInfo = { id: action.id, ...(action.summary && { summary: action.summary }), ...(action.report && { report: action.report }), ...(action.utilisation && { utilisation: action.utilisation }), ...(action.pool_genealogy && { pool_genealogy: action.pool_genealogy }), footer: action.footer };
       return { ...state, ...(action.report ? { results: info } : { home: info }), ...over(state, action.id), problem: null };
     }
     case "error":

@@ -72,4 +72,5 @@ export const READY: ReadyInfo = {
     { id: "c_context_minus_audit_trail", sample: false, decision: false },
   ],
   breakout: null,
+  pool: null,
 };

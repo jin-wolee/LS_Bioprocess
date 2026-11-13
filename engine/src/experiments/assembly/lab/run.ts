@@ -7,6 +7,8 @@ import { loadScenario } from "../../../scenario.ts";
 import { ENGINE_VERSION, logHash } from "../../../trace.ts";
 import { rosterOf, seedInputFromRun } from "../from_run.ts";
 import type { OpenLoopResult, SeedOutcome } from "../open_loop.ts";
+import type { PoolGenealogyReport } from "../pool_genealogy_report.ts";
+import type { PoolGenealogySeed } from "../pool_genealogy.ts";
 import { entryConfigFor, rawSetupFor } from "../raw_setup.ts";
 import { buildReport } from "../report.ts";
 import { runSeed } from "../run_seed.ts";
@@ -17,6 +19,7 @@ import { evaluationRefs } from "./catalogue.ts";
 import type { RefValue } from "./catalogue.ts";
 import { analyzerPlan, rawLayerDoc, scenarioConfig, scenarioDoc, scenarioDocument } from "./setup.ts";
 import type { LabData, ScenarioExtras } from "./setup.ts";
+import { poolReportOf, poolSeedOf } from "./pool_report.ts";
 import { ablationBaseId, architecturesOf } from "./spec.ts";
 import type { RunSpec } from "./spec.ts";
 import { utilisationView } from "./utilisation.ts";
@@ -40,7 +43,7 @@ export interface RunHooks {
 }
 
 export type LabRun =
-  | { ok: true; report: ExperimentReport; utilisation: UtilisationView; inputs: RefValue[] }
+  | { ok: true; report: ExperimentReport; utilisation: UtilisationView; inputs: RefValue[]; pool_genealogy?: { report: PoolGenealogyReport; inputs: RefValue[] } }
   | { ok: false; reason: "cancelled"; done: number };
 
 /** The inputs a result prints: the inputs of the metrics, each scenario setting the reader changed, and the zone of the raw layer when a capture path is named. */
@@ -94,6 +97,7 @@ export const runLab = async (data: LabData, spec: RunSpec, hooks: RunHooks = {},
 
   const review = { timing: "next_shift_start" as const, reject_also: [] as string[] };
   const outcomes: SeedOutcome[] = [];
+  const pool: PoolGenealogySeed[] = [];
   for (const seed of spec.seeds) {
     if (hooks.isCancelled?.()) return { ok: false, reason: "cancelled", done: outcomes.length };
     const run = runScenario({ ...config, seed });
@@ -102,6 +106,8 @@ export const runLab = async (data: LabData, spec: RunSpec, hooks: RunHooks = {},
     const after = await logHash(run.events);
     if (after !== truth_log_hash) throw new Error(`lab run: the truth log of seed ${seed} changed while the architectures were recorded (${truth_log_hash} before, ${after} after)`);
     outcomes.push({ seed, truth_log_hash, key_text: out.key_text, cells: out.cells, hold_limit: out.hold_limit });
+    // a scenario with a downstream block (S4): the origin of each pool sample from the records just made, for the SC10 table of Results (docs/design/lab_ui.md section 27, item 8)
+    if (config.downstream) pool.push(poolSeedOf(seed, truth_log_hash, run.events, config.process.horizon_s, architectures, out.datasets));
     hooks.onProgress?.(outcomes.length, spec.seeds.length);
     await yieldToLoop();
   }
@@ -112,5 +118,6 @@ export const runLab = async (data: LabData, spec: RunSpec, hooks: RunHooks = {},
     // utilisation is read from the shared truth run, so the cells of the first architecture stand for all
     utilisation: utilisationView(outcomes.flatMap((o) => (o.cells[0] ? [o.cells[0]] : []))),
     inputs: inputsOf(data, spec, actions),
+    ...(config.downstream && { pool_genealogy: poolReportOf(data, spec.scenario, config.scenario_id, spec.seeds, architectures, pool) }),
   };
 };

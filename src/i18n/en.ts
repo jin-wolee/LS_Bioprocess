@@ -1,4 +1,5 @@
 import { BREAKOUT_PUBLIC } from "../generated/breakout_public.ts";
+import { POOL_PUBLIC } from "../pool_offer.ts";
 // English texts of the lab (docs/design/lab_ui.md section 10): the source of the dictionary. A flat object, keys by screen, {name} placeholders. src/i18n/ko.ts is typed against it, so a
 // missing Korean key is a type error. A text holds no digit: every number on the page is an input with a ledger id (<Ref>), a simulation result (<ResultBlock>) or a label (invariant 3).
 // Strings that come from the engine (error messages, the reason of the check) are data and are shown verbatim in a lang="en" element under a translated label.
@@ -7,6 +8,7 @@ import { enChallenge } from "./en_challenge.ts";
 import { enLineage } from "./en_lineage.ts";
 import { enNotes } from "./en_notes.ts";
 import { enOneFlag } from "./en_oneflag.ts";
+import { enPool } from "./en_pool.ts";
 import { enAct } from "./en_act.ts";
 import { enDrill } from "./en_drill.ts";
 import { enItems } from "./en_items.ts";
@@ -103,7 +105,7 @@ export const enBase = {
   "grade.provisional": "provisional",
 } as const;
 
-const dictionary = { ...enBase, ...enSetup, ...enResults, ...enNotes, ...enLineage, ...enChallenge, ...((import.meta.env.VITE_LAB_LOCAL === "1" || BREAKOUT_PUBLIC) ? enBreakout : {}), ...enPlant, ...enDrill, ...enAct, ...enItems, ...enTour, ...enOneFlag } as const;
+const dictionary = { ...enBase, ...enSetup, ...enResults, ...enNotes, ...enLineage, ...enChallenge, ...((import.meta.env.VITE_LAB_LOCAL === "1" || BREAKOUT_PUBLIC) ? enBreakout : {}), ...((import.meta.env.VITE_LAB_LOCAL === "1" || POOL_PUBLIC) ? enPool : {}), ...enPlant, ...enDrill, ...enAct, ...enItems, ...enTour, ...enOneFlag } as const;
 
-export type Key = keyof typeof dictionary | keyof typeof enBreakout;
+export type Key = keyof typeof dictionary | keyof typeof enBreakout | keyof typeof enPool;
 export const en = dictionary as Record<Key, string>;

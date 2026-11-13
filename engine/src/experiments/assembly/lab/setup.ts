@@ -27,6 +27,11 @@ export interface LabData {
   decision?: { scenario: unknown; experiment: unknown };
   /** The Break-out screen (lab_ui.md section 3, S3g): the SC12 scenarios by scenario id, the event-type profiles they name and the parsed SC12 config (its seed list). Absent: the build does not offer the screen. */
   breakout?: { scenarios: Readonly<Record<string, unknown>>; profiles: readonly unknown[]; experiment: unknown };
+  /**
+   * The SC15 config (S4 batch 6b, lab_ui.md section 27, item 8): the parsed `experiments/sc15.json`, whose cases run on a scenario and a profile that `scenarios` and `lookup` bundle too. Absent: the build refuses
+   * the pool-genealogy and shared-HPLC reports (the public build while a source of their inputs is below main-reread), and bundles none of those files.
+   */
+  pool?: { sharedHplc: unknown };
 }
 
 /** The parts of a RunSpec that change the scenario beyond its settings. */

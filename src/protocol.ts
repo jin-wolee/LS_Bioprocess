@@ -4,12 +4,14 @@ import type { BreakoutOffer, BreakoutResult, DecisionRecordView, LineageView, Re
 export type * from "./protocol_spec.ts";
 export type * from "./protocol_plant.ts";
 export type * from "./protocol_views.ts";
+export type * from "./protocol_pool.ts";
 import type { ExperimentReport } from "../engine/src/generated/experiment_report.schema";
+import type { PoolGenealogyReport, SharedHplcReport } from "./protocol_pool.ts";
 
 // The messages between the page and the Worker (docs/design/lab_ui.md section 4). Plain data only (structuredClone-safe): no function, no class instance, no truth.
 // Types only: the page imports this file for its shapes and the Worker implements it. S3b built the start-up messages and the `run` request in its Home form; S3c's Setup batch adds
 // the full `ready`, the full `run` (architectures, seeds, the two profile lists, the capture path), `progress` and `cancel`. S3e adds `lineage` and the `challenge_*` requests with their
-// answers. S3g adds `breakout` and `breakout_result` (the Break-out screen). The page imports no engine module, so the shapes of the views are declared here and the Worker's plain data is assignable to them.
+// answers. S3g adds `breakout` and `breakout_result` (the Break-out screen). S4 batch 6b adds `shared_hplc` and `shared_hplc_result`, and `pool_genealogy` in `result`. The page imports no engine module, so the shapes of the views are declared here and the Worker's plain data is assignable to them.
 
 /** page -> Worker */
 export type Request =
@@ -30,7 +32,9 @@ export type Request =
   | { type: "plant_run"; id: number; epoch: number; spec: PlantSpec | PlantCaseSpec }
   | { type: "plant_record"; id: number; epoch: number; architecture: string; sample_id: string }
   // the picks the plant offers (plant_ui.md section 6, rule 8): a pick of a unit waits and the Worker refuses it as `invalid_spec`; `{ breakout: true }` (P7b) is answered for a break-out case only
-  | { type: "plant_truth"; id: number; epoch: number; pick: { sample_id: string } | { halls: true } | { breakout: true } };
+  | { type: "plant_truth"; id: number; epoch: number; pick: { sample_id: string } | { halls: true } | { breakout: true } }
+  // S4 batch 6b (lab_ui.md section 27, item 8): the SC15 report of the shared HPLC over the seeds of the run on screen; refused in a build that does not offer it
+  | { type: "shared_hplc"; id: number; seeds: number[] };
 
 export type ChallengeVariant = "sample" | "decision";
 
@@ -135,6 +139,18 @@ export interface ResultFooter {
   check: CheckState;
 }
 
+/** The offer of the pool-genealogy and shared-HPLC reports (lab_ui.md section 27, item 8): the scenario the cases of SC15 run on, and their ids in config order. */
+export interface PoolOffer {
+  scenario: string;
+  cases: string[];
+}
+
+/** A report of S4 with the inputs it rests on, each with its ledger id (invariant 3). */
+export interface PoolGenealogyResult {
+  report: PoolGenealogyReport;
+  inputs: RefValue[];
+}
+
 export type ErrorCode = "invalid_spec" | "engine_error" | "cancelled" | "locked" | "refused";
 
 /** Worker -> page */
@@ -155,13 +171,15 @@ export type Response =
       challenge_records: { id: string; sample: boolean; decision: boolean }[];
       /** Null when the build bundles no break-out data: the public build while a source of the screen is below main-reread. */
       breakout: BreakoutOffer | null;
+      /** Null when the build refuses the pool-genealogy and shared-HPLC reports: the public build while a source of their inputs is below main-reread. */
+      pool: PoolOffer | null;
     }
   | { type: "check"; state: CheckState; detail: CheckDetail }
   | { type: "progress"; id: number; done: number; total: number }
   // U2: the answer to `fleet_check`, the id echoed; empty `problems` means the engine would load this list
   | { type: "seed_checked"; id: number; reason: string | null }
   | { type: "fleet_checked"; id: number; problems: FleetProblem[] }
-  | { type: "result"; id: number; summary?: RunSummary; report?: ExperimentReport; utilisation?: UtilisationView; footer: ResultFooter }
+  | { type: "result"; id: number; summary?: RunSummary; report?: ExperimentReport; utilisation?: UtilisationView; /** A run of a scenario with a downstream block (S4): the SC10 report beside the run's own. */ pool_genealogy?: PoolGenealogyResult; footer: ResultFooter }
   // `key` (audit A1, F7; lab_ui.md section 4, rule 2): the key of the truth of the run, its actions stripped; the page empties what it holds of a run whose key a challenge answers with
   // `inputs` (S4, lab_ui.md section 27, item 2): the inputs the figures of a pool sample rest on; absent for a routine sample
   | { type: "lineage"; id: number; view: LineageView; sample_ids: string[]; inputs?: RefValue[]; key: string }
@@ -169,6 +187,7 @@ export type Response =
   | { type: "sample_record"; id: number; sample: SampleRecord }
   | { type: "challenge_reveal"; id: number; reveal: Reveal }
   | { type: "breakout_result"; id: number; result: BreakoutResult }
+  | { type: "shared_hplc_result"; id: number; report: SharedHplcReport; inputs: RefValue[] }
   /** The truth run and the record of the first architecture of the spec: `plan.records` holds that one hall and `hashes.cells` its digest. The others follow as `plant_halls`. */
   | { type: "plant_ready"; id: number; epoch: number; plan: ScenePlan; resume_at: number; hashes: { truth: string; cells: Record<string, string> }; checks: { prefix_equal: boolean | null; truth_equal: boolean | null }; key: string; action_truth_key?: string }
   /** One hall that was not ready with `plant_ready`, in the order of the spec: its record for the plan and the digest of its metric cells. A newer epoch cancels the halls still pending. */

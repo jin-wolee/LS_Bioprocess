@@ -31,10 +31,12 @@ import evaluation from "../../data/scenarios/evaluation/default.json";
 import experiment1 from "../../data/scenarios/experiments/experiment1.json";
 import experiment2 from "../../data/scenarios/experiments/experiment2.json";
 import sc12Experiment from "../../data/scenarios/experiments/sc12.json";
+import sc15 from "../../data/scenarios/experiments/sc15.json";
 import { BREAKOUT_PUBLIC } from "../generated/breakout_public.ts";
+import { POOL_PUBLIC } from "../pool_offer.ts";
 import rawLayer from "./raw_layer.json";
 
-// The JSON the Worker bundles: the scenarios of the Setup picker (the four of S3 and, from S4 batch 6, the pool genealogy of SC10, whose analyzer profile hplc_titer_sec is bundled with the others), the profiles they and the Setup lists can name, the dialects of the raw layer, the three architecture presets,
+// The JSON the Worker bundles: the scenarios of the Setup picker (the four of S3 and, in a build that offers it, the pool genealogy of SC10 with its analyzer profile hplc_titer_sec), the profiles they and the Setup lists can name, the dialects of the raw layer, the three architecture presets,
 // the evaluation settings, the seed list of experiment 1 and the lab's own raw-layer inputs; and, for the decision variant of the challenge (lab_ui.md section 9), SC8 and the experiment 2
 // config (its seed list), which the Setup picker does not offer. The engine reads no file (spec section 3), so Vite imports them here and the Worker hands them over as they are. A scenario,
 // profile or preset the lab does not offer is not imported, so it is not shipped.
@@ -42,7 +44,15 @@ import rawLayer from "./raw_layer.json";
 // S3g: the Break-out screen's files (the six SC12 scenarios, the pool variant of S4 among them, the two event-type profiles and the SC12 config, whose seed list the screen offers) are bundled only when the build offers the
 // screen (src/breakout_offer.ts): the public build while a source of the screen is below main-reread refuses it (ADR-0013), and then none of these figures ships.
 
-const PROFILE_DOCS: readonly (Record<string, unknown> & { kind: string; profile_id: string })[] = [benchManual, microMini, pilot, allinoneAtline, hplc, hplcTiterSec, splitAnalyzers, experienced, trainee];
+// S4 batch 6b (lab_ui.md section 27, item 8): SC10, the profile it runs on and the SC15 config are bundled only when the build offers the pool reports (src/pool_offer.ts): the public build while a source of their inputs is
+// below main-reread refuses them as it refuses the Break-out files, and then none of their figures ships.
+/** The SC10 files, or none: a build that refuses the pool reports holds none of them. */
+const POOL =
+  !(import.meta.env.VITE_LAB_LOCAL === "1" || POOL_PUBLIC) // the rule of src/pool_offer.ts, written so that a bundler folds it and drops the files below
+    ? undefined
+    : { scenario: sc10, profile: hplcTiterSec, sharedHplc: sc15 };
+
+const PROFILE_DOCS: readonly (Record<string, unknown> & { kind: string; profile_id: string })[] = [benchManual, microMini, pilot, allinoneAtline, hplc, ...(POOL ? [POOL.profile] : []), splitAnalyzers, experienced, trainee];
 
 /** The Break-out files, or none: the screen's data is in a build only when the build offers the screen. */
 const BREAKOUT =
@@ -56,13 +66,13 @@ const BREAKOUT =
 
 /** Every bundled document, for the tests that check what ships (the ledger ids they name). */
 export const SHIPPED: readonly unknown[] = [
-  defaultScenario, sc02, sc03, sc05, sc08, sc10, ...PROFILE_DOCS, allinoneCsv, cdsTable, counterCsv, aManual, bLimsLite, cContext, evaluation, experiment1, experiment2, rawLayer,
+  defaultScenario, sc02, sc03, sc05, sc08, ...(POOL ? [POOL.scenario, POOL.sharedHplc] : []), ...PROFILE_DOCS, allinoneCsv, cdsTable, counterCsv, aManual, bLimsLite, cContext, evaluation, experiment1, experiment2, rawLayer,
   ...(BREAKOUT ? [...Object.values(BREAKOUT.scenarios), ...BREAKOUT.profiles, BREAKOUT.experiment] : []),
 ];
 
 // Typed structurally: src/worker/worker.ts hands it to the lab functions as their LabData, and the compiler checks the shape there (this file may not import the engine).
 export const LAB_DATA = {
-  scenarios: { default: defaultScenario, sc02_shift_burst: sc02, sc03_feed_in_gap: sc03, sc05_one_analyzer_down: sc05, sc10_pool_genealogy: sc10 },
+  scenarios: { default: defaultScenario, sc02_shift_burst: sc02, sc03_feed_in_gap: sc03, sc05_one_analyzer_down: sc05, ...(POOL && { sc10_pool_genealogy: POOL.scenario }) },
   lookup: (kind: string, id: string): unknown => {
     const profile = PROFILE_DOCS.find((p) => p.kind === kind && p.profile_id === id);
     if (profile === undefined) throw new Error(`no bundled ${kind} profile ${id}`);
@@ -76,4 +86,5 @@ export const LAB_DATA = {
   rawLayer,
   decision: { scenario: sc08, experiment: experiment2 },
   ...(BREAKOUT && { breakout: BREAKOUT }),
+  ...(POOL && { pool: { sharedHplc: POOL.sharedHplc } }),
 };
