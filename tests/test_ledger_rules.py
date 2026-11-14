@@ -90,6 +90,17 @@ def test_public_gate_covers_nested_design_and_adr_files():
     assert check_references("docs/designated/page.md", "See S001.", sources, {}) == []
 
 
+def test_public_gate_covers_the_model_card_and_the_case_write_ups():
+    # S5 batch 1: the model card (docs/model_card.md, .ko.md) and every case write-up under docs/case/ are public text, so a citation of a source below main-reread needs its own label there too
+    from ledger_rules import check_references
+
+    sources = {"S001": {"verification": "snippet"}}
+    for path in ("docs/model_card.md", "docs/model_card.ko.md", "docs/case/sc03_feed_in_gap.md", "docs/case/sc03_feed_in_gap.ko.md", "docs/case/another_case.md"):
+        assert any("S001" in e and "not main-reread" in e for e in check_references(path, "See S001.", sources, {})), path
+        assert check_references(path, "See S001 (provisional).", sources, {}) == [], path
+    assert check_references("docs/cases/page.md", "See S001.", sources, {}) == []
+
+
 def test_only_each_adjacent_label_exempts_its_reference():
     from ledger_rules import check_references
 

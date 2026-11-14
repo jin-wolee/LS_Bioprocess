@@ -38,8 +38,8 @@ def inventory() -> list[str]:
 
 
 def prose(text: str) -> str:
-    """The README without fenced code blocks and inline code."""
-    return re.sub(r"`[^`\n]*`", "", re.sub(r"```.*?```", "", text, flags=re.S))
+    """The README without fenced code blocks, inline code and the targets of links (a file name is not a number of the domain, S5 batch 1: docs/case/sc03_feed_in_gap.md)."""
+    return re.sub(r"\]\([^)\n]*\)", "]", re.sub(r"`[^`\n]*`", "", re.sub(r"```.*?```", "", text, flags=re.S)))
 
 
 def section(text: str, heading: str) -> str:
@@ -195,6 +195,17 @@ def test_it_points_at_the_design_notes_instead_of_repeating_them():
         assert f"`{note}`" in compared and (REPO / note).is_file()
     assert README.rstrip().endswith("For more depth, read the [design notes](docs/design/) and the [decisions](docs/adr/).")  # the last line
     assert (REPO / "docs" / "design").is_dir() and (REPO / "docs" / "adr").is_dir()
+
+
+def test_the_closing_paragraph_links_the_model_card_and_the_case_write_up_in_one_line_before_the_design_notes():
+    # S5 batch 1: one link line, in the place where the README lists its documents; the last line stays the one above
+    closing = README.rstrip().split("\n\n")[-1].splitlines()
+    assert closing == [
+        "Read the [model card](docs/model_card.md) for what the simulator is and is not, and the [case write-up](docs/case/sc03_feed_in_gap.md) for one sample that loses its process context.",
+        "For more depth, read the [design notes](docs/design/) and the [decisions](docs/adr/).",
+    ]
+    for path in ("docs/model_card.md", "docs/case/sc03_feed_in_gap.md"):
+        assert (REPO / path).is_file(), path
 
 
 def test_it_names_neither_the_earlier_repository_nor_a_pages_address_of_another_repository():

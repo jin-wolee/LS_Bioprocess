@@ -222,4 +222,5 @@ A와 B는 정확한 복원이 요구하는 채취 시각과, 실행에서 장비
 
 코드는 MIT 라이선스입니다(`LICENSE`). `docs/`, `docs/prompts/`, 해설 페이지의 글, 그림, 데이터 표는 CC BY 4.0입니다(`docs/LICENSE-docs.md`). `docs/media/`의 스크린샷과 애니메이션은 `docs/`의 그림입니다. 장부에 인용한 출처는 각자의 조건을 따르며, 장부에는 짧은 인용과 링크만 담습니다(ADR-0008).
 
+시뮬레이터가 무엇이고 무엇이 아닌지는 [모델 카드](docs/model_card.ko.md)에서, 시료 하나가 공정 맥락을 잃는 과정은 [사례 설명](docs/case/sc03_feed_in_gap.ko.md)에서 읽을 수 있습니다.
 더 깊이 알고 싶다면 [설계 노트](docs/design/)와 [결정 기록](docs/adr/)을 읽으세요.

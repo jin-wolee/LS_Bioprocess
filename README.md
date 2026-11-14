@@ -222,4 +222,5 @@ The engine is also compared with a second implementation. The database schema (`
 
 Code is under the MIT licence (`LICENSE`). Text, figures and data tables in `docs/`, `docs/prompts/` and the explainer are under CC BY 4.0 (`docs/LICENSE-docs.md`); the screenshots and animations in `docs/media/` are figures of `docs/`. Sources cited in the ledgers keep their own terms; the ledgers hold only short quotes and links (ADR-0008).
 
+Read the [model card](docs/model_card.md) for what the simulator is and is not, and the [case write-up](docs/case/sc03_feed_in_gap.md) for one sample that loses its process context.
 For more depth, read the [design notes](docs/design/) and the [decisions](docs/adr/).

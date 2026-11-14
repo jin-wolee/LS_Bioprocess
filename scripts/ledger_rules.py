@@ -17,7 +17,7 @@ PROVISIONAL_AFTER = re.compile(
     r"`?(?:에서|으로|은|는|이|가|을|를|의|과|와|로|에|도|만)?\)?(?:\s*,\s*|\s+)(?:\(provisional\)|provisional\b)",
     re.I,
 )
-PUBLIC_NUMBER_FILES = ("README.md", "README.ko.md", "docs/research/README.md", "site/infographic/index.html")  # numbers here need main-reread sources
+PUBLIC_NUMBER_FILES = ("README.md", "README.ko.md", "docs/model_card.md", "docs/model_card.ko.md", "docs/research/README.md", "site/infographic/index.html")  # numbers here need main-reread sources
 LEDGER_FILES = {"docs/research/sources.yaml", "docs/research/assumptions.yaml"}  # they define ids, so they are not checked as references
 
 
@@ -129,7 +129,7 @@ def check_references(rel: str, text: str, sources: dict, assumptions: dict) -> l
         known = sources if ref.startswith("S") else assumptions
         if ref not in known:
             errors.append(f"{rel}: references unknown {ref}")
-    if rel in PUBLIC_NUMBER_FILES or rel.startswith(("docs/design/", "docs/adr/")):
+    if rel in PUBLIC_NUMBER_FILES or rel.startswith(("docs/design/", "docs/adr/", "docs/case/")):
         errors += check_public_numbers(rel, text, sources, assumptions)
     return errors
 

@@ -104,9 +104,10 @@ def test_it_has_the_same_links_with_the_switch_pointing_at_the_other_file():
     def targets(text: str) -> list[str]:
         return [t for t in links(text) if not t.startswith("#")]  # the anchors of the table of contents are the Korean headings' own (above)
 
+    korean_file = {"docs/model_card.md": "docs/model_card.ko.md", "docs/case/sc03_feed_in_gap.md": "docs/case/sc03_feed_in_gap.ko.md"}  # S5 batch 1: the Korean README links the Korean pages
     en = [t if t != "README.ko.md" else "README.md" for t in targets(README)]
-    assert targets(KO) == en
-    assert en == ["README.md", SITE, SITE + "lab/", "docs/design/", "docs/adr/"]
+    assert targets(KO) == [korean_file.get(t, t) for t in en]
+    assert en == ["README.md", SITE, SITE + "lab/", "docs/model_card.md", "docs/case/sc03_feed_in_gap.md", "docs/design/", "docs/adr/"]
     assert len(links(KO)) == len(links(README))
 
 
@@ -234,6 +235,16 @@ def test_it_says_the_sql_and_simpy_track_was_written_by_ai_and_where_its_agreeme
     assert "명세를 쓴 모델 계열에서 독립적이지는 않습니다" in how
     assert "푸시와 공개는 저자만 하며" in how
     assert "저자가 직접 작성" not in how and "저자가 쓴" not in how  # the claim of ADR-0010 for these files is gone
+
+
+def test_the_closing_paragraph_links_the_korean_model_card_and_case_write_up_in_one_line_before_the_design_notes():
+    closing = KO.rstrip().split("\n\n")[-1].splitlines()
+    assert closing == [
+        "시뮬레이터가 무엇이고 무엇이 아닌지는 [모델 카드](docs/model_card.ko.md)에서, 시료 하나가 공정 맥락을 잃는 과정은 [사례 설명](docs/case/sc03_feed_in_gap.ko.md)에서 읽을 수 있습니다.",
+        "더 깊이 알고 싶다면 [설계 노트](docs/design/)와 [결정 기록](docs/adr/)을 읽으세요.",
+    ]
+    for path in ("docs/model_card.ko.md", "docs/case/sc03_feed_in_gap.ko.md"):
+        assert (REPO / path).is_file(), path
 
 
 def test_it_states_the_two_licences_and_the_files_that_hold_them_and_ends_on_the_design_notes():
