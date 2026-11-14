@@ -277,6 +277,7 @@ svg .hatch-line { stroke: var(--pen1); stroke-width: 1.4; }
 svg .box-ok { fill: var(--ok-bg); stroke: var(--ok); }
 svg .box-dev { fill: var(--dev-bg); stroke: var(--dev); }
 svg .halo { stroke: var(--surface); stroke-width: 3; paint-order: stroke; }
+svg .halo-w { stroke: var(--surface); stroke-width: 8; stroke-linejoin: round; paint-order: stroke; } /* masks a dashed line that runs behind a label, spaces between its words included */
 
 /* timeline controls and readout */
 .tl-control { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .8rem; align-items: center; margin: 1rem 0 .5rem; }
@@ -312,10 +313,30 @@ input[type="range"] { width: 100%; min-height: 2rem; accent-color: var(--pen2); 
 .steps li::before { content: counter(st); position: absolute; left: .75rem; top: .55rem; font: 700 .85rem var(--font-mono); color: var(--fg-2); }
 html[data-story="on"] .steps li.is-active { border-left-color: var(--pen2); background: var(--pen2-bg); }
 html[data-story="on"] .steps li { min-height: 5.5rem; }
-html[data-story="on"] [data-step] { opacity: .35; }
-html[data-story="on"] [data-step].is-active { opacity: 1; }
-@media (prefers-reduced-motion: no-preference) { html[data-story="on"] [data-step], .steps li { transition: opacity .25s, background-color .25s; } }
-@media (min-width: 60rem) { html[data-story="on"] .story-fig { position: sticky; top: .5rem; z-index: 2; } }
+/* What is not the active step is dimmed by colour, never by opacity (opacity put its text at about 1.7 to 2.2 to 1): the text of a quiet step takes --fg-2, which keeps well over 4.5 to 1 in every theme, and its
+   strokes and fills take the quiet tokens; the active step keeps the pens and gets the accent outline on its nodes. */
+html[data-story="on"] [data-step]:not(.is-active) text { fill: var(--fg-2); }
+html[data-story="on"] [data-step]:not(.is-active) .node { fill: var(--surface-2); stroke: var(--line); }
+html[data-story="on"] [data-step]:not(.is-active) :is(.edge, .p1, .p2) { stroke: var(--line-2); }
+html[data-story="on"] [data-step]:not(.is-active) :is(.p1f, .p2f) { fill: var(--line-2); }
+html[data-story="on"] [data-step].is-active .node { stroke: var(--pen2); stroke-width: 2; }
+@media (prefers-reduced-motion: no-preference) {
+  html[data-story="on"] [data-step] :is(text, .node, .edge, .p1, .p2, .p1f, .p2f) { transition: fill .25s, stroke .25s; }
+  .steps li { transition: background-color .25s; }
+}
+/* The sticky figure stays in the upper part of the screen and never covers the step that is active: its picture is scaled into the room (an svg keeps its proportions, so a smaller room is a smaller picture,
+   not a cut one) and the step counts as active only while it crosses the band below the figure (app.js: 64 to 72 per cent of the window's height; the figure ends at 46 per cent and a step is 5.5 rem tall).
+   The lineage figure is too tall to shrink without its text falling below about 8 px, so it sticks only in a window 62 rem tall or more and otherwise scrolls with the page at its own size. */
+@media (min-width: 60rem) and (min-height: 36rem) {
+  html[data-story="on"] [data-story-root="tl"] .story-fig { position: sticky; top: .5rem; z-index: 2; padding-block: .5rem; }
+  html[data-story="on"] [data-story-root="tl"] .story-fig figcaption { max-width: none; margin-top: .3rem; font-size: .8rem; line-height: 1.35; }
+  html[data-story="on"] [data-story-root="tl"] .story-fig svg { max-height: calc(46vh - 5rem); }
+}
+@media (min-width: 60rem) and (min-height: 62rem) {
+  html[data-story="on"] [data-story-root="ln"] .story-fig { position: sticky; top: .5rem; z-index: 2; padding-block: .5rem; }
+  html[data-story="on"] [data-story-root="ln"] .story-fig figcaption { max-width: none; margin-top: .3rem; font-size: .8rem; line-height: 1.35; }
+  html[data-story="on"] [data-story-root="ln"] .story-fig svg { max-height: calc(46vh - 5rem); }
+}
 
 /* architectures */
 .presets { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: 1rem 0 .5rem; }
@@ -562,8 +583,8 @@ footer.foot { margin-top: 4rem; padding-top: 1.5rem; border-top: 2px solid var(-
 <text class="t2 m sm" x="4" y="144" lang="en">hold_time</text>
 <rect class="track" x="150" y="108" width="600" height="46"/>
 <g data-step="4"><path class="p1" d="M200 216V92"/><path class="p1f" d="M194 96l6-12 6 12z"/>
-<text class="p1t sm" x="208" y="212" data-i18n="t.j1">join on sampled_at: always pre-feed</text>
-<g id="tl-join2"><path id="tl-j2line" class="p2" d="M425 236V92"/><path class="p2f" d="M419 96l6-12 6 12z"/><text class="p2t sm j2 j2-gap" x="431" y="232" data-i18n="t.j2a">join on measured_at: post-feed</text><text class="p2t sm j2 j2-ok" x="431" y="232" data-i18n="t.j2b">join on measured_at: pre-feed</text></g></g>
+<text class="p1t sm halo-w" x="208" y="212" data-i18n="t.j1">join on sampled_at: always pre-feed</text>
+<g id="tl-join2"><path id="tl-j2line" class="p2" d="M425 236V92"/><path class="p2f" d="M419 96l6-12 6 12z"/><text class="p2t sm halo-w j2 j2-gap" x="431" y="232" data-i18n="t.j2a">join on measured_at: post-feed</text><text class="p2t sm halo-w j2 j2-ok" x="431" y="232" data-i18n="t.j2b">join on measured_at: pre-feed</text></g></g>
 <g data-step="1"><circle class="p1f" cx="200" cy="131" r="7"/><text class="p1t m sm halo" x="192" y="94" text-anchor="end">sampled_at<tspan x="192" dy="11">08:40</tspan></text></g>
 <rect id="tl-wait" x="200" y="127" width="202.5" height="8" fill="url(#hatch)"/>
 <path class="edge dash" d="M600 100V230"/><text class="t2 m sm" x="604" y="176" data-i18n="fig.due">decision due 10:00</text>
@@ -1429,7 +1450,7 @@ window.I18N_KO = {
       $$('[data-story-root]').forEach(function (s) { var first = $('[data-step-li]', s); if (first) activate(first); });
       io = new IntersectionObserver(function (entries) {
         entries.forEach(function (e) { if (e.isIntersecting) activate(e.target); });
-      }, { rootMargin: '-45% 0px -45% 0px', threshold: 0 });
+      }, { rootMargin: '-64% 0px -28% 0px', threshold: 0 }); /* a step is active while it crosses 64 to 72 per cent of the window, below the sticky figure (style.css, story mode) */
       $$('[data-step-li]').forEach(function (li) { io.observe(li); });
     } else {
       root.removeAttribute('data-story');

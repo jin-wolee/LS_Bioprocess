@@ -5,7 +5,8 @@ import { RecordSvg } from "./RecordSvg.tsx";
 // P9 (docs/design/plant_ui.md section 12, item 20; lab_ui.md section 6): every figure of the drawing of a record is an input, an output or a label, wherever the drawing is shown. On the Lineage screen and in
 // the challenge it sits inside a result block; in the plant's record panel it sits in no result block, so the drawing marks its own figures. The tree is walked as elements (no DOM): the language is fixed by
 // replacing the context hook, and a function component that uses no other hook (the answers of the drawing) is called to see what it draws.
-vi.mock("preact/hooks", async (importOriginal) => ({ ...(await importOriginal<typeof import("preact/hooks")>()), useContext: () => "en" }));
+const page = vi.hoisted(() => ({ lang: "en" as "en" | "ko" }));
+vi.mock("preact/hooks", async (importOriginal) => ({ ...(await importOriginal<typeof import("preact/hooks")>()), useContext: () => page.lang }));
 
 interface VNode {
   type: unknown;
@@ -31,6 +32,20 @@ const figuresOf = (node: unknown, marked = false, tag = "", found: Figure[] = []
   return found;
 };
 const unmarked = (figures: Figure[]): string[] => figures.filter((f) => !f.marked).map((f) => `${f.tag}: ${f.text}`);
+
+/** The text of each element that carries a class of the drawing, in order (a function component is called to see what it draws). */
+const textsOf = (node: unknown, cls: string, found: string[] = []): string[] => {
+  const inner = (n: unknown): string => (Array.isArray(n) ? n.map(inner).join("") : typeof n === "string" || typeof n === "number" ? String(n) : isVNode(n) ? inner(n.props.children) : "");
+  if (Array.isArray(node)) node.forEach((n) => textsOf(n, cls, found));
+  else if (isVNode(node)) {
+    if (typeof node.type === "function") textsOf((node.type as (props: Record<string, unknown>) => unknown)(node.props), cls, found);
+    else {
+      if (String(node.props.class ?? "").split(" ").includes(cls)) found.push(inner(node.props.children));
+      textsOf(node.props.children, cls, found);
+    }
+  }
+  return found;
+};
 
 // A record as the plant's record panel receives it for a wrong answer: the sample, a run and a result with a value, a key that ends in a gap, and the three answers (one wrong, so the truth is written).
 const column: LineageColumn = {
@@ -74,7 +89,46 @@ describe("the drawing of a record", () => {
 
   it("Given the answers and the truth Then the answered values and the truth written beside a wrong answer are marked too", () => {
     const figures = figuresOf(RecordSvg({ column, sample: "U03-D10-2", truth }));
-    expect(figures.some((f) => f.text.includes("899841") && f.tag === "text")).toBe(true); // the truth of the wrong answer is in the drawing
+    expect(figures.some((f) => f.text.includes("day 10 09:57") && f.tag === "text")).toBe(true); // the truth of the wrong answer is in the drawing
     expect(unmarked(figures)).toEqual([]);
+  });
+});
+
+// The time of the draw in a drawing of a record (lab_ui.md section 25, item 1): the truth written beside a wrong answer and the recorded answer are clock readings, as the truth column prints the instant, and not
+// seconds of the run. 899,841 s is 10 days and 35,841 s, which is 9 h 57 min 21 s; 900,887 s is 10 days and 36,887 s, which is 10 h 14 min 47 s. The stored fields of a box are rows as the record holds them
+// and stay as they are.
+describe("the time of the draw in the drawing of a record", () => {
+  const drawn = (lang: "en" | "ko") => {
+    page.lang = lang;
+    return RecordSvg({ column, sample: "U03-D10-2", truth });
+  };
+
+  it("Given a wrong answer to when it was drawn Then the answer and the truth beside it are clock readings in English", () => {
+    const tree = drawn("en");
+    expect(textsOf(tree, "lg-value")).toContain("day 10 10:14");
+    expect(textsOf(tree, "lg-verdict-wrong")).toEqual(["wrong, truth: day 10 09:57"]);
+  });
+
+  it("Given the Korean page Then they are clock readings in Korean, and a figure still says no integer of seconds", () => {
+    const tree = drawn("ko");
+    expect(textsOf(tree, "lg-value")).toContain("10일째 10:14");
+    expect(textsOf(tree, "lg-verdict-wrong")).toEqual(["틀림, 진실: 10일째 09:57"]);
+    expect(textsOf(tree, "lg-verdict-wrong").join("")).not.toMatch(/899841/);
+    page.lang = "en";
+  });
+
+  it("Given a correct answer Then it is the reading as well, and a field of a box is still the stored seconds", () => {
+    page.lang = "en";
+    const right = { ...column, answers: [{ question: "sampled_at" as const, answer: 899841, verdict: "correct" as const }] };
+    const tree = RecordSvg({ column: right, sample: "U03-D10-2", truth });
+    expect(textsOf(tree, "lg-value")).toContain("day 10 09:57");
+    expect(textsOf(tree, "lg-value")).toContain("899841"); // the box of the sample: sampled_at as stored
+  });
+
+  it("Given an answer the record does not store Then the figure says nothing of a time", () => {
+    const none = { ...column, answers: [{ question: "sampled_at" as const, answer: null, verdict: "unanswerable" as const }] };
+    const tree = RecordSvg({ column: none, sample: "U03-D10-2", truth });
+    expect(textsOf(tree, "lg-verdict-unanswerable")).toEqual(["not stored"]);
+    expect(textsOf(tree, "lg-value").some((t) => t.startsWith("day "))).toBe(false);
   });
 });

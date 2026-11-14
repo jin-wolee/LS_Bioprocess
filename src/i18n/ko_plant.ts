@@ -61,7 +61,9 @@ export const koPlant: Record<keyof typeof enPlant, string> = {
   "plant.time.next": "다음 사건",
   "plant.time.speed": "속도",
   "plant.time.speed.set": "속도를 실제 초당 모의 {speed}초로 설정",
-  "plant.time.scrub": "실행 중의 시점",
+  "plant.time.scrub": "실행 시점",
+  "plant.time.tick": "{day}일",
+  "plant.time.note": "실행은 끝까지 미리 계산되어 있고, 재생은 그 끝에서 멈춥니다.",
 
   "plant.bar.label": "운영자 조작",
   "plant.bar.add_feed": "피드 추가",

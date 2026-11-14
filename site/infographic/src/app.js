@@ -69,7 +69,7 @@
       $$('[data-story-root]').forEach(function (s) { var first = $('[data-step-li]', s); if (first) activate(first); });
       io = new IntersectionObserver(function (entries) {
         entries.forEach(function (e) { if (e.isIntersecting) activate(e.target); });
-      }, { rootMargin: '-45% 0px -45% 0px', threshold: 0 });
+      }, { rootMargin: '-64% 0px -28% 0px', threshold: 0 }); /* a step is active while it crosses 64 to 72 per cent of the window, below the sticky figure (style.css, story mode) */
       $$('[data-step-li]').forEach(function (li) { io.observe(li); });
     } else {
       root.removeAttribute('data-story');

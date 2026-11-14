@@ -19,7 +19,7 @@ from qa_plant_helpers import (
 from qa_timing import over_limit
 
 # The Korean texts the clock's controls carry, typed from the dictionary: the label of the scrubber, the play button while playing, the HUD's "day" word.
-KO_SCRUB = "실행 중의 시점"
+KO_SCRUB = "실행 시점"
 KO_PAUSE = "일시정지"
 KO_PLAY = "재생"
 
@@ -147,8 +147,9 @@ def english_controls(page, problems: list[str]) -> None:
 def korean_controls(browser, url, problems: list[str]) -> None:
     with open_plant(browser, url, lang="ko") as (page, _, _):
         wait_scene(page)
-        if page.get_attribute("[data-time=scrub]", "aria-label") != KO_SCRUB:
-            problems.append(f"ko: the scrubber is labelled '{page.get_attribute('[data-time=scrub]', 'aria-label')}', expected '{KO_SCRUB}'")
+        scrub_name = page.eval_on_selector("[data-time=scrub]", "e => [...e.labels].map(l => l.textContent.trim()).join(' ')")  # the visible label is the accessible name (S5 R3)
+        if scrub_name != KO_SCRUB:
+            problems.append(f"ko: the scrubber is named '{scrub_name}', expected '{KO_SCRUB}'")
         if page.inner_text("[data-time=play]").strip() != KO_PAUSE:
             problems.append(f"ko: the play button reads '{page.inner_text('[data-time=play]').strip()}' while playing, expected '{KO_PAUSE}'")
         page.keyboard.press("Space")

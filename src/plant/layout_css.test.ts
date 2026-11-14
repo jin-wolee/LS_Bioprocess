@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 // The room the chrome of the plant leaves (docs/design/plant_ui.md section 3.2, "As built in P8a"): the cards, the panels and the bars are items of one grid over the scene, so none covers another. What may
-// be placed by `position: absolute` is only what is over the scene on purpose: the canvas and its labels, the layer of the grid, the loading line and the ticks of the scrubber. A rule that puts a card, a panel
+// be placed by `position: absolute` is only what is over the scene on purpose: the canvas and its labels, the layer of the grid, the loading line and the ticks and the day labels of the scrubber. A rule that puts a card, a panel
 // or a bar by position again (as the panel was, over the right end of the clock and the bar at 1280 by 720) fails here; the check `plant_a11y` measures the boxes in a browser.
 
 const css = ["plant.css", "plant_act.css", "plant_tour.css"].map((name) => readFileSync(new URL(`./${name}`, import.meta.url), "utf8")).join("\n");
@@ -11,7 +11,7 @@ const positioned = (kind: "absolute" | "fixed" | "sticky"): string[] => rules.fi
 
 describe("the style sheets of the plant", () => {
   it("Given the rules that place something by position Then they are the scene's own layers and nothing of the chrome", () => {
-    expect(positioned("absolute").sort()).toEqual([".plant-boot", ".plant-canvas", ".plant-gl", ".plant-huds", ".plant-label", ".plant-labels", ".plant-tick", ".plant-ticks"]);
+    expect(positioned("absolute").sort()).toEqual([".plant-boot", ".plant-canvas", ".plant-gl", ".plant-huds", ".plant-label", ".plant-labels", ".plant-tick", ".plant-tick-label", ".plant-ticks"]);
     expect(positioned("fixed")).toEqual([]);
     expect(positioned("sticky")).toEqual([]);
   });

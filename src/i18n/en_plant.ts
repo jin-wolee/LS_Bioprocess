@@ -60,7 +60,9 @@ export const enPlant = {
   "plant.time.next": "Next event",
   "plant.time.speed": "Speed",
   "plant.time.speed.set": "Set the speed to {speed} simulated seconds for each second",
-  "plant.time.scrub": "Time in the run",
+  "plant.time.scrub": "Run time",
+  "plant.time.tick": "day {day}",
+  "plant.time.note": "The run is computed in advance up to its end; playback stops there.",
 
   "plant.bar.label": "Operator actions",
   "plant.bar.add_feed": "Add a feed",

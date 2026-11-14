@@ -1,6 +1,7 @@
 import { useContext } from "preact/hooks";
 import { text } from "../i18n/index.ts";
 import type { Key, Lang } from "../i18n/index.ts";
+import { clockText } from "../plant/clock_text.ts";
 import type { LineageColumn, LineageView, SampleRecord } from "../protocol.ts";
 import { BOX_W, BOX_X, COL_W, formatValue, layoutRecord } from "./lineage_layout.ts";
 import { LangContext } from "./T.tsx";
@@ -24,11 +25,12 @@ const shown = (lang: Lang, question: Question["question"], value: unknown): stri
   if (value === null || value === undefined) return null;
   if (question === "process_context") return contextText(lang, value as { feed_epoch: number; batch_phase: string });
   if (question === "origin") return (value as string[]).join(", ");
+  if (question === "sampled_at" && typeof value === "number") return clockText(lang, value); // an instant is a clock reading (lab_ui.md section 25, item 1)
   return String(formatValue(value as string | number));
 };
 
 const truthOf = (lang: Lang, question: Question["question"], truth: LineageView["truth"]): string =>
-  question === "unit" ? (truth.unit_id ?? "") : question === "sampled_at" ? String(truth.sampled_at) : question === "origin" ? (truth.origin ?? []).join(", ") : truth.context === null ? "" : contextText(lang, truth.context);
+  question === "unit" ? (truth.unit_id ?? "") : question === "sampled_at" ? clockText(lang, truth.sampled_at) : question === "origin" ? (truth.origin ?? []).join(", ") : truth.context === null ? "" : contextText(lang, truth.context);
 
 const clip = (s: string, n: number): string => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
