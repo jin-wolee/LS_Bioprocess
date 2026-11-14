@@ -16,6 +16,8 @@ export interface DownstreamItem {
   direction: 2 | 3;
   /** In hand at the first signal (rule R11). */
   in_hand: boolean;
+  /** A harvest only: the true start of its last cycle. A hold placed at or after it does not contain the harvest (rule R11, C51): it is in hand until then. */
+  last_cycle_start_s?: number;
   /** A result only: the instant the truth world released it (the last passing QC of its request, as for a routine result), null if it never was. */
   released_at: number | null;
 }
@@ -73,7 +75,7 @@ export const downstreamTruth = (truth: { events: readonly Event[] }): Downstream
     const direction = h.unit_id === signal?.unit_id ? 2 : 3;
     const cycles = cyclesOf.get(h.harvest_id) ?? [];
     const lastStart = Math.max(...cycles.map((c) => startOf.get(c) ?? Number.NEGATIVE_INFINITY));
-    add(touched, { kind: "harvest", id: h.harvest_id, direction, in_hand: h.t <= at && lastStart > at, released_at: null });
+    add(touched, { kind: "harvest", id: h.harvest_id, direction, in_hand: h.t <= at && lastStart > at, last_cycle_start_s: lastStart, released_at: null });
     for (const c of cycles) {
       harvestOfCycle.set(c, { id: h.harvest_id, unit_id: h.unit_id, touched });
       add(touched, { kind: "chromatography_cycle", id: c, direction, in_hand: (eluted.get(c) ?? Number.POSITIVE_INFINITY) <= at && at < (poolOfCycle.get(c)?.t ?? Number.POSITIVE_INFINITY), released_at: null });

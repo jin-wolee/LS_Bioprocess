@@ -7,7 +7,7 @@ import type { Json } from "../support/schemas.ts";
 
 // S4 batch 7b1, review findings SA-F2 and SA-F3 (spec 12.2 rule R14): a downstream block the loader must refuse by name and never by a crash. The scenario is FX12p (engine/tests/support/fx12p_scenario.ts: U01 and
 // U02 have one cycle each, C-B-U01-1 and C-B-U02-1; the pool P1 takes both). Expected messages are typed from the findings, not read off the code.
-//   SA-F2: a pool id may not equal any id the run issues or can issue (a batch B-<unit>, a harvest H-<batch>, a cycle C-<batch>-<i>, a routine or confirming sample, the sample or aliquot of a pool), because the
+//   SA-F2: a pool id may not equal any id the run issues or can issue (a batch B-<unit>, a harvest H-<batch>, a cycle C-<batch>-<i>, a routine or confirming sample, the sample or aliquot of a pool, and from S5 batch 2 a result or run id), because the
 //   closure of the SQL reads edges by id and no kind, and may not be empty or hold `:` or `;`, the separators of `batch.downstream_note` (data_model 17.2).
 //   SA-F3: `downstream: null`, an empty plan, an unknown key and a pool id that is not text; the pool truth settings are bounded engine-side (A230 above 0, A231 from 0 to 100).
 
@@ -34,6 +34,15 @@ describe("SA-F2: the id of a pool", () => {
     ["U12-D10-2", "a routine sample id"],
     ["U01-CONF", "a confirming sample id"],
     ["U03-SIG-CONF", "a confirming sample id"],
+    // S5 batch 2, review finding 9: the SQL walk reads an id without its kind, so a pool id must differ from the result and run ids the recorder issues too: R<n> (results.ts), R<n>-<m>, CR<n> (the results of a
+    // confirming sample, breakout.ts), RF<n> (the retro-flag versions, rules_holds.ts) and the run ids <request>/<attempt>/<visit> (recorder.ts, breakout.ts)
+    ["R1", "a result id"],
+    ["R12", "a result id"],
+    ["R4-2", "a result id"],
+    ["CR3", "a result id"],
+    ["RF2", "a result id"],
+    ["P1-S1/1/1", "a run id"],
+    ["U01-D03-1/2/1", "a run id"],
   ])("Given the pool id %s Then it is refused: it is %s that the run issues or can issue", (id, what) => {
     expect(refusal(withPools([pool(id, ["C-B-U01-1", "C-B-U02-1"])]))).toBe(`scenario fx12p: downstream pooling_plan names the pool id ${id}, which is ${what} that the run issues or can issue; a pool id must differ from every such id (A233, data_model section 17.1)`);
   });
@@ -47,7 +56,7 @@ describe("SA-F2: the id of a pool", () => {
   });
 
   it("Given the ids of the catalogue (P1, P2, P3, Pool-A, B1) Then the loader accepts them: only the ids the run can issue are refused", () => {
-    for (const id of ["P1", "P2", "P3", "Pool-A", "B1", "H1", "U01"]) expect(refusal(withPools([pool(id, ["C-B-U01-1", "C-B-U02-1"])])), id).toBe("accepted");
+    for (const id of ["P1", "P2", "P3", "Pool-A", "B1", "H1", "U01", "R", "R-1", "RF", "CR", "R1a", "P/1", "1/2/3x"]) expect(refusal(withPools([pool(id, ["C-B-U01-1", "C-B-U02-1"])])), id).toBe("accepted");
   });
 });
 

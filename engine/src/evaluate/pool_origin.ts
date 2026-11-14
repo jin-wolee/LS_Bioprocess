@@ -7,7 +7,7 @@ import type { PoolOriginTruth } from "./pool_truth.ts";
 // log (`pool_truth.ts`) and are never read from the recorded side. Evaluator side: the recorded dataset is only what is asked.
 
 export interface PoolOriginMetric {
-  /** Samples whose origin set equals the truth set and whose record holds a result for every analyte the truth measured. */
+  /** Samples whose origin set equals the truth set and whose record holds a result for every analyte of the pool truth map (titer and sec_hmw, rule R4), measured or not. */
   exact: number;
   /** All pool samples drawn (the denominator). */
   total: number;
@@ -34,7 +34,7 @@ export const poolOriginMetric = (ds: DerivationRecord, truth: PoolOriginTruth): 
   for (const s of truth.samples) {
     const found = originBatches(ds, { kind: "sample", id: s.sample_id });
     const sameOrigin = found.length === s.origin.length && s.origin.every((b) => found.includes(b));
-    const resultsHeld = s.results.every((t) => ds.result.some((r) => r.request_id === s.sample_id && r.analyte === t.analyte));
+    const resultsHeld = s.analytes.every((analyte) => ds.result.some((r) => r.request_id === s.sample_id && r.analyte === analyte));
     if (sameOrigin && resultsHeld) exact += 1;
     else shares[shareOf(found, s.origin)] += 1;
   }

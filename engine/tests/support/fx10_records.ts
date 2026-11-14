@@ -49,8 +49,8 @@ export const FX10_ADDED: Fx10Record = { ...FX10_ON, lineage_edge: [...FX10_ON.li
 /** The truth side of the two pool samples: the batches whose material is in each, and the results measured (the instants of FX10_ON). The horizon is a test design choice, 29 d. */
 export const FX10_TRUTH = {
   samples: [
-    { sample_id: "P1-S1", origin: ["B1", "B2"], results: [{ analyte: "titer", measured_at: H(342.5) + 60 }, { analyte: "sec_hmw", measured_at: H(342.5) + 240 }] },
-    { sample_id: "P2-S1", origin: ["B2", "B3"], results: [{ analyte: "titer", measured_at: H(343.5) + 60 }, { analyte: "sec_hmw", measured_at: H(343.5) + 240 }] },
+    { sample_id: "P1-S1", analytes: ["sec_hmw", "titer"], origin: ["B1", "B2"], results: [{ analyte: "titer", measured_at: H(342.5) + 60 }, { analyte: "sec_hmw", measured_at: H(342.5) + 240 }] },
+    { sample_id: "P2-S1", analytes: ["sec_hmw", "titer"], origin: ["B2", "B3"], results: [{ analyte: "titer", measured_at: H(343.5) + 60 }, { analyte: "sec_hmw", measured_at: H(343.5) + 240 }] },
   ],
   horizon_s: 29 * 86400,
 } as const;

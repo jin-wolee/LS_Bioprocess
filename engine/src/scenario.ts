@@ -7,11 +7,11 @@ import { loadDownstream } from "./downstream/config.ts";
 import type { DownstreamConfig } from "./downstream/config.ts";
 import type { Param } from "./generated/profile.schema";
 import type { Scenario } from "./generated/scenario.schema";
-import { loadBays, loadFleet, refuseRawSharedGroup } from "./fleet.ts";
+import { loadBays, loadFleet, refuseRawSharedGroup, refuseUnstaffableVisit } from "./fleet.ts";
 import type { Instrument } from "./fleet.ts";
 import { instrumentConfig } from "./instrument.ts";
 import type { InstrumentConfig } from "./instrument.ts";
-import { routeConfig } from "./measure.ts";
+import { POOL_ANALYTES, routeConfig } from "./measure.ts";
 import type { StageCfg } from "./measure.ts";
 import { processConfig, workingVolume } from "./process.ts";
 import type { CapturePath } from "./raw/types.ts";
@@ -142,8 +142,17 @@ export const loadScenario = (raw: unknown, lookup: ProfileLookup): ScenarioConfi
   if (downstream && !fleet.plan.some((st) => st.applies_to.includes("pool"))) {
     throw new Error(`scenario ${sc.scenario_id}: a downstream block needs an analyzer profile with a stage that applies to pool, and none of ${[...new Set(fleet.analyzers)].join(", ")} has one: the pool sample would visit nothing (spec sections 4.5.3 and 12.2, rule R14)`);
   }
+  if (downstream) {
+    const measured = new Set(fleet.plan.filter((st) => st.applies_to.includes("pool")).flatMap((st) => st.analytes.map((a) => a.id)));
+    const missing = POOL_ANALYTES.filter((a) => !measured.has(a));
+    if (missing.length > 0) {
+      throw new Error(`scenario ${sc.scenario_id}: the pool route of ${[...new Set(fleet.analyzers)].join(", ")} does not measure ${missing.join(" and ")}: a pool sample's truth holds ${POOL_ANALYTES.join(" and ")} (A230, A231), so a stage that applies to pool must measure each, or the sample would count as exact with a result missing (spec section 12.2, rules R4, R8 and R14)`);
+    }
+  }
   const plan = oneOf(sc.sampling_plan, ["burst", "staggered"], "burst", "sampling_plan");
   const label = oneOf(sc.label_method, ["handwritten", "preprinted_barcode", "issued_at_draw"], "handwritten", "label_method");
+  const sampling = { ...samplingConfig(settings, staff.params, bio.params, (fleet.plan[0] as StageCfg).storage, plan, label), ...(bays && { bays: bays.map((b) => drawVolumes(settings, b.params)) }), ...(moves.length > 0 && { moves }) };
+  refuseUnstaffableVisit(sc.scenario_id, fleet, sampling);
   return {
     scenario_id: sc.scenario_id,
     seed: sc.seed,
@@ -153,7 +162,7 @@ export const loadScenario = (raw: unknown, lookup: ProfileLookup): ScenarioConfi
     ...(breakout && { breakout }),
     ...(downstream && { downstream }),
     process: proc,
-    sampling: { ...samplingConfig(settings, staff.params, bio.params, (fleet.plan[0] as StageCfg).storage, plan, label), ...(bays && { bays: bays.map((b) => drawVolumes(settings, b.params)) }), ...(moves.length > 0 && { moves }) },
+    sampling,
     analysis: {
       analyzers: fleet.analyzers,
       instruments: fleet.instruments,

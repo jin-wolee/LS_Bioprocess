@@ -44,8 +44,8 @@ export interface StageCfg {
 }
 
 const FIELDS: Record<string, keyof CultureState> = { vcd: "vcd", viability: "viability", glucose: "glucose", lactate: "lactate", glutamine: "glutamine", titer: "titer", ph: "ph" };
-/** The values of a pool sample (rule R4): its truth map, not a culture state. */
-const POOL_ANALYTES: readonly string[] = ["titer", "sec_hmw"];
+/** The values of a pool sample (rule R4): its truth map, not a culture state. A pool route must measure every one (rule R14), and a pool sample is exact only with a result for each (rule R8). */
+export const POOL_ANALYTES: readonly string[] = ["titer", "sec_hmw"];
 /** A pool sample as the measurement reads it: its draw and the pool truth map (rule R4). */
 export interface PoolDraw { drawn_s: number; true_state: Readonly<Record<"titer" | "sec_hmw", number>> }
 

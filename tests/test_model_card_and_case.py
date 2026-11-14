@@ -254,6 +254,26 @@ def test_the_model_card_lists_its_known_limitations():
         assert part in flat, part
 
 
+def test_the_model_card_names_the_pool_comparison_a_structural_demonstration_beside_the_zero_by_construction_limitation():
+    # S5 batch 2, review finding 7: the pool comparison (SC10) is a structural demonstration of kept derivation links, not a finding, and the general statement that no order is fixed by construction is too broad
+    limits = " ".join(section(read(MODEL), "Known limitations").split())
+    assert "zero exact reconstruction by construction" in limits  # the existing limitation stays
+    pool = next(item for item in limits.split("- ") if item.startswith("The pool comparison"))
+    for part in ("SC10", "structural demonstration", "`derivation_links`", "A, B and C", "cannot reconstruct the origin of a pool sample", "by what they store", "no more an experimental finding"):
+        assert part in pool, part
+    assert pool.index("by what they store") < pool.index("no more an experimental finding")
+    not_it = " ".join(section(read(MODEL), "What it is not").split())
+    assert "by construction" not in not_it, "the general statement was too broad for the pool comparison"
+    assert "structural demonstration" in not_it and "known limitations" in not_it
+    assert "SC10" in " ".join(section(read(MODEL), "How to read a result").split())
+    # the Korean file says the same, with the same code span and the same ids
+    limits_ko = " ".join(section(read(MODEL_KO), "알려진 한계").split())
+    pool_ko = next(item for item in limits_ko.split("- ") if item.startswith("풀 비교"))
+    for part in ("SC10", "구조적 시연", "`derivation_links`", "A, B, C", "ADR-0024"):
+        assert part in pool_ko, part
+    assert "구조적 시연" in section(read(MODEL_KO), "무엇이 아닌가") and "SC10" in section(read(MODEL_KO), "결과를 읽는 방법")
+
+
 # ---- the case write-up ------------------------------------------------------------------------------------------
 
 

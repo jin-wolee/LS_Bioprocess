@@ -105,15 +105,24 @@ export const breakoutMetrics = (input: BreakoutEvalInput): BreakoutMetrics => {
   // containment: the first hold on each item, from any signal, that a confirming result decides; a hold still under test at the end (its sample was skipped for the budget or never drawn: rule S3
   // leaves no result open) does not contain its item (C36, F1)
   const firstHold = new Map<string, number>();
+  const holdsOf = new Map<string, number[]>();
   for (const h of ds.quality_hold ?? []) {
     if (h.outcome === null) continue;
     const k = keyOf(h.target_kind, h.target_id);
     firstHold.set(k, Math.min(firstHold.get(k) ?? Infinity, h.placed_at));
+    holdsOf.set(k, [...(holdsOf.get(k) ?? []), h.placed_at]);
   }
+  // a harvest is in hand only until its last cycle truly starts (rule R11, C51): a hold placed at or after that instant, which the record can place because it reads a start only from the row written at the
+  // elution, is a missed containment; every other kind counts its first hold
+  const containedAt = (k: string): number | undefined => {
+    const before = t.touched.get(k)?.hold_before_s ?? Infinity;
+    const times = (holdsOf.get(k) ?? []).filter((at) => at < before);
+    return times.length === 0 ? undefined : Math.min(...times);
+  };
   const containment = Object.fromEntries(
     KINDS.map((kind): [ItemKind, Containment] => {
       const inHand = [...t.touched].filter(([, x]) => x.kind === kind && x.in_hand).map(([k]) => k);
-      const times = inHand.flatMap((k) => (firstHold.has(k) ? [(firstHold.get(k) as number) - t.signal.at] : [])).sort((a, b) => a - b);
+      const times = inHand.flatMap((k) => (containedAt(k) === undefined ? [] : [(containedAt(k) as number) - t.signal.at])).sort((a, b) => a - b);
       return [kind, { contained: ratio(times.length, inHand.length, `items of T of kind ${kind} in hand at the first signal`), median_s: quantile(times, 0.5), p90_s: quantile(times, 0.9), times_s: times }];
     }),
   ) as Record<ItemKind, Containment>;

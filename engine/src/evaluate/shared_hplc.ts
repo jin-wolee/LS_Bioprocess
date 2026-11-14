@@ -3,7 +3,7 @@ import type { Metrics, Ratio } from "../generated/metrics.schema";
 import type { StaffedRoster } from "./config.ts";
 import { ratio } from "./ratio.ts";
 import { quantile } from "./stats.ts";
-import { staffedDays, utilisation } from "./utilisation.ts";
+import { secondsWithin, staffedDays, utilisation } from "./utilisation.ts";
 
 // The SC15 metrics of one run (spec 12.5, additive to section 8): what one HPLC costs when titer and SEC purity share it. All four are truth quantities read from the truth log, so they are the same in every
 // architecture. The HPLC is the group that holds two or more methods among the visits the truth run asks for (rule R5: one instrument per group, a setup between the methods). Plain data in, so a hand-typed
@@ -38,11 +38,11 @@ export interface SharedHplcMetrics {
   group: string;
   /** `hold_time` of the HPLC visit by method: run start minus the draw of its sample (data_model section 5), so the SEC visit of a pool sample contains its titer visit, the wait and the setup. */
   hold_time: Record<string, MethodHoldTime>;
-  /** Runs of the HPLC with a setup above 0 over the staffed days of the horizon. */
+  /** Runs of the HPLC with a setup above 0 that begins inside the horizon, over the staffed days of the horizon. */
   changeovers: Ratio;
-  /** Setup seconds over busy seconds of the HPLC (setup included), pooled over its instruments. */
+  /** Setup seconds over busy seconds of the HPLC (setup included), pooled over its instruments; both cut at the end of the horizon. */
   setup_share: Ratio;
-  /** Utilisation of the HPLC's profile, in both windows and with and without setup (spec 4.5.6). */
+  /** Utilisation of the HPLC's profile, in both windows and with and without setup (spec 4.5.6); the busy intervals are cut at the end of the horizon. */
   utilisation: Pair;
 }
 
@@ -80,7 +80,9 @@ export const sharedHplcMetrics = (input: SharedHplcInput): SharedHplcMetrics => 
     });
   }
 
-  // busy and setup seconds of the completed visits of the HPLC instruments; a changeover is a visit with a setup above 0
+  // busy and setup seconds of the completed visits of the HPLC instruments, each interval cut at the end of the horizon because the denominators count the horizon only (S5 review finding 6); a changeover
+  // is a visit with a setup above 0 whose setup begins before the horizon ends
+  const horizon = Math.round(input.days * 86400);
   const loaded = new Map<string, number>();
   const running = new Map<string, number>();
   let busy = 0;
@@ -94,14 +96,14 @@ export const sharedHplcMetrics = (input: SharedHplcInput): SharedHplcMetrics => 
     else if (e.type === "run_started") running.set(key, e.t);
     else {
       const from = loaded.get(key) ?? e.t;
-      busy += e.t - from;
+      busy += secondsWithin(input.days, from, e.t);
       const s = (running.get(key) ?? e.t) - from;
-      setup += s;
-      if (s > 0) changeovers += 1;
+      setup += secondsWithin(input.days, from, from + s);
+      if (s > 0 && from < horizon) changeovers += 1;
     }
   }
 
-  const by_profile = utilisation(input.events, { analyzers: input.analyzers.length, days: input.days, roster: input.roster, profiles: input.profiles }).by_profile ?? [];
+  const by_profile = utilisation(input.events, { analyzers: input.analyzers.length, days: input.days, roster: input.roster, profiles: input.profiles, clipped: true }).by_profile ?? [];
   return {
     group,
     hold_time: Object.fromEntries([...holds].sort(([a], [b]) => (a < b ? -1 : 1)).map(([method, h]) => [method, {

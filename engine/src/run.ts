@@ -2,7 +2,7 @@ import { runL3 } from "./analysis.ts";
 import type { L3Input, L3Run, L3Visit, L3Window } from "./analysis.ts";
 import { breakoutEvents } from "./breakout/events.ts";
 import type { BreakoutPlan } from "./breakout/plan.ts";
-import { checkStops, scriptOf, withScript } from "./breakout/script.ts";
+import { checkExposure, checkStops, scriptOf, withScript } from "./breakout/script.ts";
 import { applySignals } from "./breakout/signal.ts";
 import { checkDownstream, downstreamRun } from "./downstream/items.ts";
 import type { PoolSample } from "./downstream/items.ts";
@@ -122,6 +122,7 @@ export const runScenario = (cfg: ScenarioConfig, opts: RunOptions = {}): Scenari
   const proc = runProcess(bo ? withScript(cfg.process, bo.plan) : cfg.process, cfg.seed, rng);
   if (bo) {
     checkStops(cfg.scenario_id, bo.plan, proc);
+    checkExposure(cfg.scenario_id, bo.plan, proc);
     applySignals(proc.sensors, bo.plan, bo.b);
   }
   if (cfg.downstream) checkDownstream(cfg.scenario_id, cfg.downstream, proc);

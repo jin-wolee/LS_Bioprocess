@@ -3,6 +3,7 @@ import type { ProcessConfig, ProcessRun } from "../process.ts";
 import { createRng } from "../rng.ts";
 import { runSampling } from "../sampling.ts";
 import type { ScenarioConfig } from "../scenario.ts";
+import { hoursText } from "./config.ts";
 import type { BreakoutConfig } from "./config.ts";
 import { planBreakout, signalling } from "./plan.ts";
 import type { BreakoutPlan } from "./plan.ts";
@@ -45,5 +46,30 @@ export const checkStops = (scenario: string, plan: BreakoutPlan, proc: ProcessRu
   for (const u of signalling(plan)) {
     const end = proc.byUnit.get(u.unit_id)?.harvested_s;
     if (end !== u.stop_s) throw new Error(`scenario ${scenario}: ${u.unit_id} ended at ${String(end)} s, not at its scripted stop ${u.stop_s} s (the harvest rule ended it first)`);
+  }
+};
+
+const TOUCH: Record<BreakoutPlan["origin"]["kind"], string> = {
+  seed_lot: "be inoculated from the contaminated seed lot",
+  medium_lot: "consume the contaminated medium lot",
+  shared_equipment: "use the contaminated equipment item",
+  unit_equipment: "get its own equipment contaminated, the origin being",
+  sampling: "take the named draw",
+};
+
+/**
+ * An affected unit that the harvest rule (A013) or its schedule ended before its scripted consumption or use of the origin was never exposed to it: the log would give it a contamination onset (and the
+ * answer key a batch the lot never reached) with no record of the consumption, which `breakoutEvents` leaves out for a unit that has ended. The loader cannot know the rule's harvest instant, so the run
+ * says so after the process run, as `checkStops` does for a stop (spec 11.8.2 rule S1; S5 review finding 1). A stopped unit ends after its signal, so it is never refused here.
+ */
+export const checkExposure = (scenario: string, plan: BreakoutPlan, proc: ProcessRun): void => {
+  for (const u of plan.units) {
+    const end = proc.byUnit.get(u.unit_id)?.harvested_s;
+    if (end !== undefined && u.onset_s >= end) {
+      throw new Error(
+        `scenario ${scenario}: breakout ${u.unit_id} ends at ${hoursText(end)} h (the harvest rule A013 or its schedule), but the script has it ${TOUCH[plan.origin.kind]} ${plan.origin.id} at ${hoursText(u.onset_s)} h; ` +
+          `a unit the origin never reaches gets no contamination onset (spec 11.8.2 rule S1), so move that instant before the unit's end or its end after it`,
+      );
+    }
   }
 };

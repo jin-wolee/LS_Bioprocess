@@ -168,6 +168,42 @@ export const refuseRawSharedGroup = (scenario: string, plan: readonly PlanStage[
   }
 };
 
+/** What the staffing check reads of a stage of the plan: its seconds of service and the changeover its group's profile states (A030). */
+interface TimedStage extends PlanStage {
+  service_s: number;
+  setup_s?: number;
+}
+
+/** The staffed windows of the roster in seconds (A201): from `start_s` to the end of a weekday and to the end of a weekend day. */
+interface StaffedRoster {
+  start_s: number;
+  endWeekday_s: number;
+  endWeekend_s: number;
+}
+
+/**
+ * Spec 2.3: a run is checked against the windows over its whole occupancy, setup plus service, so a visit longer than every staffed window of the roster could never start inside staffing; it would start
+ * after the last window the run generates, outside the roster (S5 review finding 3). The longest visit of a group is its longest service plus the changeover of its profile (A030) when the group holds two
+ * methods, since a visit of either can follow the other. The loader refuses the first group whose longest visit is longer than both windows, naming its first instrument, the visit and the window.
+ */
+export const refuseUnstaffableVisit = (scenario: string, fleet: Fleet<TimedStage>, roster: StaffedRoster): void => {
+  const weekday_s = roster.endWeekday_s - roster.start_s;
+  const weekend_s = roster.endWeekend_s - roster.start_s;
+  for (const group of new Set(fleet.plan.map((st) => st.group))) {
+    const stages = fleet.plan.filter((st) => st.group === group);
+    const changes = new Set(stages.flatMap((st) => (st.method_id === undefined ? [] : [st.method_id]))).size > 1;
+    const length = (st: TimedStage): number => st.service_s + (changes ? (st.setup_s ?? 0) : 0);
+    const longest = stages.reduce((a, b) => (length(b) > length(a) ? b : a));
+    if (length(longest) <= Math.max(weekday_s, weekend_s)) continue;
+    const analyzer = fleet.instruments.find((i) => (fleet.plan[i.stage] as TimedStage).group === group)?.id ?? group;
+    const setup = length(longest) - longest.service_s;
+    throw new Error(
+      `scenario ${scenario}: the longest visit on analyzer ${analyzer} (group ${group}) is ${stageName(longest)}, ${length(longest)} s (${setup} s of changeover and ${longest.service_s} s of service), and no staffed window of the roster is that long: ` +
+        `a weekday's is ${weekday_s} s and a weekend day's ${weekend_s} s (A201), so the visit could never start inside staffing (spec section 2.3)`,
+    );
+  }
+};
+
 /**
  * The fleet of a scenario. `listed` is `analyzer_profiles`; absent, every analyzer takes the scenario's analyzer profile (`menu`) and the fleet is what it always was.
  * With a list: the length is `analyzer_count`; a group name belongs to one profile; every analyte of the menu (the route of `profiles.analyzer`) is measured by some

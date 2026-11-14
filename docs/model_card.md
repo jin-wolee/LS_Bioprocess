@@ -14,7 +14,7 @@ The scenario is generic and synthetic, built from public sources and labelled as
 - Not a compliance claim. The simulator describes record keeping and never claims conformance with Part 11, Annex 11, ASM, SiLA or OPC UA (spec section 10).
 - Not a measure of real spreadsheets or laboratory systems. B is built from what simple systems already do, and the comparison shows what a record keeps, not how good a product is (spec section 6).
 - Not built on real data or real vendor file formats. The raw device layer writes synthetic formats modeled on public documentation (ADR-0014).
-- Not a ranking. It gives no composite score and no ranking column, and no architecture is made to come out in a set order by construction (spec sections 8 and 10).
+- Not a ranking. It gives no composite score and no ranking column, and no comparison between architectures is built to come out in a set order. Where a figure is fixed by what a record stores, the known limitations name it a structural demonstration and not a finding (spec sections 8 and 10).
 
 ## Intended use and users
 
@@ -72,6 +72,7 @@ What exists, and where to run it. Test counts change with every batch and are le
 
 - The scenario is synthetic. Where public sources are silent the inputs are labelled assumptions, so the scenario cannot claim to match any real site (ADR-0001).
 - A and B reach zero exact reconstruction by construction, because they do not store the draw time or the link from a run to the instrument state. That follows from the definition of the metric and from what the record keeps; it is not an experimental finding (spec section 6).
+- The pool comparison (SC10) is a structural demonstration of kept derivation links. A, B and C with `derivation_links` off store no harvest, cycle or pool and no edge between them, so they cannot reconstruct the origin of a pool sample by what they store; with the flag on, the origin follows from the edges. It sits beside the limitation above and is no more an experimental finding than that one (spec section 12.2, ADR-0024).
 - Preset B is built from what simple laboratory systems already do, and a real system can keep context by other means and by procedure. Preset A is not a measure of real spreadsheets.
 - The hold-time rule (VR-010) applies a proxy limit, taken from blood-gas handling (A046 (provisional)), to every analyte, as an assumption, and the review step rejects the results it flags (A213 (provisional)). The lab reports the share of the result that this one assumption makes, beside the metrics (spec section 8). The review step is modelled with favourable assumptions: no queue of reviews and a short wait (spec section 5).
 - The spread across seeds is the variation of operations and measurement that the inputs allow. The constants of the cell line do not change with the seed, so the spread is not the uncertainty of the model. The minimum number of seeds (A103) is a threshold of the design, not a proof of statistical sufficiency.
@@ -84,7 +85,7 @@ What exists, and where to run it. Test counts change with every batch and are le
 - No composite score and no ranking column. Every table prints the seed count and the spread across seeds, and a run with fewer seeds than the minimum (A103) is not called a comparison.
 - A result states its denominator. The default is all analysis requests, including missing, rejected, skipped and delayed ones, so no metric improves by dropping a hard request (spec section 8).
 - A figure that cannot be computed is not a number. It reads "not modelled", "not evaluable", "none occurred" or "not applicable", and never zero.
-- The exact reconstruction of A and B is zero by construction at every seed. Read it as a statement of what those records store, not as a finding.
+- The exact reconstruction of A and B is zero by construction at every seed. Read it as a statement of what those records store, not as a finding. The origin of a pool sample in SC10 is read the same way: it is reconstructed where the derivation links are kept and not where they are not.
 - Stochastic comparisons are reported and never gated. No test requires an ordering of the architectures across seeds; the gates are structural fixtures with hand-typed outcomes.
 - Utilisation is stated for the staffed window (A098) and per 24 h (A074), and says whether setup counts.
 - Every output appears in a Simulation result block with its scenario, seeds, engine version and the ids of its inputs. The pages ship no result: the lab computes its results in the browser, from the scenario and the seeds the reader chooses.

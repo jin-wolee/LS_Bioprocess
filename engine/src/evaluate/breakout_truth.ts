@@ -24,6 +24,8 @@ export interface TruthItem {
   direction: Direction;
   /** In hand at the first signal (rule S10): a batch still running, a lot or equipment item that exists (nothing is quarantined yet), a result drawn and not yet released. */
   in_hand: boolean;
+  /** A harvest only: a hold placed at or after this instant, the true start of its last cycle, is not containment (rule R11, C51). Absent for every other kind. */
+  hold_before_s?: number;
   /**
    * A result only: the instant the truth world released it (the last passing QC of its request), null if it never was. It decides what is in hand at the first signal (C38); whether a result
    * stood released before containment is what the record showed, read by the metrics (C39, F3).
@@ -86,7 +88,7 @@ export const breakoutTruth = (truth: Truth, held: (sample_id: string) => string 
 
   // the downstream items of the run (rule R11): the ones that hold material of an affected unit are in `T`; every one is in the universe of directions 2 and 3
   const downstream = downstreamTruth(truth);
-  for (const [key, x] of downstream.items) touched.set(key, { kind: x.kind, direction: x.direction, in_hand: x.in_hand, released_at: x.released_at });
+  for (const [key, x] of downstream.items) touched.set(key, { kind: x.kind, direction: x.direction, in_hand: x.in_hand, ...(x.last_cycle_start_s !== undefined && { hold_before_s: x.last_cycle_start_s }), released_at: x.released_at });
 
   const batches = new Set(of(truth.events, "inoculation").map((e) => e.batch_id));
   const universe: Record<Direction, Set<string>> = {

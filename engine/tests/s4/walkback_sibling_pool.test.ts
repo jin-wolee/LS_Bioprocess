@@ -21,6 +21,11 @@ const ds: RecordedDataset = {
     edge(8, "pooled_into", "chromatography_cycle", "C-B-U02-1", "pool", "P1", 94), edge(9, "pooled_into", "chromatography_cycle", "C-B-U03-1", "pool", "P1", 94),
     edge(10, "drawn_as", "pool", "P1", "sample", "P1-S1", 95),
   ],
+  // the cycle rows the recorder writes at the elution (data_model 17.3): a cycle is a walk-back item only once its row is known (S5 review finding 2)
+  chromatography_cycle: [
+    { cycle_id: "C-B-U02-1", harvest_id: "H-B-U02", started_at: H(91), eluted_at: H(93) },
+    { cycle_id: "C-B-U03-1", harvest_id: "H-B-U03", started_at: H(91), eluted_at: H(93) },
+  ],
   result: [{ result_id: "R1", request_id: "P1-S1", analyte: "titer", version: 1, run_id: "RUN1", value: 20, measured_at: H(95) + 60, available_at: H(95) + 60, supersedes: null } as unknown as RecordedDataset["result"][number]],
 };
 

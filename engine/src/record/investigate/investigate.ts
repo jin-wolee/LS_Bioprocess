@@ -5,8 +5,8 @@ import { transit } from "../transitions.ts";
 import type { Transition } from "../transitions.ts";
 import type { DeviationRow, EquipmentRow, MaterialLotRow, QualityHoldRow, RecordedDataset } from "../types.ts";
 import { holdable } from "./downstream.ts";
-import { confirmingOf, governing } from "./verdicts.ts";
-import type { Confirming } from "./verdicts.ts";
+import { confirmingOf, holdVerdict } from "./verdicts.ts";
+import type { Verdict } from "./verdicts.ts";
 import { walkBack } from "./walkback.ts";
 import type { InvestigationConfig, InvestigationEvent, Signal, WalkBack } from "./types.ts";
 
@@ -46,7 +46,7 @@ export const investigate = (ds: RecordedDataset, signals: readonly Signal[], cfg
 
   let cur: RecordedDataset = ds;
   const holds: QualityHoldRow[] = [];
-  const waits = new Map<string, Confirming | null>();
+  const waits = new Map<string, Verdict | null>();
   const events: InvestigationEvent[] = [];
   const walks: WalkBack[] = [];
   const lots: MaterialLotRow[] = (ds.material_lot ?? []).map((l) => ({ ...l }));
@@ -59,7 +59,7 @@ export const investigate = (ds: RecordedDataset, signals: readonly Signal[], cfg
 
   /** Is the item still held at the instant? A hold is in force until its confirming sample releases it; a quarantine is final in S3 (no source for a return), so a positive verdict never ends it. */
   const inForce = (h: QualityHoldRow, t: number): boolean => {
-    const v = waits.get(h.hold_id)?.verdict;
+    const v = waits.get(h.hold_id);
     return !v || v.kind === "positive" || Math.max(v.at, h.placed_at) > t;
   };
 
@@ -82,7 +82,7 @@ export const investigate = (ds: RecordedDataset, signals: readonly Signal[], cfg
         placed_at: decision, placed_by: actor, reason: actor === null ? null : `direction ${it.direction}: ${it.path}`, released_at: null, released_by: null, outcome: null, available_at: flags.available_at ? decision : null,
       };
       holds.push(h);
-      waits.set(h.hold_id, governing(confirming, it.batch, signal, decision));
+      waits.set(h.hold_id, holdVerdict(cur, confirming, it, signal, decision));
       events.push({ type: "hold_placed", t: decision, hold_id: h.hold_id });
       steps.push({ t: decision, hold: h, step: "place" });
     }
@@ -104,7 +104,7 @@ export const investigate = (ds: RecordedDataset, signals: readonly Signal[], cfg
     validation_finding = validation_finding.map((f) => (f.rule === "VR-022" && flagged.has(f.target) ? { ...f, status: "resolved" as const } : f));
   };
   for (const h of holds) {
-    const v = waits.get(h.hold_id)?.verdict;
+    const v = waits.get(h.hold_id);
     if (!v) continue;
     const at = Math.max(v.at, h.placed_at);
     if (v.kind === "positive") {

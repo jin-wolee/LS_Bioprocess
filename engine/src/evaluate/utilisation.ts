@@ -13,7 +13,18 @@ export interface Span {
   roster: StaffedRoster;
   /** The analyzer profile of each instrument, by instrument id, in instrument order (ADR-0015, spec section 4.5.6). Absent: no per-profile figure. */
   profiles?: Readonly<Record<string, string>>;
+  /** Cut the busy intervals at the end of the horizon (`secondsWithin`), as SC15 does (S5 review finding 6). Absent: every completed visit counts whole, as in section 8. */
+  clipped?: boolean;
 }
+
+/**
+ * The seconds of the interval from `from` to `to` that lie inside a horizon of `days` days. The denominators of the utilisation and the changeovers per staffed day count the horizon only, but the queue is
+ * not cut there (spec 12.2 rule R6), so a visit that ends after it counts only the part of its busy interval, and of its setup, that is inside (S5 review finding 6).
+ */
+export const secondsWithin = (days: number, from: number, to: number): number => {
+  const horizon = Math.round(days * DAY);
+  return Math.max(0, Math.min(to, horizon) - Math.min(from, horizon));
+};
 
 /**
  * The seconds one analyzer is staffed in a horizon of `days` days (spec section 8): the window of each day of the roster, a weekday's (A098) or a weekend day's (A201,
@@ -61,8 +72,9 @@ export const utilisation = (events: readonly Event[], span: Span): Metrics["metr
     if (e.type === "visit_started") loaded.set(key, e.t);
     else if (e.type === "run_started") running.set(key, e.t);
     else {
-      const withSetup = e.t - (loaded.get(key) ?? e.t);
-      const without = e.t - (running.get(key) ?? e.t);
+      const within = (from: number): number => (span.clipped === true ? secondsWithin(span.days, from, e.t) : e.t - from);
+      const withSetup = within(loaded.get(key) ?? e.t);
+      const without = within(running.get(key) ?? e.t);
       busy += withSetup;
       productive += without;
       busyOf.set(e.analyzer, (busyOf.get(e.analyzer) ?? 0) + withSetup);

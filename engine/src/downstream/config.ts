@@ -38,9 +38,16 @@ const TRUTH_SETTINGS = [
   ["sec_hmw", "pool_sec_hmw_pct", "%", "A231", "the true SEC HMW share of every pool sample", (v: number) => v >= 0 && v <= 100, "lie from 0 to 100"],
 ] as const;
 
-/** The keys of the block (the schema's `additionalProperties` is false) and the ids a pool may not take: what the run issues or can issue, by pattern (batch `B-<unit>`, harvest `H-<batch>`, cycle `C-<batch>-<i>`, the routine and confirming samples). */
+/**
+ * The keys of the block (the schema's `additionalProperties` is false) and the ids a pool may not take: what the run issues or can issue, by pattern (batch `B-<unit>`, harvest `H-<batch>`, cycle `C-<batch>-<i>`,
+ * the routine and confirming samples; S5 batch 2: the result ids `R<n>` and `R<n>-<m>` of results.ts, `CR<n>` of a confirming result (breakout.ts) and `RF<n>` of a retro-flag version (rules_holds.ts), and a run id
+ * `<request>/<attempt>/<visit>` of recorder.ts and breakout.ts), because the SQL walk reads an id and no kind.
+ */
 const KEYS = ["cycle_plan", "pooling_plan", "pool_sample_delay"];
-const ISSUED = [[/^B-U\d+$/, "a batch id"], [/^H-B-U\d+$/, "a harvest id"], [/^C-B-U\d+-\d+$/, "a cycle id"], [/^U\d+-D\d+-\d+$/, "a routine sample id"], [/^U\d+(-SIG)?-CONF$/, "a confirming sample id"]] as const;
+const ISSUED = [
+  [/^B-U\d+$/, "a batch id"], [/^H-B-U\d+$/, "a harvest id"], [/^C-B-U\d+-\d+$/, "a cycle id"], [/^U\d+-D\d+-\d+$/, "a routine sample id"], [/^U\d+(-SIG)?-CONF$/, "a confirming sample id"],
+  [/^(R|CR|RF)\d+(-\d+)?$/, "a result id"], [/^.+\/\d+\/\d+$/, "a run id"],
+] as const;
 
 /** `c` and `plan` are the process settings and the break-out plan of the loader (the plan absent without a break-out block): a named harvest must be of a unit of the run that is not stopped. */
 export const loadDownstream = (d: Block, scenario: string, settings: Params, c: ProcessConfig, plan?: BreakoutPlan): DownstreamConfig => {
