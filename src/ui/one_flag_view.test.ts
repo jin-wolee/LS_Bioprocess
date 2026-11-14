@@ -264,11 +264,13 @@ describe("the page never asks for the card's run by itself", () => {
     return bodies;
   };
 
-  it("Given the source of the App Then no effect (what runs on load and on a change) mentions the card's run or its request, and the request is built in one place, the handler of the button", () => {
+  it("Given the source of the App and of card_runs.ts, where the handlers of the cards moved (S4 batch 7b1, FK-12) Then no effect (what runs on load and on a change) mentions the card's run or its request, card_runs.ts has no effect at all, and the request is built in one place, the handler of the button", () => {
     const source = readFileSync(new URL("./App.tsx", import.meta.url), "utf8");
+    const runs = readFileSync(new URL("./card_runs.ts", import.meta.url), "utf8");
     expect(effects(source).length).toBeGreaterThan(3);
-    for (const body of effects(source)) expect(body).not.toMatch(/oneFlag|one_flag|OneFlag/);
-    expect(source.match(/oneFlagRequest\(/g)).toHaveLength(1);
-    expect(source).toMatch(/const runOneFlag = \(\)[^]*?oneFlagRequest\(/);
+    for (const body of effects(source)) expect(body).not.toMatch(/oneFlag|one_flag|OneFlag|cardRuns/);
+    expect(effects(runs)).toEqual([]);
+    expect(`${source}${runs}`.match(/oneFlagRequest\(/g)).toHaveLength(1);
+    expect(runs).toMatch(/runOneFlag: \(\)[^]*?oneFlagRequest\(/);
   });
 });

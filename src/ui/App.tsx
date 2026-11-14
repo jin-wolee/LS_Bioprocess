@@ -7,6 +7,7 @@ import { Breakout } from "./Breakout.tsx";
 import { breakoutRequest, defaultBreakoutForm, plantBreakoutForm } from "./breakout_view.ts";
 import type { BreakoutForm } from "./breakout_view.ts";
 import { Challenge } from "./Challenge.tsx";
+import { cardRuns } from "./card_runs.ts";
 import { challengeStart, defaultChallengeForm } from "./challenge_form.ts";
 import type { ChallengeForm } from "./challenge_form.ts";
 import { leftOutOf } from "../plant/action_list.ts";
@@ -20,7 +21,6 @@ import { Mark } from "./Mark.tsx";
 import { defaultLineageForm, lineageRequest, plantLineageForm } from "./lineage_form.ts";
 import type { LineageForm } from "./lineage_form.ts";
 import { Notes } from "./Notes.tsx";
-import { oneFlagCancel, oneFlagRequest } from "./one_flag.ts";
 import { PlantOrigin } from "./PlantOrigin.tsx";
 import { PlantRoute } from "../plant/PlantRoute.tsx";
 import { Results } from "./Results.tsx";
@@ -78,6 +78,8 @@ export function App({ worker }: { worker: Worker }) {
   const breakoutNow = breakoutForm ?? (ready ? defaultBreakoutForm(ready) : null);
 
   const send = (request: Request): void => sendWorker(worker, dispatch, request);
+  // the cards that ask for their run on their button: Home's one flag and the SC15 card of Results (card_runs.ts)
+  const { runOneFlag, cancelOneFlag, runSharedHplc } = cardRuns({ send, state, dispatch, take });
 
   // a layout effect runs inside the render task, before the Worker's first message can be handled
   useLayoutEffect(() => {
@@ -208,28 +210,6 @@ export function App({ worker }: { worker: Worker }) {
   const cancel = () => {
     if (state.running !== null) send({ type: "cancel", id: state.running } satisfies Request);
   };
-  // A3 (lab_ui.md section 26): the card on Home asks for its run when the reader presses its button, and nowhere else (no effect names it). The page stays where it is; the run has its own state.
-  const runOneFlag = () => {
-    const id = take();
-    const request = ready ? oneFlagRequest(ready, id) : null;
-    if (!request) return;
-    dispatch({ type: "one_flag_started", id });
-    send(request satisfies Request);
-  };
-  const cancelOneFlag = () => {
-    const request = oneFlagCancel(state.oneFlag);
-    if (request) send(request satisfies Request);
-  };
-
-  // S4 batch 6b (lab_ui.md section 27, item 8): the SC15 card of Results asks for its report when the reader presses its button, with the seeds of the result on screen, and nowhere else
-  const runSharedHplc = () => {
-    const seeds = state.results?.footer.seeds;
-    if (!seeds || seeds.length === 0) return;
-    const id = take();
-    dispatch({ type: "shared_hplc_started", id, seeds });
-    send({ type: "shared_hplc", id, seeds } satisfies Request);
-  };
-
   const showLineage = (f: LineageForm) => {
     const id = take();
     const request = lineageRequest(f, id);
