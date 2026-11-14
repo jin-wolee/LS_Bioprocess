@@ -233,6 +233,20 @@
       "sources": [],
       "provisional": false
     },
+    "A035": {
+      "grade": "A",
+      "range_grade": "A",
+      "range": [
+        "FIFO",
+        "priority",
+        "EDF",
+        "SLA",
+        "method_grouping"
+      ],
+      "unit": "category",
+      "sources": [],
+      "provisional": false
+    },
     "A036": {
       "grade": "S",
       "range_grade": "S",
@@ -1979,6 +1993,7 @@
       "A028",
       "A029",
       "A030",
+      "A035",
       "A229",
       "A230",
       "A231",

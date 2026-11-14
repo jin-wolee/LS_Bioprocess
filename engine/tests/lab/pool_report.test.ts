@@ -84,11 +84,17 @@ describe("the shared_hplc request (SC15)", () => {
     expect([out.report.seeds, out.report.n_seeds, out.report.meets_min_seeds]).toEqual([[31], 1, false]);
   });
 
+  it("Given the answer from one seed Then the three pairs are in it, each stating a count out of the 1 seed run (the request carries the pairs of the report as the experiment does)", () => {
+    const out = answerSharedHplc(poolData(), { seeds: [31] });
+    if (!out.ok) throw new Error(out.message);
+    expect(out.report.pairs.map((p) => [p.fifo_case_id, p.grouping_case_id, p.schedules_differ.of])).toEqual([["fifo_setup_30min", "method_grouping_setup_30min", 1], ["fifo_setup_60min", "method_grouping_setup_60min", 1], ["fifo_setup_120min", "method_grouping_setup_120min", 1]]);
+  });
+
   it("Given a case Then its inputs are the queue policy and A030 in seconds (the three setups of the sweep), and the denominators are the 3 SEC visits and the 19 staffed days of the hand count", () => {
     const out = answerSharedHplc(poolData(), { seeds: [31] });
     if (!out.ok) throw new Error(out.message);
     expect(out.report.cases.map((c) => c.inputs)).toEqual([
-      ...["fifo", "method_grouping"].flatMap((policy) => [1800, 3600, 7200].map((s) => [{ name: "queue_policy", value: policy, unit: null, ref: null }, { name: "profile.hplc_titer_sec.setup_s", value: s, unit: "s", ref: "A030" }])),
+      ...["fifo", "method_grouping"].flatMap((policy) => [1800, 3600, 7200].map((s) => [{ name: "queue_policy", value: policy, unit: null, ref: "A035" }, { name: "profile.hplc_titer_sec.setup_s", value: s, unit: "s", ref: "A030" }])),
     ]);
     for (const c of out.report.cases) {
       expect(c.denominators.find((d) => d.metric === "hold_time.sec_purity.started"), c.case_id).toMatchObject({ min: 3, median: 3, max: 3 });

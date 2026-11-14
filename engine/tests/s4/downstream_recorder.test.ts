@@ -115,6 +115,12 @@ describe.each(CONFIGS)("S4 batch 3b recorder: the pool sample of FX10a in every 
     });
   });
 
+  it("Given the draw of P1-S1 Then its sample row has no pool_id key, not even an undefined one: the pool is reached from the sample only through the drawn_as edge (data_model 17.1, ADR-0024), and the row has exactly these columns", () => {
+    const sampleRow = row("P1-S1") as object;
+    expect(Object.hasOwn(sampleRow, "pool_id")).toBe(false);
+    expect(Object.keys(sampleRow).sort()).toEqual(["batch_id", "container", "keys_fixed_at_write", "label_method", "operator_id", "planned_at", "qualification_id", "sample_id", "sampled_at", "state", "unit_id"]);
+  });
+
   it("Given the three requests Then the routine one has purpose routine and the pool requests purpose pool, in every architecture (the column exists with a downstream block)", () => {
     expect(ds.analysis_request.map((r) => [r.request_id, r.purpose])).toEqual([["U1-S1", "routine"], ["P1-S1", "pool"], ["P2-S1", "pool"]]);
   });

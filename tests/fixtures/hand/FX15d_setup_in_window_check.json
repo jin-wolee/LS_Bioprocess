@@ -1,0 +1,78 @@
+{
+  "fixture": "FX15d",
+  "title": "The window check of method_grouping covers the setup (spec 12.4, rule R5 step 4; review finding AE-1)",
+  "note": "Service, setup and clock times are the fixture-only inputs of the review rework of S4 batch 7b1, not domain claims. Times are integer seconds from day 0, 00:00:00. Typed by hand before any run. It is green on arrival: the check of a run against the windows covers its whole occupancy (setup then service, rule R5 step 4), and this fixture is the first case that fails when the check covers the service alone, which the earlier fixtures (FX15c has a setup of 0 s) cannot tell.",
+  "cases": [
+    {
+      "case": "FX15d",
+      "derivation": "One instrument with method T loaded, a changeover of 900 s in both directions, unavailable from 09:16:40 to 09:25:00 (33400-33900 s). S1 (method S, 300 s) queues at 09:00 (32400 s). method_grouping: the machine offers itself S1, the only entry. S1 would occupy its setup and its service, 32400-33300 and 33300-33600, that is 32400-33600, which meets the window 33400-33900, so the machine stays idle (strict head of line). The window ends at 33900: S1 has its setup from 33900 to 34800 and runs 34800-35100. A check of the service alone (32400-32700, which clears the window) would start S1 at 32400 and run it 33300-33600, inside the window. Busy = 900 + 300 = 1200 s; productive = 300 s.",
+      "inputs": {
+        "schema_version": "1",
+        "engine_version": "0.1.0",
+        "seed": 1,
+        "policy": "method_grouping",
+        "analyzers": [
+          {
+            "id": "AN-1",
+            "group": "G",
+            "initial_method": "T"
+          }
+        ],
+        "setup": [
+          {
+            "from_method": "T",
+            "to_method": "S",
+            "seconds": 900
+          },
+          {
+            "from_method": "S",
+            "to_method": "T",
+            "seconds": 900
+          }
+        ],
+        "windows": [
+          {
+            "analyzer": "AN-1",
+            "start_s": 33400,
+            "end_s": 33900
+          }
+        ],
+        "requests": [
+          {
+            "request_id": "S1",
+            "seq": 1,
+            "arrive_s": 32400,
+            "visits": [
+              {
+                "group": "G",
+                "service_s": 300,
+                "method_id": "S"
+              }
+            ]
+          }
+        ],
+        "forced_outcomes": []
+      },
+      "expected": {
+        "runs": [
+          {
+            "request_id": "S1",
+            "attempt": 1,
+            "visit": 1,
+            "analyzer": "AN-1",
+            "setup_s": 900,
+            "start_s": 34800,
+            "end_s": 35100,
+            "outcome": "qc_passed"
+          }
+        ],
+        "busy_s": {
+          "AN-1": 1200
+        },
+        "productive_s": {
+          "AN-1": 300
+        }
+      }
+    }
+  ]
+}

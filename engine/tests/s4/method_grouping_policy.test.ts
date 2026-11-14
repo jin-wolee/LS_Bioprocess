@@ -44,6 +44,16 @@ describe("method_grouping, step 3: an instrument with no method loaded takes the
   });
 });
 
+describe("method_grouping, step 3 (review finding AE-5): with nothing loaded the earliest entry wins, whatever its method", () => {
+  it("Given an instrument with nothing loaded and T1 (method T, seq 1), N1 (no method, seq 2) queued When it runs Then T1 first, then N1 (green on arrival: FIFO gives the same; it guards `loaded === null` of the match)", () => {
+    // 32400: nothing loaded, so every entry matches and the earliest by seq wins: T1, 32400-33000, T is loaded. 33000: N1 (no method matches what is loaded), setup 0, 33000-33600.
+    // Without the clause `loaded === null`, only N1 matches an empty instrument (a visit with no method), and N1 would run first: N1, then T1.
+    const i = input("method_grouping", [machine("AN-1", null)], both(900), [ask("T1", 1, T0, "T", 600), ask("N1", 2, T0, undefined, 600)]);
+    expect(run(i)).toEqual([["T1", 1, "AN-1", 0, 32400, 33000, "qc_passed"], ["N1", 1, "AN-1", 0, 33000, 33600, "qc_passed"]]);
+    expect(run(asFifo(i)).map((r) => r[0])).toEqual(["T1", "N1"]);
+  });
+});
+
 describe("method_grouping, step 2: inside the loaded-method set the order is (arrival, seq) and deadlines are ignored", () => {
   it("Given P running and X, Y, Z of the loaded method queued with the deadlines of X and Z earlier than Y's When P ends Then Y, X, Z: arrival 32460 then seq 2 before seq 3, then arrival 32520 (green on arrival: the unbuilt policy was served as FIFO; the case guards a policy that reads deadlines)", () => {
     // P 32400-33000. At 33000 the queue holds X (arrival 32460, seq 3, deadline 37400), Y (32460, seq 2, deadline 122400) and Z (32520, seq 4, deadline 33400): all of method T, the loaded one.

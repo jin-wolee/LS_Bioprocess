@@ -49,13 +49,22 @@ describe("SC15 Shared HPLC: the experiment config and what the sweep changes", (
     }
   });
 
-  it("Given the two policies at the same setup and the seed list When the HPLC schedules are compared Then they differ for at least one seed: the queue holds both methods at some dispatch instant, so the sweep can show a policy effect (a design check of the SC10 timetable, not a claim about its size)", () => {
+  it("Given the report of the six cases When the pairs are read Then the three pairs (one per setup, FIFO against method_grouping) each state in how many of the 20 seeds run the HPLC schedules differ, and the 60 min count is the count of a recount from the runs (no minimum share is asserted: the count is a finding of this timetable)", () => {
+    const pairs = buildSharedHplcReport(result, { experiment_id: "sc15", min_seeds: experiment.min_seeds }).pairs;
+    expect(pairs.map((p) => [p.fifo_case_id, p.grouping_case_id])).toEqual(SETUPS_S.map((s) => [`fifo_setup_${s / 60}min`, `method_grouping_setup_${s / 60}min`]));
+    for (const p of pairs) {
+      expect(Number.isInteger(p.schedules_differ.count), p.fifo_case_id).toBe(true);
+      expect(p.schedules_differ.count, p.fifo_case_id).toBeGreaterThanOrEqual(0);
+      expect(p.schedules_differ.count, p.fifo_case_id).toBeLessThanOrEqual(p.schedules_differ.of);
+      expect(p.schedules_differ.of, p.fifo_case_id).toBe(experiment.config.seeds.length);
+    }
+    // the recount: the runs started, in log order, of the whole run under each policy (the all-in-one beside the HPLC is the same under both: its group has one method)
     const starts = (caseId: string, seed: number) => {
       const c = experiment.input.cases.find((x) => x.config.case_id === caseId) as (typeof experiment.input.cases)[number];
       return JSON.stringify(runScenario({ ...c.scenario, seed }).events.filter((e) => e.type === "run_started").map((e) => [e.t, e.request_id, e.visit]));
     };
-    const differing = experiment.config.seeds.filter((seed) => starts("fifo_setup_60min", seed) !== starts("method_grouping_setup_60min", seed));
-    expect(differing.length).toBeGreaterThan(0);
+    const recount = experiment.config.seeds.filter((seed) => starts("fifo_setup_60min", seed) !== starts("method_grouping_setup_60min", seed)).length;
+    expect((pairs[1] as (typeof pairs)[number]).schedules_differ.count).toBe(recount);
   });
 
   it("Given the six cases and one seed When the plant is compared Then the draws and the pool samples are the same in every case: the sweep and the policy change the HPLC only, not the reactors, the sampling or the pools", () => {
@@ -73,7 +82,10 @@ describe("SC15 Shared HPLC: the metrics state their denominators", () => {
     const drawnAt = (scenario: (typeof result.cases)[number]["case"]["scenario"], seed: number): number => {
       const known = drawnBySeed.get(seed);
       if (known !== undefined) return known;
-      const n = runScenario({ ...scenario, seed }).events.filter((e) => e.type === "sample_drawn").length;
+      const events = runScenario({ ...scenario, seed }).events;
+      // review finding AE-8: a draw refused for the volume budget would be a visit never asked, and the denominators would leave it out; SC10 refuses none (asserted here and by the margin test below)
+      expect(events.filter((e) => e.type === "draw_skipped_volume_budget").length, `seed ${seed}`).toBe(0);
+      const n = events.filter((e) => e.type === "sample_drawn").length;
       drawnBySeed.set(seed, n);
       return n;
     };
@@ -85,6 +97,14 @@ describe("SC15 Shared HPLC: the metrics state their denominators", () => {
       }
     }
   }, 60_000);
+
+  it("Given the sampling of SC10 Then the volume budget can never refuse a draw, for any seed: at most 2 draws per reactor per day over 19 days is 38 draws of the sample volume, far below the cap (spec 8: skips stay in every denominator; here none exist)", () => {
+    // By hand: samples_per_reactor_per_day is 1 (A014) and a second sample is added on a fraction of the days (A015), so a reactor is drawn at most twice a day; the horizon is 19 d, so at most 38 draws.
+    // The budget skips a draw only when the reactor's cumulative volume plus one more would pass the cap (A207): 38 x the sample volume must not pass it. No seed can change this inequality.
+    const { volumeUl, capUl } = (experiment.input.cases[0] as (typeof experiment.input.cases)[number]).scenario.sampling;
+    expect(38 * volumeUl).toBeLessThanOrEqual(capUl);
+    for (const c of experiment.input.cases) expect([c.scenario.sampling.volumeUl, c.scenario.sampling.capUl, c.scenario.sampling.bays], c.config.case_id).toEqual([volumeUl, capUl, undefined]);
+  });
 
   it("Given every seed of every case Then the changeovers are over 19 staffed days (the horizon is 19 d and every day has a window), the HPLC is the group HPLC, and the shares lie between 0 and 1", () => {
     for (const c of result.cases) {
@@ -123,12 +143,22 @@ describe("SC15 Shared HPLC: the report", () => {
 
   it("Given a case Then its inputs are printed with their ids (the policy, and A030 in seconds with its ref) and each row has the seed count; the denominators are printed for the ratios", () => {
     const c = report().cases[4];
-    expect(c?.inputs).toEqual([{ name: "queue_policy", value: "method_grouping", unit: null, ref: null }, { name: SETUP, value: 3600, unit: "s", ref: "A030" }]);
+    expect(c?.inputs).toEqual([{ name: "queue_policy", value: "method_grouping", unit: null, ref: "A035" }, { name: SETUP, value: 3600, unit: "s", ref: "A030" }]);
     expect(c?.rows.every((r) => r.n_seeds === experiment.config.seeds.length)).toBe(true);
     const den = c?.denominators.find((d) => d.metric === "hold_time.sec_purity.started");
     expect(den).toMatchObject({ min: 3, median: 3, max: 3 });
     expect(c?.denominators.find((d) => d.metric === "changeovers")).toMatchObject({ min: 19, max: 19 });
     for (const d of c?.denominators ?? []) expect(d.denominator).not.toBe("");
+  });
+
+  it("Given each pair Then its rows are the paired differences of the 90th percentile of the hold time of both methods and of the changeovers, over the 20 seeds, with the shared A030 input and its id, and the notes say the figures hold for this timetable only", () => {
+    const r = report();
+    for (const p of r.pairs) {
+      expect(p.rows.map((x) => x.metric), p.fifo_case_id).toEqual(["hold_time.protein_a_titer.p90_s", "hold_time.sec_purity.p90_s", "changeovers"]);
+      expect(p.rows.every((x) => x.n_seeds === 20 && x.n_defined >= 0 && x.n_defined <= 20), p.fifo_case_id).toBe(true);
+      expect(p.inputs.map((i) => [i.name, i.unit, i.ref]), p.fifo_case_id).toEqual([[SETUP, "s", "A030"]]);
+    }
+    expect(r.notes.join(" ")).toMatch(/hold for this timetable only/);
   });
 
   it("Given the report Then it carries no rank and no composite score, and says it states a simulation of synthetic data (spec 8, anti-gaming rules 3 and 8)", () => {

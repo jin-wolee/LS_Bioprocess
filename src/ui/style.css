@@ -180,8 +180,9 @@ progress { width: min(100%, 18rem); height: 14px; accent-color: var(--accent); }
 
 .arch { border-top: 3px solid var(--border); margin-top: 24px; padding-top: 4px; }
 .arch h2 { margin-top: 12px; }
-.pool-arch, .hplc-case { border-top: 2px solid var(--border); margin-top: 20px; padding-top: 4px; }
-.pool-arch .chip, .hplc-case .chip { font-weight: 400; font-size: 0.8rem; }
+.pool-arch, .hplc-case, .hplc-pairs { border-top: 2px solid var(--border); margin-top: 20px; padding-top: 4px; }
+.pool-arch .chip, .hplc-case .chip, .hplc-pairs .chip { font-weight: 400; font-size: 0.8rem; }
+.hplc-pair { margin-top: 12px; }
 .chip.chip-role, .arch h2 .chip { font-weight: 400; font-size: 0.8rem; }
 .figures { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 8px; margin: 8px 0; }
 .figure { border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; background: var(--bg); min-width: 0; display: flex; flex-direction: column; gap: 3px; overflow-wrap: anywhere; }

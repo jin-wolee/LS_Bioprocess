@@ -33,4 +33,10 @@ export const enPool = {
   "hplc.metric.hold_time.p90_s": "Ninetieth percentile of the hold time, in seconds",
   "hplc.metric.changeovers": "Changeovers per staffed day",
   "hplc.metric.setup_share": "Setup share of the busy time",
+  "hplc.pairs.heading": "The two queue policies side by side",
+  "hplc.pairs.lead": "Cases that differ only in the queue policy, set side by side on the same seeds: in how many seeds the schedules of the HPLC differ, and the difference of each seed, as the median and the spread across the seeds. The pairs are listed in the order of the cases and are not ordered.",
+  "hplc.pairs.timetable": "These figures hold for this timetable only: the one scenario and the seeds above. They say nothing about another sampling plan, another number of reactors or another pooling plan, and nothing is tested against them.",
+  "hplc.pair.heading": "{fifo} against {grouping}",
+  "hplc.pair.differ": "The schedules of the HPLC differ in {count} of {of} seeds.",
+  "hplc.pair.rows.lead": "Difference of each seed, {grouping} minus {fifo}: the median, and the spread across the seeds where both cases have the value. A negative number means a smaller value under {grouping}.",
 } as const;

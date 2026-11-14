@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "shared_hplc_report.schema.json",
   "title": "SharedHplcReport",
-  "description": "The stochastic report of SC15, the shared HPLC (docs/design/simulation_spec.md section 8 and 12.5): per case (a queue policy and a changeover time) the median and the spread across seeds of hold_time of the HPLC visit by method (started share, median and 90th percentile), changeovers per staffed day, the setup share of the busy time and the utilisation with and without setup, each ratio with its denominator. They are truth quantities of one run, the same in every data architecture, so no architecture is recorded. Reported, never gated: the report orders no cases and carries no composite score, so no rank, score or winner key exists. The spread is a percentile range across seeds, not a confidence interval.",
+  "description": "The stochastic report of SC15, the shared HPLC (docs/design/simulation_spec.md section 8 and 12.5): per case (a queue policy and a changeover time) the median and the spread across seeds of hold_time of the HPLC visit by method (started share, median and 90th percentile), changeovers per staffed day, the setup share of the busy time and the utilisation with and without setup, each ratio with its denominator, and per pair of cases that sweep the same inputs under FIFO and method_grouping the number of seeds whose HPLC schedules differ and the paired difference of the hold-time 90th percentile and of the changeovers (the figures of this timetable only). They are truth quantities of one run, the same in every data architecture, so no architecture is recorded. Reported, never gated: the report orders no cases and carries no composite score, so no rank, score or winner key exists. The spread is a percentile range across seeds, not a confidence interval.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -15,7 +15,8 @@
     "meets_min_seeds",
     "interval",
     "notes",
-    "cases"
+    "cases",
+    "pairs"
   ],
   "$defs": {
     "number_or_null": {
@@ -63,16 +64,9 @@
           ]
         },
         "ref": {
-          "anyOf": [
-            {
-              "type": "string",
-              "pattern": "^[AS][0-9]{3}$"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The ledger id of the input; null for the queue policy, which a case names without one."
+          "type": "string",
+          "pattern": "^[AS][0-9]{3}$",
+          "description": "The ledger id of the input: A035 for the queue policy of the case, A030 for the swept changeover time."
         }
       }
     },
@@ -145,6 +139,62 @@
           "type": "number"
         }
       }
+    },
+    "pair": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fifo_case_id",
+        "grouping_case_id",
+        "inputs",
+        "schedules_differ",
+        "rows"
+      ],
+      "description": "One FIFO case and one method_grouping case that sweep the same inputs, and what changes between them. For this timetable only: the scenario and the seeds of the report.",
+      "properties": {
+        "fifo_case_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "grouping_case_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "inputs": {
+          "type": "array",
+          "description": "The swept inputs the two cases share (A030, in seconds), each with its ledger id.",
+          "items": {
+            "$ref": "#/$defs/input"
+          }
+        },
+        "schedules_differ": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "count",
+            "of"
+          ],
+          "description": "In how many of the seeds run the HPLC schedules of the two cases differ: the instrument, the start, the request and the visit of every run started on the shared group are not all equal. A count out of the seeds run, not a share, and no minimum is asserted.",
+          "properties": {
+            "count": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "of": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "The seeds run."
+            }
+          }
+        },
+        "rows": {
+          "type": "array",
+          "description": "The paired difference of each seed (method_grouping minus FIFO), as a median and the spread across the seeds where both cases define the value: hold_time.<method>.p90_s in seconds and changeovers per staffed day. Not a gate: no sign or size is asserted.",
+          "items": {
+            "$ref": "#/$defs/row"
+          }
+        }
+      }
     }
   },
   "properties": {
@@ -215,7 +265,7 @@
           "inputs": {
             "type": "array",
             "minItems": 1,
-            "description": "The inputs of the case printed beside its figures: the queue policy and the swept changeover time (A030, in seconds).",
+            "description": "The inputs of the case printed beside its figures, each with its ledger id: the queue policy (A035) and the swept changeover time (A030, in seconds).",
             "items": {
               "$ref": "#/$defs/input"
             }
@@ -235,6 +285,13 @@
             }
           }
         }
+      }
+    },
+    "pairs": {
+      "type": "array",
+      "description": "One entry per FIFO and method_grouping pair of cases that sweep the same inputs; empty when no case has a partner. The figures hold for this timetable only.",
+      "items": {
+        "$ref": "#/$defs/pair"
       }
     }
   }

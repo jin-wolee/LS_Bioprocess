@@ -19,7 +19,7 @@ export interface UnitScript {
   onset_s: number;
   /** The first sensor tick at or after onset + lag: the instant the overlay of rule S1 brings the true value of the alarm signal to its limit, whether or not the unit is still running then. */
   limit_s: number;
-  /** The first signal: `limit_s` when it falls before the unit's end. Absent for a silent unit (rule R13), which ends first: nothing observes its limit, and it is harvested like any unit. */
+  /** The first signal: `limit_s` when it falls at or before the unit's end (at the end the stop falls after it and the loader refuses the unit). Absent for a silent unit (rule R13), which ends before its limit tick: nothing observes its limit, and it is harvested like any unit. */
   signal_s?: number;
   /** signal_at + d1: a signalling unit stops here. Absent for a silent unit. */
   stop_s?: number;
@@ -149,7 +149,7 @@ export const planBreakout = (b: BreakoutConfig, scenario: string, c: ProcessConf
   for (const t of reach) if (t.at_s >= contaminated_s) onsets.set(t.unit_id, Math.min(onsets.get(t.unit_id) ?? Infinity, t.at_s));
   if (onsets.size === 0) fail(`breakout origin ${originId(o)} reaches no unit: no unit consumes or uses it at or after ${hoursText(contaminated_s)} h`);
 
-  // the limit tick is the first sensor tick (of the unit, from its inoculation) at or after onset + lag; it is the first signal of a unit that is still running then, and a unit that ends first
+  // the limit tick is the first sensor tick (of the unit, from its inoculation) at or after onset + lag; it is the first signal of a unit that has not ended before it (a limit tick at the end signals, and its stop is then refused below), and a unit that ends before it
   // is silent (rule R13): it keeps its onset, its records, the overlay and the host effects, and it has no signal, no stop and no confirming draw of its own
   const cadence = c.sensors.cadence_s;
   const ph = b.profile.signals.find((s) => s.signal === "pH");
@@ -159,14 +159,14 @@ export const planBreakout = (b: BreakoutConfig, scenario: string, c: ProcessConf
     .map(({ info, onset_s }) => {
       const limit_s = info.t0 + Math.ceil((onset_s + b.lag_s - info.t0) / cadence) * cadence;
       const effects = b.effects.map((e) => ({ at_s: onset_s + e.delay_s, ...(e.mu !== undefined && { mu: e.mu }), ...(e.kd !== undefined && { kd: e.kd }) }));
-      const signals = limit_s < info.end && { signal_s: limit_s, stop_s: limit_s + b.signal_to_response_s };
+      const signals = limit_s <= info.end && { signal_s: limit_s, stop_s: limit_s + b.signal_to_response_s };
       return { unit_id: info.unit_id, batch_id: batchIdOf(info.unit_id), onset_s, limit_s, ...signals, effects, ...(ph && { ph_ramp: rampOf({ limit_s }, b.ramp_s, ph.change) }) };
     });
   const loud = signalling({ units });
   if (loud.length === 0) {
     const ends = units.map((u) => `${u.unit_id} at ${hoursText(u.limit_s)} h, its end at ${hoursText(unit(u.unit_id, "origin").end)} h`).join("; ");
     const lagRef = b.profile.params.onset_to_signal_lag_h?.ref ?? "A139";
-    fail(`breakout origin ${originId(o)} has no signalling unit: the first signal of every affected unit would fall at or after its end (${ends}), so nothing opens the deviation; a unit signals when its onset plus the lag of ${hoursText(b.lag_s)} h (${lagRef}) reaches a sensor tick before its end (spec 12.2 rule R13)`);
+    fail(`breakout origin ${originId(o)} has no signalling unit: the first signal of every affected unit would fall after its end (${ends}), so nothing opens the deviation; a unit signals when its onset plus the lag of ${hoursText(b.lag_s)} h (${lagRef}) reaches a sensor tick before its end (spec 12.2 rule R13)`);
   }
   const deviation_s = Math.min(...loud.map((u) => u.signal_s));
   const decision_s = deviation_s + b.signal_to_response_s;

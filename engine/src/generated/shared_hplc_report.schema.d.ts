@@ -8,7 +8,7 @@
 export type NumberOrNull = number | null;
 
 /**
- * The stochastic report of SC15, the shared HPLC (docs/design/simulation_spec.md section 8 and 12.5): per case (a queue policy and a changeover time) the median and the spread across seeds of hold_time of the HPLC visit by method (started share, median and 90th percentile), changeovers per staffed day, the setup share of the busy time and the utilisation with and without setup, each ratio with its denominator. They are truth quantities of one run, the same in every data architecture, so no architecture is recorded. Reported, never gated: the report orders no cases and carries no composite score, so no rank, score or winner key exists. The spread is a percentile range across seeds, not a confidence interval.
+ * The stochastic report of SC15, the shared HPLC (docs/design/simulation_spec.md section 8 and 12.5): per case (a queue policy and a changeover time) the median and the spread across seeds of hold_time of the HPLC visit by method (started share, median and 90th percentile), changeovers per staffed day, the setup share of the busy time and the utilisation with and without setup, each ratio with its denominator, and per pair of cases that sweep the same inputs under FIFO and method_grouping the number of seeds whose HPLC schedules differ and the paired difference of the hold-time 90th percentile and of the changeovers (the figures of this timetable only). They are truth quantities of one run, the same in every data architecture, so no architecture is recorded. Reported, never gated: the report orders no cases and carries no composite score, so no rank, score or winner key exists. The spread is a percentile range across seeds, not a confidence interval.
  */
 export interface SharedHplcReport {
   schema_version: "1";
@@ -33,7 +33,7 @@ export interface SharedHplcReport {
     case_id: string;
     scenario_id: string;
     /**
-     * The inputs of the case printed beside its figures: the queue policy and the swept changeover time (A030, in seconds).
+     * The inputs of the case printed beside its figures, each with its ledger id: the queue policy (A035) and the swept changeover time (A030, in seconds).
      *
      * @minItems 1
      */
@@ -46,15 +46,19 @@ export interface SharedHplcReport {
      */
     denominators: [Denominator, ...Denominator[]];
   }[];
+  /**
+   * One entry per FIFO and method_grouping pair of cases that sweep the same inputs; empty when no case has a partner. The figures hold for this timetable only.
+   */
+  pairs: Pair[];
 }
 export interface Input {
   name: string;
   value: string | number;
   unit: string | null;
   /**
-   * The ledger id of the input; null for the queue policy, which a case names without one.
+   * The ledger id of the input: A035 for the queue policy of the case, A030 for the swept changeover time.
    */
-  ref: string | null;
+  ref: string;
 }
 export interface Row {
   /**
@@ -85,4 +89,29 @@ export interface Denominator {
   min: number;
   median: number;
   max: number;
+}
+/**
+ * One FIFO case and one method_grouping case that sweep the same inputs, and what changes between them. For this timetable only: the scenario and the seeds of the report.
+ */
+export interface Pair {
+  fifo_case_id: string;
+  grouping_case_id: string;
+  /**
+   * The swept inputs the two cases share (A030, in seconds), each with its ledger id.
+   */
+  inputs: Input[];
+  /**
+   * In how many of the seeds run the HPLC schedules of the two cases differ: the instrument, the start, the request and the visit of every run started on the shared group are not all equal. A count out of the seeds run, not a share, and no minimum is asserted.
+   */
+  schedules_differ: {
+    count: number;
+    /**
+     * The seeds run.
+     */
+    of: number;
+  };
+  /**
+   * The paired difference of each seed (method_grouping minus FIFO), as a median and the spread across the seeds where both cases define the value: hold_time.<method>.p90_s in seconds and changeovers per staffed day. Not a gate: no sign or size is asserted.
+   */
+  rows: Row[];
 }

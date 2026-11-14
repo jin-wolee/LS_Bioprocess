@@ -4,7 +4,7 @@ import { POOL_PUBLIC } from "../pool_offer.ts";
 import type { RefValue } from "../protocol.ts";
 import { READY } from "./fixture.ts";
 import { PoolRefused, PoolSection } from "./PoolReport.tsx";
-import { CaseBlock, SharedHplcAnswer, SharedHplcCard } from "./SharedHplc.tsx";
+import { CaseBlock, PairBlock, PairRow, SharedHplcAnswer, SharedHplcCard } from "./SharedHplc.tsx";
 import { initialSharedHplc } from "./shared_hplc_state.ts";
 import type { ReportRow } from "./results_view.ts";
 
@@ -79,12 +79,22 @@ describe("the SC10 section of Results", () => {
 const HPLC_METRICS = ["hold_time.protein_a_titer.started", "hold_time.protein_a_titer.median_s", "hold_time.protein_a_titer.p90_s", "hold_time.sec_purity.started", "hold_time.sec_purity.median_s", "hold_time.sec_purity.p90_s", "changeovers", "setup_share", "utilisation.instruments", "utilisation.per_staffed_window.with_setup", "utilisation.per_staffed_window.without_setup", "utilisation.per_24h.with_setup", "utilisation.per_24h.without_setup"];
 const hplcCase = (case_id: string, policy: string, setup: number): SharedHplcReport["cases"][number] => ({
   case_id, scenario_id: "sc10_pool_genealogy",
-  inputs: [{ name: "queue_policy", value: policy, unit: null, ref: null }, { name: "profile.hplc_titer_sec.setup_s", value: setup, unit: "s", ref: "A030" }],
+  inputs: [{ name: "queue_policy", value: policy, unit: null, ref: "A035" }, { name: "profile.hplc_titer_sec.setup_s", value: setup, unit: "s", ref: "A030" }],
   rows: HPLC_METRICS.map((m) => share(m, 0.5)),
   denominators: [{ metric: "hold_time.sec_purity.started", denominator: "first-attempt visits of sec_purity on the HPLC that the truth run asks for", min: 3, median: 3, max: 3 }, { metric: "changeovers", denominator: "staffed days of the horizon", min: 19, median: 19, max: 19 }],
 });
+const PAIR: SharedHplcReport["pairs"][number] = {
+  fifo_case_id: "fifo_setup_30min", grouping_case_id: "method_grouping_setup_30min",
+  inputs: [{ name: "profile.hplc_titer_sec.setup_s", value: 1800, unit: "s", ref: "A030" }],
+  schedules_differ: { count: 3, of: 20 },
+  rows: [
+    { metric: "hold_time.protein_a_titer.p90_s", n_seeds: 20, n_defined: 18, median: -12, lo: -90, hi: 40 },
+    { metric: "hold_time.sec_purity.p90_s", n_seeds: 20, n_defined: 20, median: 0, lo: -600, hi: 300 },
+    { metric: "changeovers", n_seeds: 20, n_defined: 20, median: -0.25, lo: -0.5, hi: 0 },
+  ],
+};
 const SC15: SharedHplcReport = {
-  schema_version: "1", experiment_id: "lab", engine_version: "9.9.9", seeds: [31, 32], n_seeds: 2, min_seeds: 20, meets_min_seeds: false, interval: "x", notes: [],
+  schema_version: "1", experiment_id: "lab", engine_version: "9.9.9", seeds: [31, 32], n_seeds: 2, min_seeds: 20, meets_min_seeds: false, interval: "x", notes: [], pairs: [PAIR],
   cases: [hplcCase("fifo_setup_30min", "fifo", 1800), hplcCase("method_grouping_setup_30min", "method_grouping", 1800)],
 };
 const SHARED: RefValue[] = [{ name: "service_s", value: 60, unit: "s", ref: "A028" }, { name: "sec_service_s", value: 180, unit: "s", ref: "A229" }];
@@ -105,8 +115,14 @@ describe("the SC15 card of Results", () => {
     expect(cases.map((c) => (c.props.block as { case: { case_id: string } }).case.case_id)).toEqual(["fifo_setup_30min", "method_grouping_setup_30min"]);
     const mine = body("method_grouping_setup_30min");
     expect(mine.find((n) => n.props["data-shared-hplc-case"] !== undefined)?.props["data-shared-hplc-case"]).toBe("method_grouping_setup_30min");
-    expect(named(mine, "Ref").map((r) => r.props.ids)).toEqual([["A030"]]);
+    expect(named(mine, "Ref").map((r) => r.props.ids)).toEqual([["A035"], ["A030"]]);
     expect(mine.some((n) => n.props.k === "hplc.input.policy")).toBe(true);
+  });
+
+  it("Given a case Then the queue policy is printed as a label inside the chip of its ledger id A035 (FK-3), and the chip of A030 holds the changeover time with its unit", () => {
+    const refs = named(body("method_grouping_setup_30min"), "Ref");
+    expect(refs.map((r) => walk(r.props.children).filter((n) => n.props["data-label"] !== undefined || (typeof n.type === "function" && (n.type as { name?: string }).name === "Label")).map((n) => n.props.children))).toEqual([["method_grouping"], []]);
+    expect(refs[1]?.props.children).toEqual([1800, " ", "s"]);
   });
 
   it("Given a case Then its figures are the hold time by method (started share, median, 90th percentile), the changeovers, the setup share and the four utilisations, and not the instrument count", () => {
@@ -122,6 +138,45 @@ describe("the SC15 card of Results", () => {
     const rows = body("fifo_setup_30min").filter((n) => typeof n.type === "function" && (n.type as { name?: string }).name === "Figure").map((f) => f.props.row as ReportRow);
     expect(rows.find((r) => r.metric === "changeovers")?.den).toEqual({ min: 19, median: 19, max: 19 });
     expect(rows.find((r) => r.metric === "hold_time.sec_purity.started")?.denominator).toMatch(/sec_purity/);
+  });
+});
+
+describe("the pairs of the SC15 card (review findings AE-9 and FK-8)", () => {
+  const answered = walk(SharedHplcAnswer({ answer: { report: SC15, inputs: SHARED }, ready: READY_POOL, check: "identical", interval: null }));
+  const pairs = named(answered, "PairBlock");
+  const body = walk(PairBlock(pairs[0]?.props as Parameters<typeof PairBlock>[0]));
+  const text = (nodes: VNode[], k: string): VNode | undefined => nodes.find((n) => n.props.k === k);
+  const labels = (node: VNode | undefined): unknown[] => Object.values((node?.props.parts ?? {}) as Record<string, VNode>).map((p) => p.props.children);
+
+  it("Given the report with one pair Then the answer has one pair block, after the cases, with the section heading and the note that the figures hold for this timetable only", () => {
+    expect(pairs.map((p) => (p.props.pair as { fifo_case_id: string }).fifo_case_id)).toEqual(["fifo_setup_30min"]);
+    expect(answered.some((n) => n.props.k === "hplc.pairs.heading")).toBe(true);
+    expect(answered.some((n) => n.props.k === "hplc.pairs.timetable")).toBe(true);
+    const order = answered.map((n) => (typeof n.type === "function" ? (n.type as { name?: string }).name : n.props.k));
+    expect(order.lastIndexOf("CaseBlock")).toBeLessThan(order.indexOf("PairBlock"));
+  });
+
+  it("Given the pair Then it names both cases, prints the shared input with its id, and states that the schedules differ in 3 of the 20 seeds run, as labelled counts", () => {
+    expect(labels(text(body, "hplc.pair.heading"))).toEqual(["fifo_setup_30min", "method_grouping_setup_30min"]);
+    expect(named(body, "Ref").map((r) => r.props.ids)).toEqual([["A030"]]);
+    expect(labels(text(body, "hplc.pair.differ"))).toEqual([3, 20]);
+  });
+
+  it("Given the pair Then its rows are the three differences in the order of the report, each with the median, the spread and the seeds that define it, and no range bar (a difference can be negative)", () => {
+    const rows = named(body, "PairRow");
+    expect(rows.map((r) => (r.props.row as { metric: string }).metric)).toEqual(["hold_time.protein_a_titer.p90_s", "hold_time.sec_purity.p90_s", "changeovers"]);
+    const first = walk(PairRow(rows[0]?.props as Parameters<typeof PairRow>[0]));
+    expect(first.find((n) => n.props["data-metric"] !== undefined)?.props["data-metric"]).toBe("hold_time.protein_a_titer.p90_s");
+    expect(first.filter((n) => typeof n.type === "function" && (n.type as { name?: string }).name === "Label").map((n) => n.props.children)).toEqual(["-12", "-90", "40"]);
+    const seeds = first.find((n) => n.props.k === "results.fig.seeds.of")?.props.parts as Record<string, VNode>;
+    expect([seeds.defined?.props.children, seeds.total?.props.children]).toEqual([18, 20]);
+    expect([...named(body, "RangeBar"), ...named(body, "Figure"), ...named(first, "RangeBar")]).toEqual([]);
+  });
+
+  it("Given a report with no pair Then there is no pairs section", () => {
+    const none = walk(SharedHplcAnswer({ answer: { report: { ...SC15, pairs: [] }, inputs: SHARED }, ready: READY_POOL, check: "identical", interval: null }));
+    expect(none.some((n) => n.props.k === "hplc.pairs.heading")).toBe(false);
+    expect(named(none, "PairBlock")).toEqual([]);
   });
 });
 

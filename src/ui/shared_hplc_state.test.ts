@@ -6,7 +6,7 @@ import { initial, reduce } from "./state.ts";
 // S4 batch 6b (lab_ui.md section 27, item 8): the state of the SC15 request of Results. One request in flight; an answer to another id is not this request's; a new run of the Results screen clears the answer,
 // because a result on screen always belongs to the run that made it.
 
-const report: SharedHplcReport = { schema_version: "1", experiment_id: "lab", engine_version: "9.9.9", seeds: [31], n_seeds: 1, min_seeds: 20, meets_min_seeds: false, interval: "x", notes: [], cases: [] };
+const report: SharedHplcReport = { schema_version: "1", experiment_id: "lab", engine_version: "9.9.9", seeds: [31], n_seeds: 1, min_seeds: 20, meets_min_seeds: false, interval: "x", notes: [], pairs: [], cases: [] };
 const answer = (id: number): Extract<Response, { type: "shared_hplc_result" }> => ({ type: "shared_hplc_result", id, report, inputs: [] });
 
 describe("the state of the shared_hplc request", () => {

@@ -32,19 +32,33 @@ export interface DownstreamConfig {
 
 type Block = NonNullable<Scenario["downstream"]>;
 
-/** The settings that carry the pool truth map: name, unit, ledger id, what it is. */
-const TRUTH_SETTINGS = [["titer", "pool_titer_g_per_l", "g/L", "A230", "the true titer of every pool sample"], ["sec_hmw", "pool_sec_hmw_pct", "%", "A231", "the true SEC HMW share of every pool sample"]] as const;
+/** The settings that carry the pool truth map: name, unit, ledger id, what it is, and the bound the engine holds it to (a titer is above 0, a share lies from 0 to 100). */
+const TRUTH_SETTINGS = [
+  ["titer", "pool_titer_g_per_l", "g/L", "A230", "the true titer of every pool sample", (v: number) => v > 0, "be above 0"],
+  ["sec_hmw", "pool_sec_hmw_pct", "%", "A231", "the true SEC HMW share of every pool sample", (v: number) => v >= 0 && v <= 100, "lie from 0 to 100"],
+] as const;
+
+/** The keys of the block (the schema's `additionalProperties` is false) and the ids a pool may not take: what the run issues or can issue, by pattern (batch `B-<unit>`, harvest `H-<batch>`, cycle `C-<batch>-<i>`, the routine and confirming samples). */
+const KEYS = ["cycle_plan", "pooling_plan", "pool_sample_delay"];
+const ISSUED = [[/^B-U\d+$/, "a batch id"], [/^H-B-U\d+$/, "a harvest id"], [/^C-B-U\d+-\d+$/, "a cycle id"], [/^U\d+-D\d+-\d+$/, "a routine sample id"], [/^U\d+(-SIG)?-CONF$/, "a confirming sample id"]] as const;
 
 /** `c` and `plan` are the process settings and the break-out plan of the loader (the plan absent without a break-out block): a named harvest must be of a unit of the run that is not stopped. */
 export const loadDownstream = (d: Block, scenario: string, settings: Params, c: ProcessConfig, plan?: BreakoutPlan): DownstreamConfig => {
   const fail = (m: string): never => {
     throw new Error(`scenario ${scenario}: downstream ${m}`);
   };
+  if (d === null || typeof d !== "object" || Array.isArray(d)) fail(`is ${(d as unknown) === null ? "null" : "not an object"}; it must be an object with cycle_plan (A232), pooling_plan (A233) and pool_sample_delay (A234), or the key must be left out`);
+  for (const key of Object.keys(d)) if (!KEYS.includes(key)) fail(`has the unknown key ${key}; the block has cycle_plan, pooling_plan and pool_sample_delay and nothing else (A232, A233, A234)`);
   const inputs = [["cycle_plan", "A232", "which harvests are split over which Protein A cycles, and when"], ["pooling_plan", "A233", "which cycles are merged into which pool, and when"], ["pool_sample_delay", "A234", "the time from the forming of a pool to the draw of its sample"]] as const;
   for (const [name, ref, what] of inputs) if ((d as Partial<Block>)[name] === undefined) fail(`needs the input ${name} (${ref}, ${what}); it has no default and the scenario must give it`);
-  const truth = Object.fromEntries(TRUTH_SETTINGS.map(([key, name, unit, ref, what]) => {
+  for (const [name, ref] of [["cycle_plan", "A232"], ["pooling_plan", "A233"]] as const) {
+    if (!Array.isArray(d[name])) fail(`${name} must be a list (${ref})`);
+    if (d[name].length === 0) fail(`${name} is empty; it needs at least one entry (${ref})`);
+  }
+  const truth = Object.fromEntries(TRUTH_SETTINGS.map(([key, name, unit, ref, what, inBounds, bound]) => {
     const p = settings[name] ?? fail(`needs the setting ${name} (${ref}, ${what}, in ${unit}); the scenario must give it`);
-    return [key, p.unit === unit ? p.value : fail(`setting ${name} has unit ${p.unit}, the engine expects ${unit} (${ref})`)];
+    if (p.unit !== unit) fail(`setting ${name} has unit ${p.unit}, the engine expects ${unit} (${ref})`);
+    return [key, inBounds(p.value) ? p.value : fail(`setting ${name} is ${p.value} ${unit}, which must ${bound} (${ref})`)];
   })) as unknown as PoolTruth;
 
   /** An offset in whole minutes (A200), at or after the item it is counted from (data_model 17.4, K10: each item is later than the one it is made from). */
@@ -81,7 +95,11 @@ export const loadDownstream = (d: Block, scenario: string, settings: Params, c: 
   const known = new Set(harvests.flatMap((h) => h.cycles.map((k) => k.cycle_id)));
   const poolOf = new Map<string, string>();
   const pools: PoolSpec[] = [];
-  for (const p of d.pooling_plan) {
+  for (const [i, p] of d.pooling_plan.entries()) {
+    if (typeof p?.pool_id !== "string") fail(`pooling_plan entry ${i + 1} has a pool_id that is not text (A233)`);
+    if (p.pool_id === "" || /[:;]/.test(p.pool_id)) fail(`pooling_plan has the pool id ${JSON.stringify(p.pool_id)}, which must be text with at least one character and no ':' or ';', the separators of batch.downstream_note (A233, data_model section 17.2)`);
+    const issued = ISSUED.find(([re]) => re.test(p.pool_id));
+    if (issued) fail(`pooling_plan names the pool id ${p.pool_id}, which is ${issued[1]} that the run issues or can issue; a pool id must differ from every such id (A233, data_model section 17.1)`);
     if (pools.some((x) => x.pool_id === p.pool_id)) fail(`pooling_plan names the pool ${p.pool_id} twice (A233)`);
     if ((p.cycles ?? []).length === 0) fail(`pooling_plan ${p.pool_id} has no member cycle (A233)`);
     for (const id of p.cycles) {
@@ -91,6 +109,12 @@ export const loadDownstream = (d: Block, scenario: string, settings: Params, c: 
       poolOf.set(id, p.pool_id);
     }
     pools.push({ pool_id: p.pool_id, cycle_ids: [...p.cycles], formed_after_s: offset(p.formed_after, `pooling_plan ${p.pool_id} formed_after`, "A233") });
+  }
+  // the sample of a pool is `<pool>-S1` and its aliquot `<pool>-S1-A1` (items.ts): another pool may not take either id
+  for (const { pool_id } of pools) {
+    for (const [id, what] of [[`${pool_id}-S1`, "the sample"], [`${pool_id}-S1-A1`, "the aliquot"]] as const) {
+      if (pools.some((x) => x.pool_id === id)) fail(`pooling_plan names the pool id ${id}, which is ${what} of the pool ${pool_id}; a pool id must differ from every id the run issues (A233, data_model section 17.1)`);
+    }
   }
   for (const id of known) if (!poolOf.has(id)) fail(`pooling_plan: the cycle ${id} is in no pool; every cycle is in exactly one pool (A233)`);
 

@@ -18,6 +18,8 @@ export interface SharedHplcCaseConfig {
   scenario: string;
   /** The queue policy of the case (replaces the scenario's own). */
   policy: string;
+  /** The ledger id the policy carries in the file (A035), printed beside it as every input is. */
+  policy_ref: string;
   /** The swept profile parameters: path `profile.<profile_id>.<parameter>`, value `{value, unit, ref}`. */
   set: Record<string, Param>;
 }
@@ -30,6 +32,8 @@ export interface SharedHplcExperimentConfig {
 
 const KEYS = ["schema_version", "experiment_id", "description", "seeds", "cases"];
 const CASE_KEYS = ["case_id", "scenario", "description", "policy", "set"];
+const POLICY_KEYS = ["value", "ref"];
+const LEDGER_ID = /^[AS]\d{3}$/;
 const SETTABLE = /^profile\.([A-Za-z0-9_]+)\.([A-Za-z0-9_]+)$/;
 
 const fail = (why: string): never => {
@@ -40,6 +44,16 @@ const text = (v: unknown, what: string): string => (typeof v === "string" && v !
 
 const object = (v: unknown, what: string): Record<string, unknown> => (typeof v === "object" && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : fail(`${what} must be an object`));
 
+/** The queue policy of a case as the file gives it: `{value, ref}`, the name of the policy and the ledger id it carries (A035); a bare string carries none and is refused. */
+const policyOf = (raw: unknown, case_id: string): { value: string; ref: string } => {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return fail(`${case_id}: policy must be {value, ref}: the queue policy and its ledger id`);
+  const doc = raw as Record<string, unknown>;
+  for (const k of Object.keys(doc)) if (!POLICY_KEYS.includes(k)) fail(`unknown key ${k} in a policy`);
+  const value = text(doc.value, `${case_id}: policy value`);
+  const ref = typeof doc.ref === "string" && LEDGER_ID.test(doc.ref) ? doc.ref : fail(`${case_id}: policy ref ${String(doc.ref)} is not a ledger id (A### or S###)`);
+  return { value, ref };
+};
+
 const caseOf = (raw: unknown): SharedHplcCaseConfig => {
   const doc = object(raw, "a case");
   for (const k of Object.keys(doc)) if (!CASE_KEYS.includes(k)) fail(`unknown key ${k} in a case`);
@@ -47,7 +61,8 @@ const caseOf = (raw: unknown): SharedHplcCaseConfig => {
   const set = object(doc.set ?? {}, `${case_id}: set`);
   for (const path of Object.keys(set)) if (!SETTABLE.test(path)) fail(`${case_id}: set names ${path}, which is not profile.<profile_id>.<parameter>`);
   checkParams(set, `${case_id}: set`);
-  return { case_id, scenario: text(doc.scenario, `${case_id}: scenario`), policy: text(doc.policy, `${case_id}: policy`), set: set as Record<string, Param> };
+  const policy = policyOf(doc.policy, case_id);
+  return { case_id, scenario: text(doc.scenario, `${case_id}: scenario`), policy: policy.value, policy_ref: policy.ref, set: set as Record<string, Param> };
 };
 
 export const parseSharedHplcConfig = (raw: unknown, minSeeds: number): SharedHplcExperimentConfig => {

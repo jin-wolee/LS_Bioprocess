@@ -173,6 +173,8 @@ def test_every_cell_a_case_cites_must_be_re_read_before_the_rule_turns_public(tm
 # A030 by hplc.json and the SC15 sweep. A028 and A029 follow to S026, A229 to S133, A231 to S134 (agent-read, agent-read, snippet).
 SC10_ONLY = ["A229", "A230", "A231", "A232", "A233", "A234", "A235"]
 HPLC_SHARED = ["A028", "A029", "A030"]
+# S4 batch 7b1 (finding FK-3): the SC15 config now carries the queue policy as {value, ref: A035}, so A035 (grade A, no source) is an id that only the pool reports name: the queue policy of the SC15 cases
+SC15_ONLY = ["A035"]
 
 
 def committed(name):
@@ -181,7 +183,7 @@ def committed(name):
 
 def test_the_committed_public_view_names_no_id_that_only_sc10_names_and_still_names_the_ones_hplc_json_names():
     public = committed("ledger_view_public.json")
-    assert [i for i in SC10_ONLY if i in public["assumptions"]] == []
+    assert [i for i in SC10_ONLY + SC15_ONLY if i in public["assumptions"]] == []
     assert [i for i in HPLC_SHARED if i not in public["assumptions"]] == []
     assert [s for s in ("S133", "S134") if s in public["sources"]] == []  # no id of the public view follows to them
     assert "S026" in public["sources"]  # A028 and A029 do
@@ -189,7 +191,7 @@ def test_the_committed_public_view_names_no_id_that_only_sc10_names_and_still_na
 
 def test_the_committed_full_view_keeps_them_for_a_local_build():
     assumptions = committed("ledger_view.json")["assumptions"]
-    assert [i for i in SC10_ONLY + HPLC_SHARED if i not in assumptions] == []
+    assert [i for i in SC10_ONLY + HPLC_SHARED + SC15_ONLY if i not in assumptions] == []
 
 
 def test_the_real_break_out_rule_reads_what_sc12_pool_cites():
@@ -201,7 +203,9 @@ def test_the_real_break_out_rule_reads_what_sc12_pool_cites():
 
 def test_the_break_out_screen_cannot_be_public_while_the_pool_reports_are_not():
     view = committed("ledger_view.json")
-    assert set(view["pool"]["ids"]) <= set(view["breakout"]["ids"])  # sc12_pool shows every id of SC10
+    # sc12_pool shows every id of SC10; the id of the SC15 config alone (A035, no source, so it follows to none) is the one pool id the Break-out screen does not name
+    assert set(view["pool"]["ids"]) - set(SC15_ONLY) <= set(view["breakout"]["ids"])
+    assert all(view["assumptions"][i]["sources"] == [] for i in SC15_ONLY)
     assert set(view["pool"]["below_main_reread"]) <= set(view["breakout"]["below_main_reread"])
 
 
@@ -213,7 +217,7 @@ def test_the_committed_pool_constant_equals_a_fresh_generation():
 
 def test_the_committed_pool_rule_is_false_today_with_the_ids_typed_from_the_files():
     pool = committed("ledger_view.json")["pool"]
-    assert pool["ids"] == sorted(SC10_ONLY + HPLC_SHARED)
+    assert pool["ids"] == sorted(SC10_ONLY + HPLC_SHARED + SC15_ONLY)
     assert pool["below_main_reread"] == ["S026", "S133", "S134"] and pool["public"] is False
 
 

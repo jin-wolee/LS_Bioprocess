@@ -71,8 +71,8 @@ def committed(root) -> bool:
 
 
 def test_the_ids_the_pool_reports_show_are_the_ones_typed_from_the_files():
-    # typed by hand from the scenario's pool block and plan, the profile hplc_titer_sec (its params and bundle) and the SC15 sweep of the changeover time
-    assert pool_ids(REPO) == {"A230", "A231", "A232", "A233", "A234", "A028", "A229", "A029", "A030", "A235"}
+    # typed by hand from the scenario's pool block and plan, the profile hplc_titer_sec (its params and bundle) and the SC15 sweep of the changeover time and the queue policy of its cases (A035, S4 batch 7b1)
+    assert pool_ids(REPO) == {"A230", "A231", "A232", "A233", "A234", "A028", "A229", "A029", "A030", "A235", "A035"}
 
 
 def test_today_the_rule_is_false_because_three_sources_are_below_main_reread():

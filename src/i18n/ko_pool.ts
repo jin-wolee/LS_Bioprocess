@@ -33,4 +33,10 @@ export const koPool: Record<keyof typeof enPool, string> = {
   "hplc.metric.hold_time.p90_s": "보관 시간 백분위 구십 (초)",
   "hplc.metric.changeovers": "근무일당 전환 횟수",
   "hplc.metric.setup_share": "가동 시간 중 준비 비중",
+  "hplc.pairs.heading": "두 대기열 정책을 나란히",
+  "hplc.pairs.lead": "대기열 정책만 다른 사례를 같은 시드에서 나란히 놓습니다. HPLC 일정이 다른 시드가 몇 개인지, 그리고 시드별 차이의 중앙값과 시드에 걸친 분포를 보여 줍니다. 짝은 사례 순서대로 나열할 뿐 순서를 매기지 않습니다.",
+  "hplc.pairs.timetable": "이 수치는 이 시간표에서만 성립합니다. 위의 시나리오 하나와 시드에 한정되며, 다른 샘플링 계획이나 다른 반응기 수, 다른 풀링 계획에 대해서는 아무것도 말하지 않고, 이 수치를 기준으로 검정하지도 않습니다.",
+  "hplc.pair.heading": "{fifo} 대 {grouping}",
+  "hplc.pair.differ": "HPLC 일정이 다른 시드: {of}개 중 {count}개.",
+  "hplc.pair.rows.lead": "시드별 차이, {grouping} 빼기 {fifo}: 중앙값과 두 사례 모두 값이 있는 시드에 걸친 분포입니다. 음수는 {grouping}에서 값이 더 작다는 뜻입니다.",
 };

@@ -46,6 +46,18 @@ export const loadProfile = (raw: unknown, kind: ProfileKind): Profile => {
     const needs = (name: string | undefined): void => {
       if (name !== undefined && !(name in doc.params)) throw new Error(`profile ${doc.profile_id}: route names ${name}, which is not a param`);
     };
+    // spec 12.2 rule R5: two stages of one group are one instrument with two methods, and a visit names its stage by group and method (measure.ts), so a method that two stages of a group share, or that both lack, cannot be told apart
+    const held = new Map<string, number>();
+    doc.route.forEach((stage, i) => {
+      const key = JSON.stringify([stage.group, stage.method_id ?? null]);
+      const first = held.get(key);
+      if (first === undefined) held.set(key, i);
+      else {
+        const name = (k: number): string => `stage ${k + 1} (${(doc.route?.[k]?.analytes ?? []).map((a) => a.id).join("+")})`;
+        const method = stage.method_id === undefined ? "no method_id" : `the method_id ${stage.method_id}`;
+        throw new Error(`profile ${doc.profile_id}: the group ${stage.group} holds ${name(first)} and ${name(i)}, which a visit cannot tell apart (both have ${method}); each stage of a group needs its own method_id (spec section 12.2, rule R5)`);
+      }
+    });
     for (const stage of doc.route) {
       needs(stage.service);
       needs(stage.transfer);

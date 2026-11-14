@@ -1,5 +1,6 @@
 import type { ComponentChildren } from "preact";
 import type { CheckState, ResultFooter } from "../protocol.ts";
+import type { HplcPair } from "../protocol_pool.ts";
 import { POOL_PUBLIC } from "../pool_offer.ts";
 import { ErrorBlock } from "./ErrorBlock.tsx";
 import { Figure, MetricName } from "./Figure.tsx";
@@ -8,6 +9,7 @@ import { Ref } from "./Ref.tsx";
 import { ResultBlock } from "./ResultBlock.tsx";
 import { axisFor, hplcGroups, reportRow } from "./pool_view.ts";
 import type { HplcCase } from "./pool_view.ts";
+import { fmt } from "./results_view.ts";
 import type { ReportRow } from "./results_view.ts";
 import type { SharedHplcState } from "./shared_hplc_state.ts";
 import type { ReadyInfo } from "./state.ts";
@@ -15,7 +17,9 @@ import { Label, T } from "./T.tsx";
 import { WindowName } from "./Utilisation.tsx";
 
 // The SC15 card of Results (docs/design/lab_ui.md section 27, item 8): the shared HPLC under each queue policy and each changeover time, asked for on the reader's button with the seeds of the run on screen (six truth runs per
-// seed: the card never runs on load). Truth quantities, the same under every record, so the cases are listed in the order of the report and never ordered, and nothing combines them into a score.
+// seed: the card never runs on load). Truth quantities, the same under every record, so the cases are listed in the order of the report and never ordered, and nothing combines them into a score. After the cases, the pairs
+// (review findings AE-9 and FK-8): for each changeover time, in how many seeds the two policies' HPLC schedules differ and the per-seed difference of the hold time and the changeovers; a difference can be negative, so a
+// pair row is text with its numbers and no range bar.
 
 type Answer = NonNullable<SharedHplcState["answer"]>;
 type Block = { case: HplcCase; rows: ReportRow[] };
@@ -57,9 +61,12 @@ export function CaseBlock({ block, blocks, ready }: { block: Block; blocks: Bloc
       <ul class="inputs">
         {c.inputs.map((input) => (
           <li key={input.name}>
-            {input.ref === null ? (
+            {input.unit === null ? (
               <>
-                <T k="hplc.input.policy" /> <Label>{String(input.value)}</Label>
+                <T k="hplc.input.policy" />{" "}
+                <Ref ids={[input.ref]}>
+                  <Label>{String(input.value)}</Label>
+                </Ref>
               </>
             ) : (
               <>
@@ -84,6 +91,57 @@ export function CaseBlock({ block, blocks, ready }: { block: Block; blocks: Bloc
   );
 }
 
+/** One row of a pair: the paired difference of a metric as its median and its spread across the seeds, and the seeds that define it. No bar: the axis of a figure starts at zero and a difference can be negative. */
+export function PairRow({ row, ready }: { row: HplcPair["rows"][number]; ready: ReadyInfo }) {
+  return (
+    <li data-metric={row.metric} data-status={row.median === null ? "none_occurred" : "reported"}>
+      <FigureName metric={row.metric} ready={ready} />
+      {": "}
+      {row.median !== null && row.lo !== null && row.hi !== null ? (
+        <>
+          <T k="results.fig.median" />{" "}<strong><Label>{fmt(row.median)}</Label></strong>, <T k="results.fig.range" />{" "}<Label>{fmt(row.lo)}</Label>–<Label>{fmt(row.hi)}</Label>
+        </>
+      ) : (
+        <T as="strong" k="status.none_occurred" class="status" />
+      )}
+      {" · "}
+      <T k="results.fig.seeds" />: <T k="results.fig.seeds.of" parts={{ defined: <Label>{row.n_defined}</Label>, total: <Label>{row.n_seeds}</Label> }} />
+    </li>
+  );
+}
+
+/** One pair: the two cases that sweep the same inputs, the inputs they share with their ids, in how many of the seeds run their HPLC schedules differ (a count out of the seeds, never a share), and the paired differences. */
+export function PairBlock({ pair, ready }: { pair: HplcPair; ready: ReadyInfo }) {
+  const id = `hplc-pair-${pair.fifo_case_id}`;
+  const cases = { fifo: <Label>{pair.fifo_case_id}</Label>, grouping: <Label>{pair.grouping_case_id}</Label> };
+  return (
+    <section class="hplc-pair" data-shared-hplc-pair={pair.grouping_case_id} aria-labelledby={id}>
+      <T as="h4" k="hplc.pair.heading" id={id} parts={cases} />
+      <ul class="inputs">
+        {pair.inputs.map((input) => (
+          <li key={input.name}>
+            <code class="input-name">
+              <Label>{input.name}</Label>
+            </code>
+            <Ref ids={[input.ref]}>
+              {input.value} {input.unit}
+            </Ref>
+          </li>
+        ))}
+      </ul>
+      <p data-pair-differ>
+        <T k="hplc.pair.differ" parts={{ count: <Label>{pair.schedules_differ.count}</Label>, of: <Label>{pair.schedules_differ.of}</Label> }} />
+      </p>
+      <T as="p" k="hplc.pair.rows.lead" parts={{ grouping: cases.grouping, fifo: cases.fifo }} />
+      <ul class="pair-rows">
+        {pair.rows.map((row) => (
+          <PairRow key={row.metric} row={row} ready={ready} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /** The answer: its own result block (the scenario, the seeds, the engine, no architecture), the shared inputs and one block per case. */
 export function SharedHplcAnswer({ answer, ready, check, interval }: { answer: Answer; ready: ReadyInfo; check: CheckState; interval: ComponentChildren }) {
   const { report } = answer;
@@ -100,6 +158,16 @@ export function SharedHplcAnswer({ answer, ready, check, interval }: { answer: A
       {blocks.map((block) => (
         <CaseBlock key={block.case.case_id} block={block} blocks={blocks} ready={ready} />
       ))}
+      {report.pairs.length > 0 && (
+        <section class="hplc-pairs" data-shared-hplc-pairs aria-labelledby="hplc-pairs-heading">
+          <T as="h3" k="hplc.pairs.heading" id="hplc-pairs-heading" />
+          <T as="p" k="hplc.pairs.lead" />
+          <T as="p" k="hplc.pairs.timetable" />
+          {report.pairs.map((pair) => (
+            <PairBlock key={pair.grouping_case_id} pair={pair} ready={ready} />
+          ))}
+        </section>
+      )}
     </ResultBlock>
   );
 }

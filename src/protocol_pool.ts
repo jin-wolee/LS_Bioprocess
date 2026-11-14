@@ -49,11 +49,21 @@ export interface PoolGenealogyReport {
   }[];
 }
 
+/** An input of a case, each with its ledger id: the queue policy (A035, no unit) and the swept changeover time (A030, in seconds). */
 export interface HplcCaseInput {
   name: string;
   value: string | number;
   unit: string | null;
-  ref: string | null;
+  ref: string;
+}
+
+/** A FIFO case and a method_grouping case that sweep the same inputs: in how many of the seeds run the HPLC schedules differ, and the paired differences (method_grouping minus FIFO) as rows. */
+export interface HplcPair {
+  fifo_case_id: string;
+  grouping_case_id: string;
+  inputs: HplcCaseInput[];
+  schedules_differ: { count: number; of: number };
+  rows: PoolReportRow[];
 }
 
 export interface SharedHplcReport {
@@ -66,6 +76,7 @@ export interface SharedHplcReport {
   meets_min_seeds: boolean;
   interval: string;
   notes: string[];
+  pairs: HplcPair[];
   cases: {
     case_id: string;
     scenario_id: string;

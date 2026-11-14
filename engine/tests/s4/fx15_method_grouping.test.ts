@@ -75,8 +75,8 @@ describe("SC15 shared HPLC: the fixtures FX15, FX15b and FX15c are in place", ()
     expect([...byCase.values()].map((c) => c.inputs.policy)).toEqual(["fifo", "method_grouping", "fifo", "method_grouping", "method_grouping"]);
   });
 
-  it("Given the files in tests/fixtures/hand Then the discovery pattern of the TS parity test finds the three, and tests/fixtures/hand_pending is gone", () => {
-    expect(listFiles("tests", "fixtures", "hand").filter((f) => /^FX?\d.*\.json$/.test(f) && /FX15/.test(f))).toEqual(FILES);
+  it("Given the files in tests/fixtures/hand Then the discovery pattern of the TS parity test finds the three and FX15d (engine/tests/s4/fx15d_window_setup.test.ts), and tests/fixtures/hand_pending is gone", () => {
+    expect(listFiles("tests", "fixtures", "hand").filter((f) => /^FX?\d.*\.json$/.test(f) && /FX15/.test(f))).toEqual([...FILES, "FX15d_setup_in_window_check.json"]);
     expect(listFiles("tests", "fixtures")).not.toContain("hand_pending");
   });
 

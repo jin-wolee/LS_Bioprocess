@@ -27,6 +27,8 @@ export interface SharedHplcRunInput {
 export interface SharedHplcCell {
   seed: number;
   metrics: SharedHplcMetrics;
+  /** The schedule of the shared group in this run, as text: every run started on its instruments (instrument, start, request, attempt, visit) in log order. Two cases of one seed have the same schedule when the texts are equal. */
+  schedule: string;
 }
 
 export interface SharedHplcCaseResult {
@@ -48,8 +50,21 @@ export const sharedHplcOf = (run: ScenarioRun, scenario: ScenarioConfig): Shared
     days: scenario.process.horizon_s / DAY, roster: rosterOf(scenario.sampling),
   });
 
+/** The schedule of one run on the instruments of `group`: the runs started there, in log order (the start comes after any setup, so a changeover moves it). */
+const scheduleOf = (run: ScenarioRun, group: string): string => {
+  const hplc = new Set(run.l3Input.analyzers.filter((a) => a.group === group).map((a) => a.id));
+  return JSON.stringify(run.events.flatMap((e) => (e.type === "run_started" && hplc.has(e.analyzer) ? [[e.analyzer, e.t, e.request_id, e.attempt, e.visit]] : [])));
+};
+
 export const runSharedHplc = (input: SharedHplcRunInput): SharedHplcResult => ({
   engine_version: ENGINE_VERSION,
   seeds: [...input.seeds],
-  cases: input.cases.map((c) => ({ case: c, cells: input.seeds.map((seed) => ({ seed, metrics: sharedHplcOf(runScenario({ ...c.scenario, seed }), c.scenario) })) })),
+  cases: input.cases.map((c) => ({
+    case: c,
+    cells: input.seeds.map((seed): SharedHplcCell => {
+      const run = runScenario({ ...c.scenario, seed });
+      const metrics = sharedHplcOf(run, c.scenario);
+      return { seed, metrics, schedule: scheduleOf(run, metrics.group) };
+    }),
+  })),
 });

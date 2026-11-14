@@ -50,6 +50,11 @@ describe("pool_genealogy_report.schema.json (SC10)", () => {
 });
 
 describe("shared_hplc_report.schema.json (SC15)", () => {
+  it("Given the report built from the bundled config over two seeds Then each of the six cases carries A035 on its queue policy, and the three pairs name the cases of one setup and state a count out of the 2 seeds run", () => {
+    expect(sc15.cases.map((c) => (c.inputs[0] as { name: string; ref: string }).ref)).toEqual(Array(6).fill("A035"));
+    expect(sc15.pairs.map((p) => [p.fifo_case_id, p.grouping_case_id, p.schedules_differ.of])).toEqual([["fifo_setup_30min", "method_grouping_setup_30min", 2], ["fifo_setup_60min", "method_grouping_setup_60min", 2], ["fifo_setup_120min", "method_grouping_setup_120min", 2]]);
+  });
+
   it("Given the report built from the bundled config over two seeds Then it validates, says schema_version 1 and has the six cases in the order of the config", () => {
     expect(validates(ajv, "shared_hplc_report", sc15), JSON.stringify(ajv.errors)).toBe(true);
     expect(sc15.schema_version).toBe("1");
@@ -64,6 +69,11 @@ describe("shared_hplc_report.schema.json (SC15)", () => {
     ["a case with no denominators", (r: SharedHplcReport) => Object.assign(r.cases[0] as object, { denominators: [] })],
     ["an input with no name", (r: SharedHplcReport) => Object.assign(((r.cases[0] as SharedHplcReport["cases"][number]).inputs[0]) as object, { name: "" })],
     ["a case with no inputs (the policy and A030 are printed as inputs)", (r: SharedHplcReport) => Object.assign(r.cases[0] as object, { inputs: [] })],
+    ["an input with no ledger id (the queue policy carries A035)", (r: SharedHplcReport) => Object.assign(((r.cases[0] as SharedHplcReport["cases"][number]).inputs[0]) as object, { ref: null })],
+    ["a report with no pairs key", (r: SharedHplcReport) => Reflect.deleteProperty(r, "pairs")],
+    ["a pair with a score", (r: SharedHplcReport) => Object.assign(r.pairs[0] as object, { score: 1 })],
+    ["a pair with a share of the seeds in place of the count", (r: SharedHplcReport) => Object.assign((r.pairs[0] as SharedHplcReport["pairs"][number]).schedules_differ, { count: 0.5 })],
+    ["a pair with no count of the seeds run", (r: SharedHplcReport) => Reflect.deleteProperty((r.pairs[0] as SharedHplcReport["pairs"][number]).schedules_differ, "of")],
   ])("Given the report with %s Then it is refused", (_name, edit) => {
     const doc = clone(sc15);
     edit(doc);
