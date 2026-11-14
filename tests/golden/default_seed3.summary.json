@@ -1,5 +1,5 @@
 {
-  "engine_version": "0.2.0",
+  "engine_version": "1.0.0",
   "event_count": 7287,
   "event_counts": {
     "aliquot_created": 398,
@@ -21,7 +21,7 @@
     "visit_finished": 403,
     "visit_started": 403
   },
-  "log_hash": "4b9edc4d8675e13b6bcfd898e15810d06e2f7ab67266be367b77e3f03d4ebabb",
+  "log_hash": "728cc8efcd2444d3ab9d0ec8ccc66ddc6a01c1d79b5eb9338b38ecb3da101d0c",
   "schema_version": "1",
   "seed": 3
 }

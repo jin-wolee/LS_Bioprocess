@@ -24,9 +24,9 @@ describe("Contract: log identity", () => {
     expect(await logHash(a)).toMatch(/^[0-9a-f]{64}$/);
   });
 
-  it("Given the default scenario When it runs Then the log opens with a log_header that carries engine_version 0.2.0 (spec section 3, rule 3: ADR-0019 changed the bytes of every log, so the version moved from 0.1.0)", () => {
+  it("Given the default scenario When it runs Then the log opens with a log_header that carries engine_version 1.0.0 (spec section 3, rule 3: ADR-0019 changed the bytes of every log, so the version moved from 0.1.0)", () => {
     const first = runScenario({ ...configOf("default"), seed: 1 }).events[0];
-    expect(ENGINE_VERSION).toBe("0.2.0");
-    expect(first).toMatchObject({ type: "log_header", engine_version: "0.2.0", seed: 1 });
+    expect(ENGINE_VERSION).toBe("1.0.0");
+    expect(first).toMatchObject({ type: "log_header", engine_version: "1.0.0", seed: 1 });
   });
 });

@@ -14,19 +14,19 @@ const hashOf = async (name: string, p?: Patch): Promise<string> => logHash(runSc
 const golden = (seed: number): string => readJson<{ log_hash: string }>("tests", "golden", `default_seed${seed}.summary.json`).log_hash;
 
 const BEFORE = {
-  sc02_shift_burst: "57eabcc537596057dcc078f98166ff06ba2900b76e25d4e89b24f48b761baa92",
-  sc03_feed_in_gap: "3a45d38033d6cbfebf5bb953e409fc72fb0f1d0cef64c32d110b0ff19c865a1a",
-  sc05_one_analyzer_down: "6a1d11ed9bbd6d10924f1d4edade1123bd673e86b3a65511d545374dbc9032a7",
-  sc08_ph_restandardisation: "4c7e71c8c1fd354624743abea6202eea5351d0bc06cbcb4bdcef8d313b89b64b",
+  sc02_shift_burst: "22c16d9e6f677fb95051421e24403ccbdb697bbd6043559758c3d9a218065e92",
+  sc03_feed_in_gap: "1290a572b29978db5ee20e08364c86c793ef8132dede0f95efc735ba0ceae719",
+  sc05_one_analyzer_down: "8ece207a0da607b485681367fa9000206cd0b24f1bf529118362616de550832e",
+  sc08_ph_restandardisation: "cd3a5a117a9bc02ce8b594451a0d4a9c4fa939f716040dfb0780f39c271de35b",
 } as const;
 /** Default scenario at the SMALL size, one profile switched, taken at the base commit. */
 const SMALL_BEFORE = {
-  split: "6e3766f57932dd45ff69296608373b6d2bc976788d0b7b6e09866788dca4c664",
-  hplc: "76dbc7689a2d15b0d7bb2235cbdd2a7fb9d750abf485412149b173f680a1bf93",
-  micro: "0b5f9d60b0b5bd9774cf896c959a91fc7fe937b9633c910ad81fe8c8f82228fe",
-  pilot: "2151082ea134ca28efa223b35e62bd7d96562c03f6be33f631106c986fa853eb",
-  trainee: "88e82df64756abc2c779db3be7e11ce350d85d23680783808e5f7319b2744640",
-  split3: "14a5586e731b077f3d653b27e4b848df8d3f72c76be630807fe6fa996fc1a1e6",
+  split: "44c0566ed91c1ed41b0f01e19b6eb6b20497e79539599dcbc3b9a9d8cd14fc35",
+  hplc: "43edd2f4197a68520fa40be22b2ff4e2ac6495220a6938443122fbc1619ff306",
+  micro: "bc4138d1b02b9762c906e7c8b0e2e1b108471ee92dd25dea59c4bd88639b32bb",
+  pilot: "9c9123a9105c080813c9c3acf95367f52ac5703389ca33ae3b0d85540f58f8ec",
+  trainee: "ebb8981a6e5388ba8537173055386f1a2701041ecfc6cbe29dd2e9ca243e2c26",
+  split3: "4f40f8fde4c5089bc9023228f4d34c186828953777432cc7582def98fc37eac2",
 } as const;
 
 describe("Mixed fleets, regression: the lists absent change nothing", () => {

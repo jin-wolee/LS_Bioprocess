@@ -26,8 +26,8 @@ afterAll(() => rmSync(scratch, { recursive: true, force: true }));
 
 // the small default scenario, seed 1, under A, B and C with no action: the BASE of proof.test.ts
 const BASE = {
-  truth: "9692942bf38f16b7826732e379dec3c721210c4a2c35839fd6f6e2cc5856c46d",
-  cells: { a_manual: "4dd4b2452bdab1b53227554f37e214518969bdf4b1a544ddc5286c50a442e117", b_lims_lite: "67819158b45604fa3d97a439384042b46c036b607a12f52afa7eac39abb13050", c_context: "844ed248088e7fe70f7dc53224f1976d71d0a4abc082977ac8ffacff7accba00" },
+  truth: "c0f2fdfeced9f8f6d32ff799bc3659936ca9a8ddf2003890f187e37d3ebfb269",
+  cells: { a_manual: "2ca9c5bfdee9f30c3145023675ab5bc0b1e21cb3eaec92470b6de8ad0f8e8602", b_lims_lite: "cedb38ca3ba768bd55facc64534e0a1035f5dfd448cc17c7e986650ee7e1b376", c_context: "7d62d0305fc8bf8ec465f267027c8fa5d5a72a259127d466aa7517a0023f3838" },
 };
 // typed by hand from the fixtures
 const NAMES = ["add_feed", "analyzer_down", "change_lot", "move_draw", "raise_alarm", "set_capture_path", "set_flag_b", "set_flag_c", "set_labelling", "three_together"];

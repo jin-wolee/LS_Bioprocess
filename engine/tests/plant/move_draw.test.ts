@@ -128,14 +128,14 @@ describe("move_draw: the scenario schema", () => {
 describe("move_draw: with none, every output stays what it was (spec section 11.1 regression rule)", () => {
   // Taken at the base commit 26e1580 with the engine as it was before P2, by a script kept outside the repository; never regenerated.
   const BEFORE: Record<string, string> = {
-    default_seed_1: "9692942bf38f16b7826732e379dec3c721210c4a2c35839fd6f6e2cc5856c46d",
-    default_seed_2: "b6bdf8aa6614eb54d29452abd44da2f6791fcceeafc011fe0990a67a473ee7eb",
-    sc02_shift_burst_seed_1: "fae513f03dd08a5c97e3c69d6ab54f936bd62d3cc7d0fe4fe23d388552515691",
-    sc02_shift_burst_seed_2: "f03756eb57f04a4b0e7032cc424c9b349923cf1b37b2bec9bf47237e97e2daf0",
-    sc03_feed_in_gap_seed_1: "97701df46fdbbdf49725e5462be6b0160bbcc62fc26830173e373635dfc5925b",
-    sc03_feed_in_gap_seed_2: "61a1a2cbd7ea754725fbe45bb62862757dab56230d2bd264e5c1ac34737afc0e",
-    sc05_one_analyzer_down_seed_1: "fb6049759a69868944834a68253d698b93051241d43261b329d6329de5f3b855",
-    sc05_one_analyzer_down_seed_2: "d8c516d2073b491845035bcc4bc1577b3dfd3cd39ce8707a64affc41e0107ded",
+    default_seed_1: "c0f2fdfeced9f8f6d32ff799bc3659936ca9a8ddf2003890f187e37d3ebfb269",
+    default_seed_2: "7bda8005ba5d71374730517c060e0297f0d71c0f067e130e9a69c5dc416efebd",
+    sc02_shift_burst_seed_1: "c854fbe806f1f0d45630aad2add89a4523c9f2c5e6415f3d4486a16fdc13cfdd",
+    sc02_shift_burst_seed_2: "efd0a163d465beb26b320aa5c1a06ae11ca1bb0fac71a1c00c3c23e1a114b393",
+    sc03_feed_in_gap_seed_1: "7734db10605cb8c0943414c0dd14d4f263fc556924416374cb431ae5330bfc6d",
+    sc03_feed_in_gap_seed_2: "342a06b5b0f57a3993a2577138e0eef506f2b2531ed525c2419bbf06b90fdf7c",
+    sc05_one_analyzer_down_seed_1: "141c381b080800bf168b37df6d82c77f710bcb2fd109077ca8f80ac33faa121a",
+    sc05_one_analyzer_down_seed_2: "71263a08e47c8cdcf67b699c2cbc2d992da7712cc67d35df1f11bec498441f09",
   };
 
   it.each(Object.entries(BEFORE))("Given the small scenario %s Then the strict log hash equals the one taken before P2", async (key, hash) => {
@@ -147,7 +147,7 @@ describe("move_draw: with none, every output stays what it was (spec section 11.
   it("Given the full default scenario, seed 1 Then the log hash equals the one taken before P2 (and the golden of the repository)", async () => {
     const golden = readJson<{ log_hash: string }>("tests", "golden", "default_seed1.summary.json");
     const run = runScenario({ ...configOf("default"), seed: 1 });
-    expect(await logHash(run.events)).toBe("4c7e71c8c1fd354624743abea6202eea5351d0bc06cbcb4bdcef8d313b89b64b");
+    expect(await logHash(run.events)).toBe("cd3a5a117a9bc02ce8b594451a0d4a9c4fa939f716040dfb0780f39c271de35b");
     expect(await logHash(run.events)).toBe(golden.log_hash);
   });
 

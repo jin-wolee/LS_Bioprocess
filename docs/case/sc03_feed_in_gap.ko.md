@@ -14,7 +14,7 @@
 
 ## 시뮬레이션 결과
 
-시나리오 `sc03_feed_in_gap`, 시드 1, 기간 21 d(A189), 엔진 버전 `0.2.0`. 기록은 A(수작업 또는 엑셀), B(LIMS-lite), C(맥락 보존)이며, 각각 자기 프리셋의 플래그를 가집니다. 수치는 단일 시료 픽스처 `tests/fixtures/trace/single_sample_trace.json`에서 읽었습니다. 명령 `node --no-maglev-escape-analysis engine/tests/support/trace_table_cli.ts`가 이를 `docs/design/single_sample_trace.md`의 표로 출력합니다. 픽스처는 `node --no-maglev-escape-analysis engine/tests/support/trace_cli.ts`로 한 번 만들었고, `npx vitest run engine/tests/trace/single_sample_trace.test.ts`가 같은 진실에서 기록기 셋을 다시 돌려 그 행을 픽스처와 비교합니다. 입력: 시나리오 파일과 그 파일에 적힌 장부 id. 이 문서가 기대는 것은 A102, A194, A050, A001, A189입니다. 시각 표기는 시나리오의 일차(0일째는 월요일, A188)와 시계입니다.
+시나리오 `sc03_feed_in_gap`, 시드 1, 기간 21 d(A189), 엔진 버전 `1.0.0`. 기록은 A(수작업 또는 엑셀), B(LIMS-lite), C(맥락 보존)이며, 각각 자기 프리셋의 플래그를 가집니다. 수치는 단일 시료 픽스처 `tests/fixtures/trace/single_sample_trace.json`에서 읽었습니다. 명령 `node --no-maglev-escape-analysis engine/tests/support/trace_table_cli.ts`가 이를 `docs/design/single_sample_trace.md`의 표로 출력합니다. 픽스처는 `node --no-maglev-escape-analysis engine/tests/support/trace_cli.ts`로 한 번 만들었고, `npx vitest run engine/tests/trace/single_sample_trace.test.ts`가 같은 진실에서 기록기 셋을 다시 돌려 그 행을 픽스처와 비교합니다. 입력: 시나리오 파일과 그 파일에 적힌 장부 id. 이 문서가 기대는 것은 A102, A194, A050, A001, A189입니다. 시각 표기는 시나리오의 일차(0일째는 월요일, A188)와 시계입니다.
 
 시료 `U03-D10-2`, 리액터 U03, 배치 B-U03. 피드 횟수는 어느 시각까지 배치가 받은 피드의 수입니다(`docs/design/data_model.md` section 7).
 

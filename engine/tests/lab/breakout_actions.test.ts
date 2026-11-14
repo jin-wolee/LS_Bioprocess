@@ -17,8 +17,8 @@ const ARCHS = ["a_manual", "b_lims_lite", "c_context", "c_context_minus_material
 // S4 batch 6: the answer shows every row of the report and the downstream fields (docs/design/lab_ui.md section 27, item 4), so the pin of P5c no longer holds for the whole answer. It holds for the answer
 // projected to the shape of S3 (`s3Shape`: the 20 rows of S3, no `reach.derivation`, `walk.direction_2`, `needs.derivation` or `downstream`), which is what shows that nothing else moved; `PIN` is the pin of the
 // whole answer as S4 batch 6 made it.
-const PIN_S3 = "233bc1e759617263ba9d5f069ffb183ca1efd8cb89b748dfe3e78af02dd16954"; // sc12_medium_lot, seed 9013, the four architectures above, as P5c took it from HEAD a32d9a7
-const PIN = "573dca1658753d489a7f322c76345714d32b79c6588d68e00151bc03dc2d5a5d"; // the same request, the whole answer of S4 batch 6 (29 rows per architecture)
+const PIN_S3 = "83214a275371701827a9f8ba6e354f55e5a6afedf51a6c402da73a93b4106568"; // sc12_medium_lot, seed 9013, the four architectures above, as P5c took it from HEAD a32d9a7
+const PIN = "5181862384e40de7d7b4f92867ad85b315258cf3a09941ab40f9eeeecc3016ac"; // the same request, the whole answer of S4 batch 6 (29 rows per architecture)
 const S3_ROWS = /^(containment\.(batch|material_lot|equipment|result)\.|identification\.direction_[13]\.|released_before_containment$|retro_flag_completeness$)/;
 // The reader takes AN-1 down on day 5 from 13:00 (478,800 s = 7,980 min) for 120 min, deciding at day 5 09:00 (464,400 s).
 const DOWN = { kind: "analyzer_down", at: 464400, analyzer: "AN-1", from: 478800, length_min: 120 };
