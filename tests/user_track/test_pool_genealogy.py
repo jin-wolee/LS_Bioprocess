@@ -127,11 +127,22 @@ def flag_off():
     connection.close()
 
 
-def _add_edge(con: duckdb.DuckDBPyConnection, edge_id: str, from_id: str, to_id: str, relation: str, available_at: str = "2030-01-15 08:00:00") -> None:
-    stamp = "NULL" if available_at == "NULL" else f"TIMESTAMP '{available_at}'"
+def _stamp(value: str) -> str:
+    return "NULL" if value == "NULL" else f"TIMESTAMP '{value}'"
+
+
+def _kind(value: str | None) -> str:
+    return "NULL" if value is None else f"'{value}'"
+
+
+def _add_edge(
+    con: duckdb.DuckDBPyConnection, edge_id: str, from_id: str, to_id: str, relation: str,
+    available_at: str = "2030-01-15 08:00:00", occurred_at: str = "2030-01-15 08:00:00", from_kind: str | None = None, to_kind: str | None = None,
+) -> None:
+    """One extra edge; the stamps are "NULL" or a timestamp text, a kind is None (not stored) or the kind of that end."""
     con.execute(
-        "INSERT INTO lineage_edge (edge_id, from_item_id, to_item_id, relation, occurred_at, available_at) "
-        f"VALUES ('{edge_id}', '{from_id}', '{to_id}', '{relation}', TIMESTAMP '2030-01-15 08:00:00', {stamp})"
+        "INSERT INTO lineage_edge (edge_id, from_item_id, to_item_id, from_kind, to_kind, relation, occurred_at, available_at) "
+        f"VALUES ('{edge_id}', '{from_id}', '{to_id}', {_kind(from_kind)}, {_kind(to_kind)}, '{relation}', {_stamp(occurred_at)}, {_stamp(available_at)})"
     )
 
 
@@ -222,7 +233,74 @@ def test_the_as_of_boundary_is_at_or_before(derived, as_of: datetime, reaches_ti
     assert ("R-P1-S1-titer" in {d for d, _depth in _closure(derived, "B1", as_of=as_of)}) is reaches_titer
 
 
-def test_an_edge_with_no_available_at_is_seen_at_every_as_of_time(derived) -> None:
-    """With the flag available_at off the edge has none and queries see everything as of now (data_model section 5), the choice of asof_join.sql."""
-    _add_edge(derived, "NOSTAMP-1", "B1", "X-NOSTAMP", "harvested_from", available_at="NULL")
-    assert _closure(derived, "B1", as_of=datetime(2030, 1, 1, 0, 0, 0)) == [("X-NOSTAMP", 1)], "every stamped edge is later than the as-of time"
+@pytest.mark.parametrize(
+    "as_of,known",
+    [
+        (datetime(2030, 1, 15, 12, 0, 0), False),  # today: the harvest edge occurs tomorrow
+        (datetime(2030, 1, 16, 7, 59, 59), False),
+        (datetime(2030, 1, 16, 8, 0, 0), True),
+        (datetime(2030, 1, 17, 0, 0, 0), True),
+    ],
+    ids=["today, edge occurs tomorrow", "one second before", "at the instant", "later"],
+)
+def test_an_edge_with_no_available_at_is_known_only_from_its_own_occurred_at(derived, as_of: datetime, known: bool) -> None:
+    """S5 review, row 4. With the flag available_at off the edge has no available_at and the valid time is the only clock left: it is known from its own occurred_at
+    (spec 12.2 rule R9, as built), at or after it. A harvest edge that occurs tomorrow, read as of today, is not returned."""
+    _add_edge(derived, "NOSTAMP-1", "B1", "H-TOMORROW", "harvested_from", available_at="NULL", occurred_at="2030-01-16 08:00:00")
+    expected = {**CLOSURE["B1"], "H-TOMORROW": 1} if known else CLOSURE["B1"]
+    assert _closure(derived, "B1", as_of=as_of) == _ordered(expected)
+
+
+def test_no_as_of_time_reads_every_edge_whatever_its_stamps(derived) -> None:
+    _add_edge(derived, "NOSTAMP-1", "B1", "H-TOMORROW", "harvested_from", available_at="NULL", occurred_at="2030-01-16 08:00:00")
+    assert _closure(derived, "B1", as_of=None) == _ordered({**CLOSURE["B1"], "H-TOMORROW": 1})
+
+
+def test_available_at_wins_over_occurred_at_when_the_edge_has_both(derived) -> None:
+    """The transaction time is what the system knew: an edge that occurred at 08:00 and became available at 10:00 is not known at 09:00."""
+    _add_edge(derived, "LATE-1", "B1", "H-LATE", "harvested_from", available_at="2030-01-15 10:00:00", occurred_at="2030-01-15 08:00:00")
+    assert _closure(derived, "B1", as_of=datetime(2030, 1, 15, 9, 0, 0)) == _ordered(CLOSURE["B1"])
+    assert _closure(derived, "B1", as_of=datetime(2030, 1, 15, 10, 0, 0)) == _ordered({**CLOSURE["B1"], "H-LATE": 1})
+
+
+def test_an_edge_with_neither_stamp_is_known_at_no_as_of_time(derived) -> None:
+    """No available_at and no occurred_at: there is no clock to know it from, so a read as of a time never returns it; a read with no as-of time does."""
+    _add_edge(derived, "NOCLOCK-1", "B1", "H-NOCLOCK", "harvested_from", available_at="NULL", occurred_at="NULL")
+    assert _closure(derived, "B1", as_of=datetime(2031, 1, 1, 0, 0, 0)) == _ordered(CLOSURE["B1"])
+    assert _closure(derived, "B1", as_of=None) == _ordered({**CLOSURE["B1"], "H-NOCLOCK": 1})
+
+
+# ---- the kind travels with the id -------------------------------------------------------------------------------------------------------------------------------------------------
+
+def _add_collision(con: duckdb.DuckDBPyConnection) -> None:
+    """S5 review, row 9. A pool whose id equals the id of an unrelated result: pool R9 (cycle C-B3-1 pooled into it, drawn as R9-S1) beside result R9
+    (measured in AL-P1-S1, superseded by R10). Only the edges matter to the query; each end names its kind (data_model 14 question 6, 17.1)."""
+    _add_edge(con, "COL-1", "C-B3-1", "R9", "pooled_into", from_kind="chromatography_cycle", to_kind="pool")
+    _add_edge(con, "COL-2", "R9", "R9-S1", "drawn_as", from_kind="pool", to_kind="sample")
+    _add_edge(con, "COL-3", "AL-P1-S1", "R9", "measured_in", from_kind="aliquot", to_kind="result")
+    _add_edge(con, "COL-4", "R9", "R10", "superseded_by", from_kind="result", to_kind="result")
+
+
+def test_a_pool_id_equal_to_a_result_id_does_not_reach_that_results_successors(derived) -> None:
+    """The closure of the pool's source batch holds pool R9 and its sample, and not R10, which only the result R9 leads to."""
+    _add_collision(derived)
+    assert _closure(derived, "B3") == _ordered({**CLOSURE["B3"], "R9": 3, "R9-S1": 4})
+
+
+def test_a_result_id_equal_to_a_pool_id_does_not_reach_that_pools_sample(derived) -> None:
+    """The other way round: the closure of the batch that reaches the result R9 holds R10 and not R9-S1, which only the pool R9 leads to."""
+    _add_collision(derived)
+    assert _closure(derived, "B1") == _ordered({**CLOSURE["B1"], "R9": 6, "R10": 7})
+
+
+def test_the_origin_of_a_pool_sample_ignores_a_result_that_shares_the_pools_id(derived) -> None:
+    """The same collision, walked backward (lineage_recursive.sql): the pool sample R9-S1 is drawn from pool R9, whose only cycle is C-B3-1, so its origin is {B3}.
+    The result R9 measured in AL-P1-S1 (batches B1 and B2) is not the pool."""
+    _add_collision(derived)
+    assert _origin(derived, "R9-S1") == {"B3"}
+
+
+def test_the_origin_of_a_successor_of_a_result_ignores_a_pool_that_shares_the_results_id(derived) -> None:
+    """The other way round: R10 supersedes the result R9, measured in AL-P1-S1 (batches B1 and B2), so its origin is {B1, B2} and not B3, which only the pool R9 leads back to."""
+    _add_collision(derived)
+    assert _origin(derived, "R10") == {"B1", "B2"}
