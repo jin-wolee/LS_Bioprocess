@@ -143,8 +143,10 @@ export default tseslint.config(
     rules: { "no-restricted-imports": restrict(ANSWER_KEY, RAW_KEY, TRUTH_IN_FOLDER, HIDDEN_EVENT, TRUTH_READER_FOLDERS, BREAKOUT) },
   },
   {
-    // The recorders cannot read scenario truth through flat readers or data files.
-    files: ["engine/src/record/**/*.ts"],
+    // The recorded side cannot read scenario truth through flat readers or data files (spec section 3, rule 1: recorders, parser, injector and exporter see observable events and plain data only; audit N-11).
+    // record/ is the recorders and the investigation; ingest/ the parser and the adapters; inject/ the error injector; export/ the export package. raw/ (the emitters) has its own object below, because it
+    // may import its own key, and experiments/arms/ (the decisions of L5) has zone 3. Each reason is in engine/tests/contract/import_zones.test.ts (RECORDED_SIDE).
+    files: ["engine/src/record/**/*.ts", "engine/src/ingest/**/*.ts", "engine/src/inject/**/*.ts", "engine/src/export/**/*.ts"],
     rules: { "no-restricted-imports": restrict(ANSWER_KEY, RAW_KEY, TRUTH_IN_FOLDER, HIDDEN_EVENT, TRUTH_READER_FOLDERS, BREAKOUT, FLAT_TRUTH_READERS, SCENARIO_DATA) },
   },
   {
@@ -160,9 +162,10 @@ export default tseslint.config(
     rules: { "no-restricted-imports": restrict(ANSWER_KEY) },
   },
   {
-    // Zone 5, the raw layer: the emitter writes the key. It is not a truth reader, so zone 1 (folders) applies as before; evaluate/** needs no object (it was in no zone but the base).
+    // Zone 5, the raw layer: the emitter writes the key. It is not a truth reader, so zone 1 (folders) applies as before, and it is on the recorded side like the folders above (audit N-11: the flat readers and
+    // the scenario data are refused too); evaluate/** needs no object (it was in no zone but the base).
     files: ["engine/src/raw/**/*.ts"],
-    rules: { "no-restricted-imports": restrict(ANSWER_KEY, TRUTH_IN_FOLDER, HIDDEN_EVENT, TRUTH_READER_FOLDERS, BREAKOUT) },
+    rules: { "no-restricted-imports": restrict(ANSWER_KEY, TRUTH_IN_FOLDER, HIDDEN_EVENT, TRUTH_READER_FOLDERS, BREAKOUT, FLAT_TRUTH_READERS, SCENARIO_DATA) },
   },
   {
     // Lab page zones (S3b, lab_ui.md section 2), 1: the page, the plant (src/plant/**) included; `three` stays out of it.

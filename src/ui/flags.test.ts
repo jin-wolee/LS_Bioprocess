@@ -1,4 +1,7 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { en } from "../i18n/en.ts";
+import { ko } from "../i18n/ko.ts";
 import { FLAGS, READY } from "./fixture.ts";
 import { FlagLegend, FlagMatrix, FlagTable } from "./Flags.tsx";
 import { defaultForm } from "./form.ts";
@@ -76,5 +79,40 @@ describe("the lists of flags are read from ready.flags", () => {
         .at(-1);
     expect(state("c_context")).toBe(true);
     expect(state("a_manual")).toBe(false);
+  });
+});
+
+// Audit F-12 (2026-11-13): at 390 px the matrix (four columns, about 728 px) sat in a 358 px section; a keyboard could not reach the columns past the first. The matrix is now in a region a keyboard can
+// focus and scroll, named by the heading of its section, with a visible "scroll sideways" hint on a narrow screen (the pattern of the explainer page).
+describe("the flag matrix on a narrow screen (F-12)", () => {
+  const css = readFileSync(new URL("./style.css", import.meta.url), "utf8");
+  const block = (selector: string): string => new RegExp(`(?:^|\\n)${selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*\\{([^}]*)\\}`).exec(css)?.[1] ?? "";
+
+  it("Given the matrix Then a region that a keyboard can focus holds it, named by the heading of the Setup section, and a hint of the sideways scroll comes before it", () => {
+    const tree = FlagMatrix({ ready: READY });
+    const nodes = walk(tree);
+    const region = nodes.find((n) => n.props.role === "region");
+    expect(region?.props.tabIndex).toBe(0);
+    expect(region?.props["aria-labelledby"]).toBe("flags-heading");
+    expect(walk(region).some((n) => n.props["data-flag-list"] === "setup-matrix")).toBe(true);
+    const hint = nodes.find((n) => String(n.props.class).includes("scroll-hint"));
+    expect(hint?.props["aria-hidden"]).toBe("true");
+    expect(walk(hint).some((n) => n.props.k === "setup.flags.scroll")).toBe(true);
+    expect(nodes.indexOf(hint as VNode)).toBeLessThan(nodes.indexOf(region as VNode));
+    expect(readFileSync(new URL("./Setup.tsx", import.meta.url), "utf8")).toContain('id="flags-heading"');
+  });
+
+  it("Given the hint Then the dictionary has it in both languages", () => {
+    expect(en).toHaveProperty("setup.flags.scroll");
+    expect(ko).toHaveProperty("setup.flags.scroll");
+    expect(ko["setup.flags.scroll"]).not.toBe(en["setup.flags.scroll"]);
+  });
+
+  it("Given the style Then the region scrolls sideways, the hint shows on a narrow screen only, and the table no longer scrolls by itself", () => {
+    expect(block(".table-scroll")).toMatch(/overflow-x:\s*auto/);
+    expect(block(".scroll-hint")).toMatch(/display:\s*none/);
+    const narrow = /@media \(max-width: 599px\) \{([\s\S]*?)\n\}/.exec(css)?.[1] ?? "";
+    expect(narrow).toMatch(/\.scroll-hint\s*\{[^}]*display:\s*block/);
+    expect(narrow).not.toMatch(/\.flag-matrix\s*\{[^}]*display:\s*block/);
   });
 });

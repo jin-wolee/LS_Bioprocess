@@ -66,6 +66,23 @@ describe("neutral ledger range wording", () => {
   });
 });
 
+// Audit F-18 (2026-11-13): the note above the fields said a value outside the ledger range is allowed with a warning, but a value outside the processing limit (a count that is not a whole number from one to one
+// hundred, `whole` of form.ts) is refused and Run is off. The note now states both cases.
+describe("the note on ranges states both cases (F-18)", () => {
+  it("Given the note Then it says a value outside the ledger range is allowed with a warning and a value outside the processing limit is refused", () => {
+    expect(en["setup.range.note"]).toMatch(/outside the ledger range of its id is allowed and gets a warning/);
+    expect(en["setup.range.note"]).toMatch(/outside the processing limit.* is refused/);
+    expect(ko["setup.range.note"]).toMatch(/원장 범위를 벗어난 값은 허용되며 경고가 붙습니다/);
+    expect(ko["setup.range.note"]).toMatch(/처리 한도.*벗어난 값은 거부/);
+  });
+
+  it("Given the note Then it names the limit as the dictionary's own words for the field: one to one hundred, in words and not in digits", () => {
+    expect(en["setup.range.note"]).toContain("a whole number from one to one hundred");
+    expect(ko["setup.range.note"]).toContain("하나부터 백까지의 정수");
+    expect(en["setup.warn.integer"]).toContain("processing limit");
+  });
+});
+
 describe("route focus", () => {
   it("focuses a heading or the main landmark when the heading is not ready", async () => {
     const { focusRoute } = await import("./App.tsx");
@@ -91,5 +108,34 @@ describe("worker failure check indicator", () => {
       expect(nodes.find((node) => node.props.id === "check-chip")?.props["data-check-state"]).toBe("error");
       expect(nodes.some((node) => node.props.k === "check.banner.error")).toBe(true);
     }
+  });
+});
+
+// Audit N-07 and F-19 (2026-11-13): the skip link and the completion line had no style. The link was on screen all the time and "Results are ready." stayed as plain text at the top of Home, Challenge and
+// Notes. The link now shows on focus only (the rule of the explainer page), and the line is a visually hidden live region: not drawn, still in the accessibility tree, so it is still announced.
+describe("skip link and completion line (N-07, F-19)", () => {
+  const css = readFileSync(new URL("./style.css", import.meta.url), "utf8");
+  const block = (selector: string): string => new RegExp(`(?:^|\\n)${selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*\\{([^}]*)\\}`).exec(css)?.[1] ?? "";
+
+  it("Given the markup Then the skip link carries the class of its rule and the completion line the class that hides it, and it stays a polite status", () => {
+    expect(app()).toMatch(/<a class="skip" href="#main" onClick=[^\n]*<T k="app\.skip" \/><\/a>/);
+    expect(app()).toMatch(/<div id="run-completion" class="visually-hidden" role="status" aria-live="polite">/);
+  });
+
+  it("Given the style Then the skip link is off screen until it has focus, and then it is on screen", () => {
+    expect(block(".skip")).toMatch(/position:\s*absolute/);
+    expect(block(".skip")).toMatch(/left:\s*-\d+px/);
+    expect(block(".skip:focus")).toMatch(/left:\s*\d+px/);
+    expect(block(".skip:focus")).toMatch(/top:\s*\d+px/);
+  });
+
+  it("Given the style Then the completion line is clipped to nothing and is not removed from the accessibility tree", () => {
+    const hidden = block(".visually-hidden");
+    expect(hidden).toMatch(/position:\s*absolute/);
+    expect(hidden).toMatch(/width:\s*1px/);
+    expect(hidden).toMatch(/height:\s*1px/);
+    expect(hidden).toMatch(/overflow:\s*hidden/);
+    expect(hidden).toMatch(/clip:\s*rect\(0,? 0,? 0,? 0\)/);
+    expect(hidden).not.toMatch(/display:\s*none|visibility:\s*hidden/);
   });
 });

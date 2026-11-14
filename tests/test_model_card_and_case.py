@@ -207,6 +207,21 @@ def test_ai_work_is_named_where_the_readmes_name_it():
     assert "ADR-0022" in built_ko and "clean-room" in built_ko and "쓰지 않았습니다" in built_ko and "ADR-0002" in built_ko
 
 
+def test_the_model_card_says_in_one_line_that_some_ai_commits_carry_no_trailer():
+    # CL-01 (the author's ruling of 2026-11-14): the fixes after the 2026-11-05 audit, committed on 2026-11-07, were written by AI and have no AI trailer; they are public, so the history is not rewritten.
+    # The date is named and no count, because the set of commits is not certain (the first copies, their revert and the second copies are seven commits).
+    flat = " ".join(section(read(MODEL), "Who built what").split())
+    line = next(s for s in re.split(r"(?<=\.)\s+", flat) if "no AI trailer" in s)
+    assert "written by AI" in line and "2026-11-05 audit" in line and "2026-11-07" in line
+    assert "already public" in flat and "history is not rewritten" in flat
+    flat_ko = " ".join(section(read(MODEL_KO), "누가 무엇을 만들었나").split())
+    line_ko = next(s for s in re.split(r"(?<=\.)\s+", flat_ko) if "AI 트레일러가 없습니다" in s)
+    assert "AI가 썼지만" in line_ko and "2026-11-05" in line_ko and "2026-11-07" in line_ko
+    assert "이미 공개된" in flat_ko and "고쳐 쓰지 않았습니다" in flat_ko
+    for text in (flat, flat_ko):
+        assert not re.search(r"\b(one|two|three|four|five|six|seven|eight|nine|ten)\b commits|커밋 [0-9]+개|[0-9]+ commits", text), "no count of commits: the set is not certain"
+
+
 # ---- the model card ---------------------------------------------------------------------------------------------
 
 
@@ -229,6 +244,8 @@ def test_the_model_card_states_the_standing_of_the_inputs_and_that_the_public_bu
     flat = " ".join(section(read(MODEL), "Inputs and their standing").split())
     for part in ("main-reread", "agent-read", "snippet", "(provisional)", "docs/research/sources.yaml", "docs/research/assumptions.yaml", "scripts/check_docs.py", "the public build refuses"):
         assert part in flat, part
+    assert "A public page may use only values" not in flat and "a value with no mark rests on main-reread sources or is an unsourced assumption" in flat  # invariant 3 of .claude/CLAUDE.md: weaker sources are allowed with the chip
+    assert "공개 페이지는 main-reread 출처에 기대거나 출처 없는 가정인 값만" not in read(MODEL_KO) and "표시가 없는 값은 main-reread 출처에 기대거나 출처 없는 가정" in read(MODEL_KO)
     for ref in ("A028", "A029", "A229", "A231", "A235"):  # the S4 pool chain: the inputs below main-reread that the public build refuses (docs/design/lab_ui.md section 27, item 8)
         assert re.search(rf"\b{ref} \(provisional\)", flat), ref
     assert "SC10" in flat and "SC15" in flat

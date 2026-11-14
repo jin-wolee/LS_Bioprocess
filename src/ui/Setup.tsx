@@ -1,3 +1,5 @@
+import { hasKey } from "../i18n/index.ts";
+import type { Key } from "../i18n/index.ts";
 import type { LeftOutWhy } from "../plant/action_list.ts";
 import type { PlantAction, ScenarioInfo } from "../protocol.ts";
 import { ErrorBlock } from "./ErrorBlock.tsx";
@@ -139,9 +141,12 @@ export function Setup({ ready, form, setForm, state, link, linkEngine, leftOut, 
           </select>
         </div>
         {scenario && (
-          <p>
-            <T k="setup.scenario.description" /> <Label engine>{scenario.description}</Label>
-          </p>
+          <>
+            {hasKey(`scenario.title.${scenario.id}`) && <T as="p" k={`scenario.title.${scenario.id}` as Key} data-note="scenario-title" />}
+            <p>
+              <T k="setup.scenario.description" /> <Label engine>{scenario.description}</Label>
+            </p>
+          </>
         )}
         <PoolRefused ready={ready} />
       </section>

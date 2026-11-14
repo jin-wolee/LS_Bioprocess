@@ -1,4 +1,5 @@
 import { gridFault, scheduleFault } from "../../../process.ts";
+import { RERUN_PROBABILITY_CAP } from "../../../scenario.ts";
 import type { ScenarioDoc } from "./setup.ts";
 
 // The settings a link or the form can carry, checked in one place against physical possibility (docs/design/lab_ui.md section 4, "The settings of a spec"; audit A1, findings F5
@@ -40,7 +41,7 @@ const ANY = (): boolean => true; // the value is a finite number already (checkR
 const RULES: Readonly<Record<Kind, { ok: (v: number) => boolean; says: string }>> = {
   count: { ok: (v) => Number.isInteger(v) && v >= 1, says: "a count, a whole number of at least 1" },
   probability: { ok: (v) => v >= 0 && v <= 1, says: "a probability, from 0 to 1" },
-  rerun_probability: { ok: (v) => v >= 0 && v < 1, says: "a probability from 0 inclusive to 1 exclusive" },
+  rerun_probability: { ok: (v) => v >= 0 && v <= RERUN_PROBABILITY_CAP, says: `a probability from 0 to ${RERUN_PROBABILITY_CAP} (the cap A236)` },
   share_pct: { ok: (v) => v >= 0 && v <= 100, says: "a share in percent, from 0 to 100" },
   viability: { ok: (v) => v > 0 && v <= 100, says: "a viability, above 0 and at most 100 percent" },
   concentration: { ok: (v) => v >= 0, says: "a concentration, not below 0" },

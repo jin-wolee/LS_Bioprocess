@@ -26,7 +26,7 @@ The orchestrator reviews and orders rework; it does not build. Rails: PRINCIPLES
 
 ## B. Model validity (try to break it)
 
-- [ ] Queue admission is by arrival time at that analyzer, then `seq`. Mutation: order by `sampled_at`; F1 must fail.
+- [ ] Queue admission is by arrival time at that analyzer, then `seq`. Mutation: order by `sampled_at`; F1c must fail (its three checks: runs, waits and hold times). F1 and F1b still pass under it, because the first sample to arrive finds the analyzer idle; only F1c has both samples waiting behind a third, where the order of the queue decides.
 - [ ] Windows are checked over the whole occupancy `[t, t + setup + service)`, half-open. Mutations: check only the start, F2 rows 2 and 3 must fail; leave setup out, F2b row 2 must fail.
 - [ ] RNG key includes `attempt`. Mutation: drop it; F3 and the rerun-independence invariant must fail.
 - [ ] The RNG is the one canonical tuple of `00 §2` item 2, hashed with splitmix64 over `BigInt`, synchronous; the install check of the seed width is in `docs/progress.md`; the collision test enumerates the keys a run really uses (up to 200 seeds, A103 upper bound, times the default scenario's streams, S1b).
@@ -67,7 +67,7 @@ The orchestrator reviews and orders rework; it does not build. Rails: PRINCIPLES
 ## F. Source ids and verification levels
 
 - [ ] Every number shown in public docs or UI has `S###` or `A###`; ids resolve in the ledgers (`check_docs --all` passes in strict mode), and an `A###` is followed to its sources.
-- [ ] Public numbers cite only sources with `verification: main-reread`. Grade `A` values are labelled as assumptions.
+- [ ] An unmarked public number cites only sources with `verification: main-reread`; one that rests on a weaker source carries the provisional chip (invariant 3 of `.claude/CLAUDE.md`). Grade `A` values are labelled as assumptions.
 - [ ] Every profile and scenario parameter has a `ref`; no domain constant is hard-coded (`git grep --untracked -nE "[^0-9A-Za-z_.][0-9]+\.[0-9]+" -- engine/src` and review each hit; counts and fixture-only numbers are fine). A value the engine needed without an id must appear as an escalation, not as a made-up constant.
 - [ ] For new claims: dispatch `fact-checker` (Sonnet, xhigh) to compare claim and source text; the orchestrator judges the result and re-reads the source for anything that becomes public.
 

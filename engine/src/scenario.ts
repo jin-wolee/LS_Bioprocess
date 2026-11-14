@@ -113,6 +113,12 @@ const rawSettings = (sc: Scenario, settings: ReturnType<typeof checkParams>, pro
   };
 };
 
+/**
+ * The cap on `rerun_probability` (ledger A236, an engineering bound on the input and not a rate; audit N-05): a scenario, a lab setting or a plant link above it is refused by name. At the cap a measurement
+ * takes 2 attempts on average (1 / (1 - 0.5)), so a hostile value cannot keep a run rerunning without end; the engine below the cap is unchanged. `data/schemas/scenario.schema.json` writes the same number.
+ */
+export const RERUN_PROBABILITY_CAP = 0.5;
+
 export const loadScenario = (raw: unknown, lookup: ProfileLookup): ScenarioConfig => {
   const sc = raw as Scenario | null;
   if (!sc || typeof sc !== "object" || sc.schema_version !== "1") throw new Error("scenario: schema_version 1 expected");
@@ -136,7 +142,7 @@ export const loadScenario = (raw: unknown, lookup: ProfileLookup): ScenarioConfi
   if (downstream && rawLayer) throw new Error(`scenario ${sc.scenario_id}: raw_layer cannot be combined with a downstream block: the raw layer maps an instrument to one stage and has no template for sec_hmw (spec section 12.2, rule R14)`);
   const lots = (sc.lot_changes ?? []).map((l) => ({ analyzer: l.analyzer, at_s: minutes(l.at) }));
   const v = readAll(settings, { analyzers: ["analyzer_count", "analyzers"], rerun: ["rerun_probability", "fraction"], qcStart: ["qc_window_start_min", "min"], qcLength: ["qc_window_length_min", "min"] });
-  if (!Number.isFinite(v.rerun) || v.rerun < 0 || v.rerun >= 1) throw new Error("scenario: rerun_probability must be at least 0 and less than 1");
+  if (!Number.isFinite(v.rerun) || v.rerun < 0 || v.rerun > RERUN_PROBABILITY_CAP) throw new Error(`scenario: rerun_probability must be from 0 to ${RERUN_PROBABILITY_CAP} (the cap A236); it is ${v.rerun}`);
   const fleet = loadFleet(sc.scenario_id, sc.analyzer_profiles, analyzer, v.analyzers, lookup, routeConfig);
   if (rawLayer) refuseRawSharedGroup(sc.scenario_id, fleet.plan); // rule R14: the raw layer maps one instrument to one stage
   if (downstream && !fleet.plan.some((st) => st.applies_to.includes("pool"))) {

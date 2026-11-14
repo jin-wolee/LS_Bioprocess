@@ -178,7 +178,7 @@ export const createWorker = (post: (message: Response) => void, env: WorkerEnv) 
         case "lineage": {
           const out = answerLineage(env.data, challenges, { spec: request.spec, seed: request.seed, pick: request.pick, actions: request.actions });
           // the key of the run of the view, its actions stripped (rule 2 of lab_ui.md section 4): the page empties the view when a challenge starts on a run of the same key
-          return out.ok ? post({ type: "lineage", id, view: out.view, sample_ids: out.sample_ids, ...(out.inputs && { inputs: out.inputs }), key: challenges.keyOf(request.spec as RunSpec, request.seed as number) }) : refuse(id, out);
+          return out.ok ? post({ type: "lineage", id, view: out.view, sample_ids: out.sample_ids, ...(out.inputs && { inputs: out.inputs }), key: challenges.keyOf(request.spec as RunSpec, request.seed as number), ...(out.action_truth_key && { action_truth_key: out.action_truth_key }) }) : refuse(id, out);
         }
         case "challenge_start": {
           // a challenge holds a blind plant that no operator action reaches (plant_ui.md section 6, rule 9): a list of actions is refused and not ignored

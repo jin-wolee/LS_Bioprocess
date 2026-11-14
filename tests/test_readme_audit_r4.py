@@ -8,6 +8,9 @@ ROOT = Path(__file__).resolve().parents[1]
     ('README.md', 'recorded verbatim in `docs/adr/review_*.json`'),
     ('README.ko.md', '`docs/adr/review_*.json`에 그대로 기록'),
     ('docs/adr/README.md', 'recorded verbatim in `review_*.json`'),
+    ('docs/adr/README.md', 'Git history therefore mostly separates'),
+    ('docs/adr/README.md', 'the history is not a complete record of who wrote what'),
+    ('docs/adr/README.md', 'Some commits carry no AI trailer although AI wrote them: the fixes after the 2026-11-05 audit, committed on 2026-11-07.'),
     ('.claude/CLAUDE.md', 'Outputs appear with their input ids'),
     ('README.md', 'Simulation results appear with their input ids'),
     ('README.ko.md', '시뮬레이션 결과는 입력 id와 함께'),
@@ -58,3 +61,10 @@ def test_readmes_do_not_restore_the_overstated_claims():
     for old in ('페이지의 모든 수치에는', '공개 페이지의 수치는 main-reread 출처만',
                 '각 증분은 커밋 전에', '테스트는 모두 통과합니다'):
         assert old not in korean
+
+
+def test_the_adr_readme_does_not_claim_the_trailer_separates_every_ai_commit():
+    # CL-01 (the author's ruling of 2026-11-14): the old sentence read as a complete separation of human decisions and AI drafts.
+    text = (ROOT / 'docs/adr/README.md').read_text(encoding='utf-8')
+    assert 'Git history therefore separates' not in text
+    assert 'already public, so the history is not rewritten' in text

@@ -66,7 +66,7 @@ export interface Architecture {
    */
   capture_path?: "manual_transcription" | "adapter_ingest";
   /**
-   * The system of record for routine in-process results (spec section 5, A056). A setting, not a flag; nothing in S2a reads it.
+   * The system of record for routine in-process results (spec section 5, A056). A setting, not a flag; the loader validates it and no module reads it.
    */
   source_of_record?: "lims" | "mes_ebr";
 }

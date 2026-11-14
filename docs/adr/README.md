@@ -6,7 +6,8 @@ Each record states a context, at least two real options, a proposed decision, it
 
 - Claude writes records with status `Proposed` only. Claude never writes the decider's note and never sets another status.
 - The author reads a record; the author's chat answer is recorded verbatim in `review_*.json`, applied with `scripts/adr_accept.py`, and committed by the author without a co-author trailer.
-- Git history therefore separates human decisions (commits by the author, with a note) from AI drafts (commits carrying the AI trailer). The format check in `scripts/check_docs.py` verifies structure only; it is not proof of who decided what.
+- Git history therefore mostly separates human decisions (commits by the author, with a note) from AI drafts (commits carrying the AI trailer). The trailer is a convention that not every AI commit follows, so the history is not a complete record of who wrote what. The format check in `scripts/check_docs.py` verifies structure only; it is not proof of who decided what.
+- Some commits carry no AI trailer although AI wrote them: the fixes after the 2026-11-05 audit, committed on 2026-11-07. They are already public, so the history is not rewritten.
 - Verbatim statements of the author that shaped a record are quoted in its "Author statement" section, with channel and date.
 
 ## Index

@@ -148,6 +148,44 @@ describe("worker startup timeout", () => {
 });
 
 
+// Audit N-06 (2026-11-13): after the startup timeout a late `ready` left the "did not become ready" problem on every screen and the check in the error state, although the Worker was up. A late `ready`
+// clears what the timeout put there and nothing else: a failure the Worker really reported stays.
+describe("a late ready after the startup timeout (N-06)", () => {
+  it("Given the startup timeout When the Worker's ready arrives late Then the page is ready, the timeout's problem is gone and the check is pending again", () => {
+    const timedOut = reduce(initial, { type: "worker_timeout" });
+    expect(timedOut.problem).toMatchObject({ code: "worker" });
+    const next = reduce(timedOut, READY_MESSAGE);
+    expect(next.ready).toMatchObject({ engine_version: READY.engine_version });
+    expect(next.problem).toBeNull();
+    expect(next.check).toEqual(initial.check);
+  });
+
+  it("Given a late ready and then the check messages Then the check takes the state they carry, as on a page that never timed out", () => {
+    const next = [{ type: "worker_timeout" } as const, READY_MESSAGE, { type: "check", state: "identical", detail: DETAIL } as const].reduce(reduce, initial);
+    expect(next.problem).toBeNull();
+    expect(next.check).toEqual({ state: "identical", detail: DETAIL });
+  });
+
+  it("Given a failure the Worker reported before it was ready When ready arrives Then the failure and its error check stay", () => {
+    const failed = reduce(initial, { type: "worker_error", message: "script failed" });
+    const next = reduce(failed, READY_MESSAGE);
+    expect(next.problem).toEqual({ id: null, code: "worker", message: "script failed" });
+    expect(next.check.state).toBe("error");
+    expect(next.check.detail.reason).toBe("script failed");
+  });
+
+  it("Given a failure that was reported before the timeout fired When the timeout and then ready arrive Then the real failure is still the problem", () => {
+    const next = [{ type: "worker_error", message: "script failed" } as const, { type: "worker_timeout" } as const, READY_MESSAGE].reduce(reduce, initial);
+    expect(next.problem).toEqual({ id: null, code: "worker", message: "script failed" });
+    expect(next.check.detail.reason).toBe("script failed");
+  });
+
+  it("Given a problem that is not the Worker's When ready arrives Then it stays", () => {
+    const withProblem: State = { ...initial, problem: { id: 3, code: "engine_error", message: "m" } };
+    expect(reduce(withProblem, READY_MESSAGE).problem).toEqual({ id: 3, code: "engine_error", message: "m" });
+  });
+});
+
 describe("worker message delivery", () => {
   it("converts a synchronous clone failure into a request error with its epoch", () => {
     const actions: Parameters<typeof reduce>[1][] = [];

@@ -1,5 +1,8 @@
 // English texts of the Results screen (docs/design/lab_ui.md sections 3, 6 and 10; spec section 8). Part of the dictionary of en.ts. No text states a result, no text orders the
 // architectures, and no digit appears in a text: a figure is an output inside a result block, reached through a {placeholder}.
+// The shared phrase of the denominators (the engine's `ALL_REQUESTS`, evaluate/ratio.ts; a test pins the two together).
+const ALL_REQUESTS = "all analysis requests (drawn samples and draws refused by the volume budget)";
+
 export const enResults = {
   "results.heading": "What each record can reconstruct",
   "results.lead": "One block per architecture: each metric of the specification as the median over the seeds with its spread, the number of seeds behind it, its denominator and its status. The figures are simulation results under the inputs shown, not a prediction of a real plant, and they are not combined into one score.",
@@ -99,4 +102,25 @@ export const enResults = {
   "util.setup.with": "setup time counted",
   "util.setup.without": "setup time not counted",
   "util.routing": "More than one analyzer profile is in this fleet. In this build every analyte has exactly one profile, and a sample visits each listed profile once, in list order (routing rule B). No transfer time between profiles is modelled.",
+  // F-17: the denominator under a figure, by the metric of its row (`denominator.<metric>`, as `metric.<path>` names it); a metric without an entry shows the report's own words. engine/tests/lab/denominator_texts.test.ts pins each text to the engine's string.
+  "denominator.all_requests": ALL_REQUESTS,
+  "denominator.holding_time.started": ALL_REQUESTS,
+  "denominator.holding_time.median_s": ALL_REQUESTS,
+  "denominator.holding_time.p90_s": ALL_REQUESTS,
+  "denominator.holding_time.sla_exceedance": `${ALL_REQUESTS}; a request that never started counts as an exceedance`,
+  "denominator.turnaround.released": ALL_REQUESTS,
+  "denominator.turnaround.median_s": ALL_REQUESTS,
+  "denominator.turnaround.p90_s": ALL_REQUESTS,
+  "denominator.availability.available": ALL_REQUESTS,
+  "denominator.availability.leaked": `${ALL_REQUESTS}; shown by the read although not yet released in the truth world`,
+  "denominator.misattribution.misattributed": ALL_REQUESTS,
+  "denominator.misattribution.unattributed": ALL_REQUESTS,
+  "denominator.misattribution.no_result": ALL_REQUESTS,
+  "denominator.exact_reconstruction": ALL_REQUESTS,
+  "denominator.alignment_error.joined": ALL_REQUESTS,
+  "denominator.alignment_error.median_s": ALL_REQUESTS,
+  "denominator.alignment_error.p90_s": ALL_REQUESTS,
+  "denominator.alignment_error.context_mismatch": `${ALL_REQUESTS}; a request that could not be joined has no context to mismatch (see joined)`,
+  "denominator.rerun_traceability": "requests with at least one rerun (original and link recoverable; the reason is recorded by no architecture and is not scored)",
+  "denominator.attributable": ALL_REQUESTS,
 } as const;

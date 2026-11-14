@@ -47,7 +47,7 @@ Deliberately not modelled:
 
 Inputs live in two ledgers. `docs/research/sources.yaml` holds the sources (`S###`), each with a verification level: snippet (seen as an excerpt), agent-read (opened and read by an AI executor) or main-reread (read again by the orchestrator). `docs/research/assumptions.yaml` holds every simulator parameter (`A###`) with a default, a range, a unit and a grade: sourced, proxy, derived or assumed. Code reads values from the scenario and profile files, each with its id, and hard-codes no domain constant. Where public sources are silent the value is a labelled assumption of grade A, for example the shift pattern, the transport time and the queue habits (A016, A017, A018, A034).
 
-A public page may use only values that rest on main-reread sources or are unsourced assumptions. A value that rests on a weaker source carries "(provisional)" and is never the subject of a claim. `scripts/check_docs.py` checks the label in the public files, this card and the case write-up among them.
+On a public page, a value with no mark rests on main-reread sources or is an unsourced assumption. A value that rests on a weaker source carries "(provisional)" and is never the subject of a claim. `scripts/check_docs.py` checks the label in the public files, this card and the case write-up among them.
 
 Two groups of inputs rest on sources that have not been re-read, so the public build refuses them:
 
@@ -96,5 +96,7 @@ What exists, and where to run it. Test counts change with every batch and are le
 The author chose the question the lab asks, fixed the working rules in `docs/prompts/PRINCIPLES.md` and made each decision recorded as an ADR in `docs/adr/`. AI coding tools (Claude Code) wrote most of the code, the specifications, the tests, the fixtures and the documents, this card and the case write-up among them, working from written briefs in `docs/prompts/`. The tools write each ADR as Proposed; the author's chat answer is recorded verbatim, applied with `scripts/adr_accept.py` and committed by the author (ADR-0002). The author decides at set gates: accepting an ADR, anything published, the author's own track and release (`docs/prompts/PRINCIPLES.md`, section 1). Pushing and publishing are the author's alone.
 
 The database schema, the four SQL queries and the SimPy core loop in `reference/` were written by AI (Claude Code) under ADR-0022, clean-room from the specification: the writer read the design documents, the schemas, the fixtures and the acceptance tests, and did not read the engine's source. The author did not write them.
+
+Some commits were written by AI but carry no AI trailer: the fixes after the 2026-11-05 audit, committed on 2026-11-07. They are already public, so the history is not rewritten.
 
 The documents are English first with Korean beside them, and the Korean text adds no number, claim or source that the English text lacks (ADR-0006).

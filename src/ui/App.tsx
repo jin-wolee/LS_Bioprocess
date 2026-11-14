@@ -255,7 +255,7 @@ export function App({ worker }: { worker: Worker }) {
   const sharedProblem = globalProblem(state, route.screen);
   return (
     <LangContext.Provider value={lang}>
-      <a href="#main" onClick={(event) => { event.preventDefault(); document.getElementById("main")?.focus(); }}><T k="app.skip" /></a>
+      <a class="skip" href="#main" onClick={(event) => { event.preventDefault(); document.getElementById("main")?.focus(); }}><T k="app.skip" /></a>
       <header class="top">
         <div class="logo">
           <Mark />
@@ -285,7 +285,7 @@ export function App({ worker }: { worker: Worker }) {
       </header>
       <main id="main" tabIndex={-1} data-ready={ready ? "true" : "false"} data-screen={route.screen} {...(ready && { "data-flags": ready.flags.join(",") })}>
         {sharedProblem && <ErrorBlock problem={sharedProblem} />}
-        <div id="run-completion" role="status" aria-live="polite">{state.running === null && state.results && <T k="setup.run.complete" />}</div>
+        <div id="run-completion" class="visually-hidden" role="status" aria-live="polite">{state.running === null && state.results && <T k="setup.run.complete" />}</div>
         {route.screen === "home" && <Home state={state} onRunOneFlag={runOneFlag} onCancelOneFlag={cancelOneFlag} />}
         {origin && ready && <PlantOrigin origin={origin} plant={state.plant} engine={ready.engine_version} screen={route.screen} />}
         {route.screen === "plant" &&

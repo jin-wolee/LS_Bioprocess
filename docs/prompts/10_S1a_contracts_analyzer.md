@@ -118,7 +118,7 @@ Expected starts: V1 AN-1 and V2 AN-2 at 08:30:00; V3 AN-1 and V4 AN-2 at 08:40:0
 
 Expected order B 09:00:00, C 09:10:00, A 09:20:00. FIFO on the same input gives A, B, C.
 
-Two common discrete-event pitfalls are the regression targets of F1 (admission ordered by sampling time although transport can reverse arrival order) and F2 (a window checked only at the start time).
+Two common discrete-event pitfalls are the regression targets of F1c (admission ordered by sampling time although transport can reverse arrival order; F1 and F1b pass under that mutation) and F2 (a window checked only at the start time).
 
 - [ ] Write a generic fixture runner and see all of F1-F7 (with F1b, F2b and the F3b and F4 variants) fail (red) before writing the scheduler.
 
@@ -169,5 +169,5 @@ Test: 100 replications with fixed seeds 1..100, each 20,000 departures after dis
 ## Gate and report
 
 Blocking (AI path): `npm run check` green; fixtures F1-F7 and variants green; invariants I1-I9 green; M/M/c green; schemas valid; `uv run pytest -q`, `check_docs --all` and `bash scripts/check_all.sh --manual` green; the Step 0 live guard denial and `.dirty` marker shown; `Math.random` grep clean; no golden file changed after creation. `sim-adversary` is not called at the end of S1a (it runs once, at the end of S1b). Non-blocking (SQL and SimPy track): `uv run pytest -m user_track` once the files are written (ADR-0022: by AI, clean-room).
-Mutation spot check to run yourself and report, in a scratch copy: sort admission by `sampled_at` and confirm F1 fails; check the window at the start time only and confirm F2 rows 2 and 3 fail; leave setup out of the pre-check and confirm F2b row 2 fails; key the RNG without `attempt` and confirm F3/I7 fail.
+Mutation spot check to run yourself and report, in a scratch copy: sort admission by `sampled_at` and confirm F1c fails (F1 and F1b still pass); check the window at the start time only and confirm F2 rows 2 and 3 fail; leave setup out of the pre-check and confirm F2b row 2 fails; key the RNG without `attempt` and confirm F3/I7 fail.
 Report at most 300 words (format in `docs/prompts/README.md`). Append the `docs/progress.md` entry.

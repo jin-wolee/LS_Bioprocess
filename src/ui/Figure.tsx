@@ -11,6 +11,15 @@ export function MetricName({ path, prefix = "metric" }: { path: string; prefix?:
   return hasKey(key) ? <T k={key} /> : <Label>{path}</Label>;
 }
 
+/**
+ * The denominator under a figure: the dictionary's words for the metric of its row (`denominator.<path>`, audit F-17), or the report's own words in an English element until the dictionary has an entry (the engine adds a
+ * metric; the dictionary follows). The key is the metric the row names, never the English sentence, and the page computes nothing.
+ */
+export function DenominatorText({ path, words }: { path: string; words: string }) {
+  const key = `denominator.${path}`;
+  return hasKey(key) ? <T k={key} /> : <Label engine>{words}</Label>;
+}
+
 /** The name of an error type: a dictionary key (`error.<type>`), or the type as the engine names it. */
 export function ErrorTypeName({ type }: { type: string }) {
   const key = `error.${type}`;
@@ -46,7 +55,7 @@ export function Figure({ name, row, max, label }: { name: ComponentChildren; row
         {row.denominator && (
           <>
             {" · "}
-            <T k="results.fig.denominator" />: <Label engine>{row.denominator}</Label>
+            <T k="results.fig.denominator" />: <DenominatorText path={row.metric} words={row.denominator} />
             {row.den && (
               <>
                 {" "}

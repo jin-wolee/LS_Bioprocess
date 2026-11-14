@@ -6,6 +6,11 @@ export const koSetup: Record<keyof typeof enSetup, string> = {
   "setup.lead": "시나리오, 공장 규모, 각 베이와 분석기의 프로파일, 기록할 데이터 아키텍처, 수집 경로, 시드를 고릅니다. 그러면 페이지가 Worker의 엔진에 실행을 요청하고, 각 기록이 무엇을 복원할 수 있는지 보여 줍니다.",
   "setup.scenario.label": "시나리오",
   "setup.scenario.description": "시나리오 파일의 설명:",
+  "scenario.title.default": "평범한 화요일이자 다른 시나리오의 기준",
+  "scenario.title.sc02_shift_burst": "교대 시작 시 몰리는 채취, 시차 배치 방식",
+  "scenario.title.sc03_feed_in_gap": "채취와 측정 사이에 낀 피드",
+  "scenario.title.sc05_one_analyzer_down": "분석기 한 대가 멈춤",
+  "scenario.title.sc10_pool_genealogy": "풀 계보",
 
   "setup.plant.heading": "공장 규모",
   "setup.n.label": "바이오리액터 수 (N)",
@@ -14,7 +19,7 @@ export const koSetup: Record<keyof typeof enSetup, string> = {
   "setup.n.default": "기본값: 바이오리액터 {value}대",
   "setup.baysize.default": "기본값: 베이당 바이오리액터 {value}대",
   "setup.m.default": "기본값: 분석기 {value}대",
-  "setup.range.note": "해당 id의 원장 범위를 벗어난 값도 허용되며 경고가 붙습니다. 원장에서 그 범위를 정한 근거를 확인하세요.",
+  "setup.range.note": "해당 id의 원장 범위를 벗어난 값은 허용되며 경고가 붙습니다. 처리 한도(하나부터 백까지의 정수)를 벗어난 값은 거부되고 실행 버튼이 꺼진 채로 남습니다. 원장에서 그 범위를 정한 근거를 확인하세요.",
   "setup.warn.range": "{value}은(는) {id}의 원장 범위인 {low}부터 {high}까지를 벗어납니다.",
   "setup.warn.integer": "하나부터 백까지의 정수를 입력하세요. 처리 가능한 범위입니다.",
 
@@ -59,6 +64,7 @@ export const koSetup: Record<keyof typeof enSetup, string> = {
 
   "setup.flags.heading": "각 아키텍처가 보존하는 것",
   "setup.flags.lead": "각 플래그는 아키텍처마다 켜져 있거나 꺼져 있습니다. 플래그 목록은 엔진에서 오므로 페이지가 개수를 세지 않습니다.",
+  "setup.flags.scroll": "옆으로 스크롤 \u2192",
   "setup.flags.flag": "플래그",
   "setup.flags.labelling": "라벨링 방식",
   "setup.flags.capture": "프리셋의 수집 경로",

@@ -67,7 +67,8 @@ describe("with actions the view is made from the run the plant shows", () => {
     const byHand = runLineage({ data: handData, spec: small, seed: 1, pick: { sample_id: "U03-D03-1" } });
     if (!byHand.ok) throw new Error(byHand.message);
     const got = ask({ actions: hand.actions });
-    expect(got).toEqual({ ok: true, view: byHand.view, sample_ids: byHand.sample_ids });
+    // the view and the ids are the by-hand run's; the answer of a request with actions also names the key of the truth the actions make (audit N-01)
+    expect(got).toEqual({ ok: true, view: byHand.view, sample_ids: byHand.sample_ids, action_truth_key: expect.stringMatching(/^[0-9a-f]{16}$/) });
   }, 120_000);
 
   it.each([["an actionless run", () => truthOnly, [] as unknown[]], ["a run with a feed", () => fed, [FEED]]])("Given %s Then the lineage view of a sample equals the truth overlay of that sample for the same plant run (the sample, the truth, and per hall the answers and the materialised errors)", (_n, kept, actions) => {

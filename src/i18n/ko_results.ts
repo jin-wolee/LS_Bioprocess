@@ -1,6 +1,8 @@
 import type { enResults } from "./en_results.ts";
 
 // Korean texts of the Results screen (ADR-0006: no number, claim or source that the English text lacks). Terms follow site/infographic/src/i18n.js.
+const ALL_REQUESTS = "모든 분석 요청(채취한 시료와 부피 한도 때문에 거부된 채취)";
+
 export const koResults: Record<keyof typeof enResults, string> = {
   "results.heading": "각 기록이 복원할 수 있는 것",
   "results.lead": "아키텍처마다 블록 하나씩, 명세의 각 지표를 시드에 걸친 중앙값과 분포 범위, 그 뒤에 있는 시드 수, 분모, 상태와 함께 보여 줍니다. 표시된 수치는 표시된 입력 아래의 시뮬레이션 결과이며 실제 공장에 대한 예측이 아니고, 하나의 점수로 합치지도 않습니다.",
@@ -100,4 +102,24 @@ export const koResults: Record<keyof typeof enResults, string> = {
   "util.setup.with": "셋업 시간 포함",
   "util.setup.without": "셋업 시간 제외",
   "util.routing": "이 구성에는 분석기 프로파일이 둘 이상 있습니다. 이 빌드에서는 분석 항목마다 프로파일이 정확히 하나이고, 시료는 목록의 각 프로파일을 목록 순서대로 한 번씩 방문합니다(라우팅 규칙 B). 프로파일 사이의 이동 시간은 모델링하지 않습니다.",
+  "denominator.all_requests": ALL_REQUESTS,
+  "denominator.holding_time.started": ALL_REQUESTS,
+  "denominator.holding_time.median_s": ALL_REQUESTS,
+  "denominator.holding_time.p90_s": ALL_REQUESTS,
+  "denominator.holding_time.sla_exceedance": `${ALL_REQUESTS}; 시작되지 않은 요청은 기준 초과로 센다`,
+  "denominator.turnaround.released": ALL_REQUESTS,
+  "denominator.turnaround.median_s": ALL_REQUESTS,
+  "denominator.turnaround.p90_s": ALL_REQUESTS,
+  "denominator.availability.available": ALL_REQUESTS,
+  "denominator.availability.leaked": `${ALL_REQUESTS}; 진실 세계에서는 아직 릴리스되지 않았는데도 조회에 나타난 요청`,
+  "denominator.misattribution.misattributed": ALL_REQUESTS,
+  "denominator.misattribution.unattributed": ALL_REQUESTS,
+  "denominator.misattribution.no_result": ALL_REQUESTS,
+  "denominator.exact_reconstruction": ALL_REQUESTS,
+  "denominator.alignment_error.joined": ALL_REQUESTS,
+  "denominator.alignment_error.median_s": ALL_REQUESTS,
+  "denominator.alignment_error.p90_s": ALL_REQUESTS,
+  "denominator.alignment_error.context_mismatch": `${ALL_REQUESTS}; 결합되지 못한 요청은 어긋날 맥락이 없다(결합된 비율 참조)`,
+  "denominator.rerun_traceability": "재실행이 한 번 이상 있는 요청(원본과 연결을 복원할 수 있는 경우; 사유는 어떤 아키텍처도 기록하지 않으므로 채점하지 않는다)",
+  "denominator.attributable": ALL_REQUESTS,
 };

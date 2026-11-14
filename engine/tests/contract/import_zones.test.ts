@@ -1,3 +1,4 @@
+import { readdirSync } from "node:fs";
 import { ESLint } from "eslint";
 import { describe, expect, it } from "vitest";
 import { ROOT } from "../support/paths.ts";
@@ -37,7 +38,7 @@ describe("Zone 1: truth modules are importable only from the observe side, the e
   });
 
   it.each(BLOCKED)("%s/ may import the observe side and the recorded-data modules", async (dir) => {
-    for (const ok of ["observe.ts", "record/types.ts", ...(dir === "record" || dir === "experiments/arms" ? [] : ["trace.ts"]), "generated/architecture.schema"]) {
+    for (const ok of ["observe.ts", "record/types.ts", "generated/architecture.schema"]) {
       expect(restricted(await messages(importOf(`${up(dir)}${ok}`), `engine/src/${dir}/planted.ts`)), ok).toEqual([]);
     }
   });
@@ -261,7 +262,7 @@ describe("S2f F7: no bypass of the truth, key and reader zones from a recorded f
 
   it("legitimate imports keep working: the observable types, the recorded modules and a local module that happens to carry a truth name", async () => {
     for (const dir of BLOCKED) {
-      for (const ok of ["observe.js", "observe", "record/types.ts", "record/types.js", ...(dir === "record" || dir === "experiments/arms" ? [] : ["trace.ts"]), "generated/architecture.schema", "generated/architecture.schema.js"]) {
+      for (const ok of ["observe.js", "observe", "record/types.ts", "record/types.js", "generated/architecture.schema", "generated/architecture.schema.js"]) {
         expect(restricted(await messages(importOf(`${up(dir)}${ok}`), `engine/src/${dir}/planted.ts`)), `${dir} ${ok}`).toEqual([]);
       }
     }
@@ -273,8 +274,24 @@ describe("S2f F7: no bypass of the truth, key and reader zones from a recorded f
 });
 
 
+// Audit N-11 (2026-11-13): the zones against the flat truth readers (scenario, trace, mmc) and the scenario data covered only record/ and experiments/arms/, although invariant 1 and spec section 3, rule 1 say
+// that every recorder, emitter, parser, injector and exporter sees observable events and plain data only. The recorded side is the six folders the older zones already name (the BLOCKED list above): each
+// reason is the sentence of the specification that puts the folder there. A folder the engine adds is a decision: the last test fails until it is classified.
+const RECORDED_SIDE = {
+  record: "Recorders (L4) consume observable_events only and never read truth (spec section 3, rule 1); the investigation (record/investigate) is a step after recording, recorded side, never truth (spec 11.8.5, S9)",
+  "record/investigate": "the walk-back, holds and retro-flag read the recorded dataset as it is (spec 11.8.5, S9)",
+  ingest: "the parser reads the adapter output, which is observable_events rendered through a synthetic device file (spec section 3, rule 1; section 2.4)",
+  "ingest/adapters": "the adapter entries and the bridge read recorded data and plain data only (zone 1 test above)",
+  inject: "the error injector works on observable events and the quirk opportunities the assembly hands it, and returns plain data (spec section 3, rule 2; section 2.4.1)",
+  export: "the export package is written from the recorded tables (data_model section 15; spec section 3, rule 5)",
+  raw: "emitters read observable data and plain data supplied by the assembly, never truth (spec section 2.4, rule 1)",
+  "experiments/arms": "L5 decisions of experiment 2 see recorded data only; the oracle arm is the single place that reads truth for a decision (zone 3)",
+} as const;
+/** The folders that read truth on purpose, and the one that holds generated types: every other folder of engine/src is the recorded side or a decision to make. */
+const TRUTH_SIDE = ["breakout", "downstream", "evaluate", "experiments/assembly", "experiments/oracle", "generated"] as const;
+
 describe("R1: recorded readers cannot import flat truth readers or scenario data", () => {
-  for (const dir of ["record", "record/investigate", "experiments/arms"]) {
+  for (const dir of Object.keys(RECORDED_SIDE)) {
     it.each(["scenario", "trace", "mmc"])(`${dir} blocks the flat reader %s`, async (name) => {
       for (const ext of [".ts", ".js", ""]) {
         const path = `${up(dir)}${name}${ext}`;
@@ -289,4 +306,15 @@ describe("R1: recorded readers cannot import flat truth readers or scenario data
       expect(restricted(await messages(importOf("./trace.ts"), `engine/src/${dir}/planted.ts`))).toEqual([]);
     });
   }
+
+  it.each(["evaluate", "experiments/assembly", "experiments/oracle", "breakout"])("%s/ is the truth side: it keeps its access to the scenario loader and the flat readers", async (dir) => {
+    for (const name of ["scenario", "trace", "mmc"]) expect(restricted(await messages(importOf(`${up(dir)}${name}.ts`), `engine/src/${dir}/planted.ts`)), `${dir} -> ${name}`).toEqual([]);
+  });
+
+  it("every folder of engine/src is classified as the recorded side or the truth side (a new folder is a decision, not a default)", () => {
+    const folders = (dir: string): string[] => readdirSync(`${ROOT}/${dir}`, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name);
+    const found = [...folders("engine/src").filter((n) => n !== "experiments"), ...folders("engine/src/experiments").map((n) => `experiments/${n}`)];
+    const classified = [...Object.keys(RECORDED_SIDE).filter((d) => !d.includes("/") || d.startsWith("experiments/")), ...TRUTH_SIDE];
+    expect(found.sort()).toEqual([...classified].sort());
+  });
 });

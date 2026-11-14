@@ -802,6 +802,14 @@ assumptions:
     grade: A
     sources: []
     notes: "Chance that a measurement is repeated for a reason other than over-range (flagged result, instrument error, clot). Over-range reruns follow from A089 and A090, not from this probability. No published rate found."
+  - id: A236
+    name: rerun_probability_cap
+    default: 0.5
+    range: "fixed"
+    unit: "probability per measurement"
+    grade: A
+    sources: []
+    notes: "An engineering bound on the input, not a rate: a scenario, a lab setting or a plant link with rerun_probability above 0.5 is refused by name. At 0.5 a measurement takes at most 2 attempts on average (1 / (1 - 0.5)), so a hostile value cannot keep a run rerunning without end; the engine's behaviour at or below the cap is unchanged. The author chose a cap on the probability over a cap on the number of attempts (2026-11-14), which would change the rerun rule and the second implementation. Unsourced; A088's range [0, 0.1] lies well inside it."
   - id: A089
     name: analyzer_over_range_limits
     default: "all-in-one analyzer at chemistry dilution 1:1: glucose 15 g/L, lactate 6 g/L, glutamine 6 mmol/L, glutamate 6 mmol/L, ammonium 25 mmol/L, sodium 300 mmol/L, potassium 100 mmol/L, calcium 10 mmol/L; cell density 35e6 cells/mL at cell-density dilution 1:1; Vi-CELL BLU class counter 15e6 cells/mL"

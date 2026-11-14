@@ -5,6 +5,11 @@ export const enSetup = {
   "setup.lead": "Pick a scenario, the size of the plant, the profile of every bay and analyzer, the data architectures to record under, the capture path and the seeds. The page then asks the engine in the Worker for a run and shows what each record can reconstruct.",
   "setup.scenario.label": "Scenario",
   "setup.scenario.description": "What the scenario file says:",
+  "scenario.title.default": "Ordinary Tuesday and the base of the other scenarios",
+  "scenario.title.sc02_shift_burst": "Shift-start burst, staggered arm",
+  "scenario.title.sc03_feed_in_gap": "Feed in the gap",
+  "scenario.title.sc05_one_analyzer_down": "One analyzer down",
+  "scenario.title.sc10_pool_genealogy": "Pool genealogy",
 
   "setup.plant.heading": "Size of the plant",
   "setup.n.label": "Bioreactors (N)",
@@ -13,7 +18,7 @@ export const enSetup = {
   "setup.n.default": "default: {value} reactors",
   "setup.baysize.default": "default: {value} reactors per bay",
   "setup.m.default": "default: {value} analyzers",
-  "setup.range.note": "A value outside the ledger range of its id is allowed and gets a warning. The ledger explains how that range was chosen.",
+  "setup.range.note": "A value outside the ledger range of its id is allowed and gets a warning. A value outside the processing limit, a whole number from one to one hundred, is refused and Run stays off. The ledger explains how the range was chosen.",
   "setup.warn.range": "{value} is outside the ledger range of {id}, which is {low} to {high}.",
   "setup.warn.integer": "Enter a whole number from one to one hundred. This is the processing limit.",
 
@@ -58,6 +63,7 @@ export const enSetup = {
 
   "setup.flags.heading": "What each architecture keeps",
   "setup.flags.lead": "Each flag is on or off in each architecture. The list of flags comes from the engine, so the page never counts them.",
+  "setup.flags.scroll": "scroll sideways \u2192",
   "setup.flags.flag": "Flag",
   "setup.flags.labelling": "Labelling method",
   "setup.flags.capture": "Capture path of the preset",

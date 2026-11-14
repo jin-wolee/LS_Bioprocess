@@ -1,25 +1,35 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { loadScenario } from "../../src/scenario.ts";
+import { RERUN_PROBABILITY_CAP, loadScenario } from "../../src/scenario.ts";
 import { lookup, patched, rawScenario } from "../support/scenarios.ts";
 import { isValid, makeAjv } from "../support/schemas.ts";
 
 const scenario = (value: number) => patched(rawScenario("default"), { settings: { rerun_probability: value } });
 
+// S-02 and audit N-05: a rerun probability above the cap of A236 (0.5, an engineering bound on the input, not a rate) is refused by name, in the loader and in the schema; the cap itself is accepted.
+const ABOVE = [-0.01, 0.5 + Number.EPSILON, 0.51, 1, 1.01];
+const INSIDE = [0, 0.02, 0.5];
+
 describe("S-02: scenario rerun bounds", () => {
-  it.each([-0.01, 1, 1.01])("the loader rejects %s", (value) => {
-    expect(() => loadScenario(scenario(value), lookup)).toThrow(/rerun_probability/);
+  it.each(ABOVE)("the loader rejects %s, naming the setting and the cap", (value) => {
+    expect(() => loadScenario(scenario(value), lookup)).toThrow(`scenario: rerun_probability must be from 0 to 0.5 (the cap A236); it is ${value}`);
   });
-  it.each([0, 1 - Number.EPSILON])("the loader accepts %s", (value) => {
+  it.each(INSIDE)("the loader accepts %s", (value) => {
     expect(loadScenario(scenario(value), lookup).analysis.rerunP).toBe(value);
   });
-  it.each([-0.01, 1, 1.01])("the schema rejects %s", (value) => {
+  it.each(ABOVE)("the schema rejects %s", (value) => {
     expect(isValid(makeAjv(), "scenario", scenario(value))).toBe(false);
   });
-  it.each([0, 1 - Number.EPSILON])("the schema accepts %s", (value) => {
+  it.each(INSIDE)("the schema accepts %s", (value) => {
     expect(isValid(makeAjv(), "scenario", scenario(value))).toBe(true);
   });
+  it("the cap is the default of ledger entry A236 (the ledger is the one definition; the constant and the schema follow it)", () => {
+    const ledger = readFileSync(new URL("../../../docs/research/assumptions.yaml", import.meta.url), "utf8");
+    const entry = /- id: A236\n(?:(?!\n {2}- id: )[\s\S])*/.exec(ledger)?.[0] ?? "";
+    expect(entry).toMatch(/name: rerun_probability_cap/);
+    expect(Number(/default: ([0-9.]+)/.exec(entry)?.[1])).toBe(RERUN_PROBABILITY_CAP);
+  });
 });
-
 
 describe("scenario settings retain the parameter contract", () => {
   const ajv = makeAjv();

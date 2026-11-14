@@ -181,8 +181,9 @@ export type Response =
   | { type: "fleet_checked"; id: number; problems: FleetProblem[] }
   | { type: "result"; id: number; summary?: RunSummary; report?: ExperimentReport; utilisation?: UtilisationView; /** A run of a scenario with a downstream block (S4): the SC10 report beside the run's own. */ pool_genealogy?: PoolGenealogyResult; footer: ResultFooter }
   // `key` (audit A1, F7; lab_ui.md section 4, rule 2): the key of the truth of the run, its actions stripped; the page empties what it holds of a run whose key a challenge answers with
+  // `action_truth_key` (audit N-01): for a request with actions, the key of the truth the actions make, which the page compares as well
   // `inputs` (S4, lab_ui.md section 27, item 2): the inputs the figures of a pool sample rest on; absent for a routine sample
-  | { type: "lineage"; id: number; view: LineageView; sample_ids: string[]; inputs?: RefValue[]; key: string }
+  | { type: "lineage"; id: number; view: LineageView; sample_ids: string[]; inputs?: RefValue[]; key: string; action_truth_key?: string }
   | { type: "challenge_ready"; id: number; challenge: string; announced_type: string; record: RecordView | DecisionRecordView; inputs: RefValue[]; key: string }
   | { type: "sample_record"; id: number; sample: SampleRecord }
   | { type: "challenge_reveal"; id: number; reveal: Reveal }

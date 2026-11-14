@@ -29,6 +29,13 @@ describe("the lineage view", () => {
     expect(s.challenge.active?.challenge).toBe("challenge-1");
   });
 
+  it("Given a view made with operator actions Then the challenge's key empties it when it is the key of the base run or of the run the actions make, and not otherwise", () => {
+    const withActions = apply(initial, { type: "lineage_started", id: 3, asked }, { type: "lineage", id: 3, view, sample_ids: ["S1"], key: OTHER, action_truth_key: KEY });
+    expect(apply(withActions, starting, challengeReady(KEY)).lineage.answer).toBeNull();
+    expect(apply(withActions, starting, challengeReady(OTHER)).lineage.answer).toBeNull();
+    expect(apply(withActions, starting, challengeReady("00000000000000c3")).lineage).toEqual(withActions.lineage);
+  });
+
   it("Given a challenge only asked for Then the view stays until its answer names the run; given an answer with another key Then it stays", () => {
     expect(apply(shown, starting).lineage).toEqual(shown.lineage);
     expect(apply(shown, starting, challengeReady(OTHER)).lineage).toEqual(shown.lineage);

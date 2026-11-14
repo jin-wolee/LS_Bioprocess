@@ -102,6 +102,9 @@ const over = (state: State, id: number | null): Pick<State, "running" | "progres
 const forOneSeed = (state: State, id: number | null): boolean =>
   id !== null && (id === state.lineage.running || id === state.breakout.running || id === state.challenge.starting?.id || id === state.challenge.busy?.id);
 
+/** What the page says when the Worker did not send `ready` in time. A late `ready` clears a problem with exactly this message (audit N-06) and no other. */
+const STARTUP_TIMEOUT = "Worker did not become ready within 20 seconds.";
+
 export const reduce = (state: State, action: Action): State => {
   const withOneSeed = (next: State): State => ({ ...next, lineage: reduceLineage(state.lineage, action as Response | OneSeedAction), challenge: reduceChallenge(state.challenge, action as Response | OneSeedAction), breakout: reduceBreakout(state.breakout, action as Response | OneSeedAction) });
   // A3: the card on Home has a run of its own: what is about its id is folded into its state and touches nothing else, and nothing about another request touches it
@@ -138,7 +141,9 @@ export const reduce = (state: State, action: Action): State => {
       return { ...state, plant: reducePlant(state.plant, action) };
     case "ready": {
       const { type, ...ready } = action;
-      return type === "ready" ? { ...state, ready } : state;
+      // a ready that comes after the startup timeout takes back what the timeout put on the page (its problem, the check in the error state); a failure the Worker reported stays
+      const late = state.problem?.code === "worker" && state.problem.message === STARTUP_TIMEOUT;
+      return type === "ready" ? { ...state, ready, ...(late && { problem: null, check: initial.check }) } : state;
     }
     case "check":
       return { ...state, check: { state: action.state, detail: action.detail } };
@@ -170,7 +175,8 @@ export const reduce = (state: State, action: Action): State => {
       if (forOneSeed(state, action.id)) return withOneSeed(state);
       return { ...state, problem: problemOf(action), ...over(state, action.id) };
     case "worker_timeout":
-      return state.ready ? state : { ...state, check: { state: "error", detail: { ...state.check.detail, reason: "Worker did not become ready within 20 seconds." } }, problem: { id: null, code: "worker", message: "Worker did not become ready within 20 seconds." } };
+      // a timeout after `ready`, or after a failure the Worker already reported, adds nothing: it must not hide the real failure
+      return state.ready || state.problem?.code === "worker" ? state : { ...state, check: { state: "error", detail: { ...state.check.detail, reason: STARTUP_TIMEOUT } }, problem: { id: null, code: "worker", message: STARTUP_TIMEOUT } };
     case "worker_error":
       return { ...state, check: { state: "error", detail: { ...state.check.detail, reason: action.message } }, problem: { id: null, code: "worker", message: action.message }, running: null, progress: null, oneFlag: reduceOneFlag(state.oneFlag, action) };
   }

@@ -32,52 +32,62 @@ export function FlagState({ on }: { on: boolean }) {
   );
 }
 
-/** The flags against the presets A, B and C (Setup): one row per flag, one column per preset, then the labelling method and the capture path default of each preset. */
+/**
+ * The flags against the presets A, B and C (Setup): one row per flag, one column per preset, then the labelling method and the capture path default of each preset. On a narrow screen the table is wider than
+ * the page (audit F-12), so it sits in a region a keyboard can focus and scroll, named by the heading of its section, with a hint of the sideways scroll before it.
+ */
 export function FlagMatrix({ ready }: { ready: ReadyInfo }) {
   const presets: PresetInfo[] = ready.presets.filter((p) => p.role === "preset");
   return (
-    <table class="flag-matrix" data-flag-list="setup-matrix">
-      <thead>
-        <tr>
-          <T as="th" k="setup.flags.flag" />
-          {presets.map((p) => (
-            <th key={p.id} scope="col">
-              <Label>{p.id}</Label>
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {ready.flags.map((flag) => (
-          <tr key={flag} data-flag={flag}>
-            <th scope="row">
-              <FlagName flag={flag} />
-            </th>
-            {presets.map((p) => (
-              <td key={p.id}>
-                <FlagState on={p.flags[flag] === true} />
-              </td>
+    <>
+      <p class="scroll-hint" aria-hidden="true">
+        <T k="setup.flags.scroll" />
+      </p>
+      <div class="table-scroll" role="region" tabIndex={0} aria-labelledby="flags-heading">
+        <table class="flag-matrix" data-flag-list="setup-matrix">
+          <thead>
+            <tr>
+              <T as="th" k="setup.flags.flag" />
+              {presets.map((p) => (
+                <th key={p.id} scope="col">
+                  <Label>{p.id}</Label>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {ready.flags.map((flag) => (
+              <tr key={flag} data-flag={flag}>
+                <th scope="row">
+                  <FlagName flag={flag} />
+                </th>
+                {presets.map((p) => (
+                  <td key={p.id}>
+                    <FlagState on={p.flags[flag] === true} />
+                  </td>
+                ))}
+              </tr>
             ))}
-          </tr>
-        ))}
-        <tr>
-          <T as="th" k="setup.flags.labelling" />
-          {presets.map((p) => (
-            <td key={p.id}>
-              <Label>{p.labelling}</Label>
-            </td>
-          ))}
-        </tr>
-        <tr>
-          <T as="th" k="setup.flags.capture" />
-          {presets.map((p) => (
-            <td key={p.id}>
-              <Label>{p.capture_path ?? ""}</Label>
-            </td>
-          ))}
-        </tr>
-      </tbody>
-    </table>
+            <tr>
+              <T as="th" k="setup.flags.labelling" />
+              {presets.map((p) => (
+                <td key={p.id}>
+                  <Label>{p.labelling}</Label>
+                </td>
+              ))}
+            </tr>
+            <tr>
+              <T as="th" k="setup.flags.capture" />
+              {presets.map((p) => (
+                <td key={p.id}>
+                  <Label>{p.capture_path ?? ""}</Label>
+                </td>
+              ))}
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </>
   );
 }
 

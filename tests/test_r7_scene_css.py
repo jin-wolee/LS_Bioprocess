@@ -32,12 +32,14 @@ def test_infographic_fieldset_fits(browser, width):
 def test_flag_identifiers_fit_without_breaking(browser, width):
     page = browser.new_page(viewport={"width": width, "height": 844})
     try:
-        page.set_content('''<main><table class="flag-matrix"><thead><tr><th>Flag</th><th>a_manual</th><th>b_lims_lite</th><th>c_context</th></tr></thead><tbody>
+        # the markup of FlagMatrix (src/ui/Flags.tsx): the table sits in a region that scrolls sideways and takes the keyboard focus (audit F-12)
+        page.set_content('''<main><div class="table-scroll" role="region" tabindex="0" aria-label="Flags"><table class="flag-matrix"><thead><tr><th>Flag</th><th>a_manual</th><th>b_lims_lite</th><th>c_context</th></tr></thead><tbody>
           <tr><th scope="row">Write time <code class="flag-name"><span>write_time_keys</span></code></th><td>✓ on</td><td>✓ on</td><td>✓ on</td></tr>
           <tr><th scope="row">Capture</th><td><span>manual_transcription</span></td><td><span>adapter_ingest</span></td><td><span>adapter_ingest</span></td></tr>
-          </tbody></table></main>''')
+          </tbody></table></div></main>''')
         page.add_style_tag(path=str(ROOT / "src/ui/style.css"))
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        assert page.locator(".table-scroll").evaluate("e => e.scrollWidth > e.clientWidth")  # the columns past the first are reached by scrolling the region, not by widening the page
         assert page.locator(".flag-matrix tbody td span, .flag-name span").evaluate_all("els => els.every(e => e.getClientRects().length === 1)")
     finally:
         page.close()

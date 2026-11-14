@@ -42,7 +42,7 @@
     },
     "settings": {
       "type": "object",
-      "properties": { "rerun_probability": { "allOf": [{ "$ref": "profile.schema.json#/$defs/param" }, { "type": "object", "properties": { "value": { "type": "number", "minimum": 0, "exclusiveMaximum": 1 } } }] } },
+      "properties": { "rerun_probability": { "allOf": [{ "$ref": "profile.schema.json#/$defs/param" }, { "type": "object", "properties": { "value": { "type": "number", "minimum": 0, "maximum": 0.5 } } }] } },
       "additionalProperties": { "$ref": "profile.schema.json#/$defs/param" }
     },
     "maintenance": {
