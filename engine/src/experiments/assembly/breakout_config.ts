@@ -22,7 +22,7 @@ export interface BreakoutCaseConfig {
 export interface BreakoutExperimentConfig {
   experiment_id: string;
   presets: string[];
-  /** The preset that is ablated flag by flag (spec section 5: C with exactly one flag off, ten runs). */
+  /** The preset that is ablated flag by flag (spec section 5: C with exactly one flag off, eleven runs). */
   ablations_of: string;
   seeds: number[];
   cases: BreakoutCaseConfig[];

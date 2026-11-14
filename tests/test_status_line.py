@@ -104,11 +104,11 @@ PLANT_KO = (
     "플랜트 안의 이탈 사례는 로컬 빌드에서만 있습니다."
 )
 SQL_EN = (
-    "The database schema, three SQL queries and a SimPy core loop were written by AI from the specification, without reading the engine's source. The author did not write them. "
+    "The database schema, four SQL queries and a SimPy core loop were written by AI from the specification, without reading the engine's source. The author did not write them. "
     "Tests measure how far they agree with the TypeScript engine; they are a second implementation that does not copy the engine's code, and they are not independent of the model family that wrote the specification."
 )
 SQL_KO = (
-    "데이터베이스 스키마, SQL 쿼리 세 개, SimPy 핵심 루프는 엔진 소스를 읽지 않고 명세만 보고 AI가 작성했습니다. 저자가 쓴 것이 아닙니다. "
+    "데이터베이스 스키마, SQL 쿼리 네 개, SimPy 핵심 루프는 엔진 소스를 읽지 않고 명세만 보고 AI가 작성했습니다. 저자가 쓴 것이 아닙니다. "
     "테스트가 TypeScript 엔진과의 일치를 측정합니다. 엔진의 코드를 베끼지 않은 두 번째 구현이지만, 명세를 쓴 모델 계열로부터 독립적인 것은 아닙니다."
 )
 ROAD_EN = "lab UI in the browser with a walkable plant, break-out events with the investigation walk-back"

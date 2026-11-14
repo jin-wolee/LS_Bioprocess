@@ -107,7 +107,7 @@ assumptions:
     unit: rule
     grade: A
     sources: [S114, S119]
-    notes: "Range n/a because this is a rule. Simulator rule; the threshold lies at the top of the 40–80% harvest viability range in S017. Other sources use other cut-offs: S114 harvested on day 14 or when viability dropped below 60 %, and S119 (ambr15 microscale cultures, 14 days) reports 90.3 +/- 3.8 % on day 14 for its standard fed-batch, above the 80 % threshold; the source gives no daily curve before day 14, and its other arms (82.2, 86.3 and 80.5 % on day 14) were read once by the research agent and not re-checked. The value is unchanged."
+    notes: "Range n/a because this is a rule. Simulator rule; the threshold lies at the top of the 40–80% harvest viability range in S017. Other sources use other cut-offs: S114 harvested on day 14 or when viability dropped below 60 %, and S119 (ambr15 microscale cultures, 14 days) reports 90.3 +/- 3.8 % on day 14 for its standard fed-batch, above the 80 % threshold; the source gives no daily curve before day 14, and its other arms (82.2, 86.3 and 80.5 % on day 14) were read once by the research agent and not re-checked. The value is unchanged. The S4 scenarios `sc10_pool_genealogy` and `sc12_pool` set `harvest_viability_pct` to 1 % on purpose, to switch this rule off so that the scheduled harvest is reached; the 1 % carries this id as the rule it switches off and is a test design choice, not a sourced value."
   # ---------------- sampling and logistics ----------------
   - id: A014
     name: samples_per_reactor_per_day
@@ -479,7 +479,7 @@ assumptions:
     unit: "%"
     grade: S
     sources: [S134]
-    notes: "Range n/a because one value is read. High-molecular-weight species 1.3% in the mild-pH Protein A eluate of one IgG1 that loads the polishing block, below 1% after it (S134, abstract only). In S4 it is the true SEC HMW share of every pool sample (spec section 12.2, rule R4); no spread across products is sourced."
+    notes: "Range n/a because one value is read. High-molecular-weight species 1.3% in the mild-pH Protein A eluate of one IgG1 that loads the polishing block, below 1% after it (S134, abstract only). The abstract names no method for the HMW share; that SEC measures it is our assumption. In S4 it is the true HMW share that SEC is assumed to report for every pool sample (spec section 12.2, rule R4); no spread across products is sourced."
   - id: A232
     name: protein_a_cycle_plan
     default: "unset"
@@ -503,7 +503,7 @@ assumptions:
     unit: min
     grade: A
     sources: []
-    notes: "Time from the forming of a pool to the draw of its sample. No source; a required scenario input without a default (spec section 12.2, rule R4)."
+    notes: "Time from the forming of a pool to the draw of its sample. No source; a required scenario input without a default (spec section 12.2, rule R4). The 30 min of FX10a and of the scenarios `sc10_pool_genealogy` and `sc12_pool` is a test design choice, not a ledger value."
   - id: A056
     name: ipc_system_of_record
     default: "configurable: MES/EBR or LIMS"

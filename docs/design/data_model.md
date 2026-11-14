@@ -847,7 +847,7 @@ Read with `docs/design/simulation_spec.md` section 12. Everything here exists on
 |---|---|---|---|---|
 | `harvest` | the clarified harvest of one batch that the cycle plan names | `harvest_id` (`H-<batch>`) | `batch_id`, `harvested_at` | one per such batch in batch modes; the harvest window of section 15.1 replaces it in perfusion, after v1.0 |
 | `chromatography_cycle` | one Protein A cycle of one harvest | `cycle_id` (`C-<batch>-<i>`) | `harvest_id`, `started_at`, `eluted_at` | count and times from the cycle plan (A232); the row is written at the elution, which carries the start |
-| `pool` | one merged eluate | `pool_id` | `formed_at` | its member cycles are its `pooled_into` edges, not a column; a pool of two batches has two origin batches (section 12) |
+| `pool` | one merged eluate | `pool_id` | `formed_at` | its member cycles are its `pooled_into` edges, not a column; a pool of two batches has two origin batches (section 12). The id is text with at least one character, holds neither `:` nor `;` (the separators of `batch.downstream_note`), and equals no batch, harvest, cycle, routine-sample or confirming-sample id (by pattern) and no `<pool>-S1` or `<pool>-S1-A1` of another pool, the sample and the aliquot of a pool; refused at load (spec 12.2, rule R14) |
 
 | Entity | Change |
 |---|---|
@@ -865,9 +865,11 @@ Read with `docs/design/simulation_spec.md` section 12. Everything here exists on
 |---|---|---|
 | `harvest`, `chromatography_cycle`, `pool` rows | keys and times above | `derivation_links` on; off: the tables are empty |
 | `lineage_edge` rows of the four relations | `edge_id`, `from_kind`, `from_id`, `to_kind`, `to_id`, `relation`, `occurred_at`; `available_at` only with the flag `available_at` | `derivation_links` on |
-| `batch.downstream_note` | free-text list of the pooled harvests | `derivation_links` off |
+| `batch.downstream_note` | free-text list of the pooled harvests: `<pool>: <harvests>`, the parts joined by `; ` (so a pool id holds neither separator, 17.1) | `derivation_links` off |
 | pool sample, its request, runs and results | as routine samples, analytes `titer` and `sec_hmw`, `purpose` `pool` | every architecture, under the existing flags |
 | `quality_hold` on a harvest or a pool | as section 15.6 | every architecture; the target exists only with `derivation_links` on |
+
+The block that gives these items and the two settings that carry the pool truth map are checked at load (spec 12.2, rule R14): the block is an object with `cycle_plan`, `pooling_plan` and `pool_sample_delay` and no other key, both plans are non-empty, `pool_titer_g_per_l` (A230) is above 0 and `pool_sec_hmw_pct` (A231 (provisional)) is from 0 to 100.
 
 The origin query of section 12 and the forward closure of section 15.4 read these edges (spec section 12.2, rules R8 and R9).
 

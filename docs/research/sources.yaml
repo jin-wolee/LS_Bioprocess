@@ -261,7 +261,7 @@ sources:
     verification: agent-read
     used_in: [A229, A235]
   - id: S134
-    title: "Feasibility Assessment of a Single-pH Connected Polishing Train for Monoclonal Antibody Purification Using Mildly Acidic Protein A Elution and an Acidic-Window Anion Exchange Membrane (Aiso T, Muto H, Suzuki K, Masuda Y, Kakihara H, Sonoyama M; PMID 42894435)"
+    title: "Feasibility Assessment of a Single-pH Connected Polishing Train for Monoclonal Antibody Purification Using Mildly Acidic Protein A Elution and an Acidic-Window Anion Exchange Membrane"
     publisher: "Biotechnology and Bioengineering (Wiley), 2026"
     url: "https://doi.org/10.1002/bit.70415"
     accessed: 2026-11-09

@@ -2,7 +2,7 @@
 // in a text: an identifier or a count reaches a text through a {placeholder} filled with a marked element (invariant 3).
 export const enLineage = {
   "lineage.heading": "Follow one sample through each record",
-  "lineage.lead": "Choose a run and a sample. Each column draws the rows that one data architecture stores for that sample as boxes, and the keys that join them as lines. The three questions an analyst asks afterwards are answered from the record and judged against the truth of the simulation.",
+  "lineage.lead": "Choose a run and a sample. Each column draws the rows that one data architecture stores for that sample as boxes, and the keys that join them as lines. The questions an analyst asks afterwards are answered from the record and judged against the truth of the simulation.",
   "lineage.scenario": "Scenario",
   "lineage.seed": "Seed",
   "lineage.seed.invalid": "A seed is a non-negative whole number that does not read like a date.",

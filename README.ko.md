@@ -202,7 +202,7 @@ A와 B는 정확한 복원이 요구하는 채취 시각과, 실행에서 장비
 | `data/` | 시나리오, 프로필, 아키텍처, 실험을 장부 참조가 붙은 데이터로 담았고, JSON 스키마도 있습니다 |
 | `docs/` | `adr/` 결정, `design/` 명세, `research/` 장부, `reviews/`, `prompts/` 지시서, `media/` 스크린샷과 애니메이션, `progress.md` |
 | `engine/` | TypeScript 시뮬레이션 엔진(시드 고정, `Math.random` 없음). 테스트는 옆에 있습니다 |
-| `reference/` | 명세만 보고 AI가 쓴 두 번째 구현(ADR-0022): `sql/` DDL과 쿼리 세 개, `simpy/` 핵심 루프 |
+| `reference/` | 명세만 보고 AI가 쓴 두 번째 구현(ADR-0022): `sql/` DDL과 쿼리 네 개, `simpy/` 핵심 루프 |
 | `scripts/` | 점검, 사이트 조립, Claude Code 훅, git 훅, `qa/` 헤드리스 페이지 QA, `media/` 스크린샷과 애니메이션을 만드는 스크립트(`scripts/README.md` 참고) |
 | `site/` | 해설 페이지: `infographic/src/`를 `build.py`가 `index.html`로 빌드합니다 |
 | `src/` | 랩 페이지(Preact), 그 Web Worker, 영어와 한국어 사전 |
@@ -216,7 +216,7 @@ A와 B는 정확한 복원이 요구하는 채취 시각과, 실행에서 장비
 
 스크립트와 테스트가 도구의 결과물을 점검합니다. 픽스처의 기댓값은 손계산 추적을 포함해 모두 각 사례 옆에 적어 둔 계산으로 도출하며, 검사 대상 코드에서 가져오지 않습니다. 골든 추적은 저자의 승인이 `docs/progress.md`에 기록될 때만 바뀝니다. 오케스트레이터가 커밋 전에 `bash scripts/check_all.sh --manual`을 실행하고, git pre-commit 훅은 스테이징된 내용의 금지어와 비공개 경로를 점검하며, 페이지는 배포 전에 헤드리스 브라우저 점검을 통과합니다. 저자는 정해진 관문에서 결정합니다. ADR 수락, 공개되는 모든 것, 저자 자신의 트랙, 릴리스입니다(`docs/prompts/PRINCIPLES.md`, section 1). 푸시와 공개는 저자만 하며, 훅이 도구가 둘 중 어느 것도 하지 못하게 막습니다.
 
-엔진은 두 번째 구현과도 비교됩니다. 데이터베이스 스키마(`reference/sql/schema.sql`), SQL 쿼리 세 개(결과를 공정 맥락에 붙이는 as-of 조인, 재귀 계보 쿼리, 구간에 걸친 정정)와 SimPy 핵심 루프(`reference/simpy/sim_core.py`)는 ADR-0022에 따라 AI(Claude Code)가 명세만 보고 작성했습니다(clean-room). 이를 작성한 AI는 설계 문서, 스키마, 픽스처, 인수 테스트를 읽었고 엔진의 소스는 읽지 않았습니다. 읽은 파일의 목록은 `docs/progress.md`의 보고에 있습니다. 저자는 이 파일들을 쓰지 않았습니다. ADR-0022는 저자가 이 다섯 파일을 쓴다는 ADR-0010의 계획을, 이 다섯 파일에 한해서만 대체합니다. TypeScript 엔진과의 일치는 `tests/user_track/`(`uv run pytest -m user_track -q`)이 측정합니다. 이 테스트는 SimPy 루프를 손계산 추적과 엔진의 골든 추적에 돌려 정수 시각을 정확히 비교하고, 스키마와 쿼리를 SQL 픽스처와 그 기댓값에 돌립니다. 이 테스트는 배포를 막지 않는 CI 단계에서도 실행됩니다. 이 파일들은 엔진의 코드를 베끼지 않은 두 번째 구현이지만, 명세를 쓴 모델 계열에서 독립적이지는 않습니다.
+엔진은 두 번째 구현과도 비교됩니다. 데이터베이스 스키마(`reference/sql/schema.sql`), SQL 쿼리 네 개(결과를 공정 맥락에 붙이는 as-of 조인, 재귀 계보 쿼리, 정방향 계보 쿼리, 구간에 걸친 정정)와 SimPy 핵심 루프(`reference/simpy/sim_core.py`)는 ADR-0022에 따라 AI(Claude Code)가 명세만 보고 작성했습니다(clean-room). 이를 작성한 AI는 설계 문서, 스키마, 픽스처, 인수 테스트를 읽었고 엔진의 소스는 읽지 않았습니다. 읽은 파일의 목록은 `docs/progress.md`의 보고에 있습니다. 저자는 이 파일들을 쓰지 않았습니다. ADR-0022는 저자가 이 다섯 파일을 쓴다는 ADR-0010의 계획을, 이 다섯 파일에 한해서만 대체합니다. TypeScript 엔진과의 일치는 `tests/user_track/`(`uv run pytest -m user_track -q`)이 측정합니다. 이 테스트는 SimPy 루프를 손계산 추적과 엔진의 골든 추적에 돌려 정수 시각을 정확히 비교하고, 스키마와 쿼리를 SQL 픽스처와 그 기댓값에 돌립니다. 이 테스트는 배포를 막지 않는 CI 단계에서도 실행됩니다. 이 파일들은 엔진의 코드를 베끼지 않은 두 번째 구현이지만, 명세를 쓴 모델 계열에서 독립적이지는 않습니다.
 
 ## 라이선스
 

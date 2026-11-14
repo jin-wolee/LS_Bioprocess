@@ -7,7 +7,7 @@ honest comparison, not a prediction about any real plant.
 
 ## Repo map (directories appear as the work lands)
 - `engine/`, `src/`: TypeScript simulation engine and UI. Seeded PRNG only.
-- `reference/`: the second implementation (`reference/simpy/` the SimPy core loop, `reference/sql/` the DDL and three queries), written by AI clean-room from the specification under ADR-0022, not by the author; judged by `tests/user_track/`.
+- `reference/`: the second implementation (`reference/simpy/` the SimPy core loop, `reference/sql/` the DDL and four queries), written by AI clean-room from the specification under ADR-0022, not by the author; judged by `tests/user_track/`.
 - `tests/`: pytest for the hooks and `check_docs`; engine tests live beside the engine.
 - `scripts/`: `check_docs.py`, `check_all.sh`, `hooks/` (Claude Code guards), `git-hooks/` (pre-commit, pre-push), QA scripts.
 - `docs/`: `adr/`, `research/`, `design/`, `progress.md`.
