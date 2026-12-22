@@ -1,4 +1,4 @@
-import { contextAsOf, resultsAsOf } from "../../../record/asof.ts";
+import { contextAsOf, representativeRow, resultsAsOf } from "../../../record/asof.ts";
 import type { ProcessContext } from "../../../record/asof.ts";
 import type { RecordedDataset } from "../../../record/types.ts";
 import type { Context, Picked } from "./pick.ts";
@@ -19,9 +19,9 @@ export interface Answers {
 /** What the truth says of the sample the three questions are about. */
 export type SampleTruth = Pick<Picked, "sample_id" | "unit_id" | "sampled_at" | "context_at_draw">;
 
-/** The view of data_model section 2 (process context) as of the end of the run for the first result the record offers for the sample; null when none is available. The record only: no truth. */
+/** The view of data_model section 2 (process context) as of the end of the run for the representative row of the sample (spec section 8); null when none is available. The record only: no truth. */
 export const recordContext = (ds: RecordedDataset, sample_id: string): ProcessContext | null => {
-  const row = resultsAsOf(ds, Number.MAX_SAFE_INTEGER).find((r) => r.request_id === sample_id);
+  const row = representativeRow(resultsAsOf(ds, Number.MAX_SAFE_INTEGER).filter((r) => r.request_id === sample_id));
   return row ? contextAsOf(ds, row, Number.MAX_SAFE_INTEGER) : null;
 };
 

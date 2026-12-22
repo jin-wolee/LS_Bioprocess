@@ -1,9 +1,15 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
+import { parseKey } from "../../src/evaluate/answer_key.ts";
+import { lookupAll } from "../../src/evaluate/query.ts";
 import { runLineage } from "../../src/experiments/assembly/lab/lineage.ts";
 import type { LineageResult, LineageView } from "../../src/experiments/assembly/lab/lineage.ts";
+import { recordContext } from "../../src/experiments/assembly/lab/questions.ts";
+import { architecturesNamed, labSeed } from "../../src/experiments/assembly/lab/seed_setup.ts";
 import type { RunSpec } from "../../src/experiments/assembly/lab/spec.ts";
+import { runSeed } from "../../src/experiments/assembly/run_seed.ts";
+import type { RecordedDataset } from "../../src/record/types.ts";
 import { labData } from "../support/lab_data.ts";
 import { ROOT } from "../support/paths.ts";
 import { SMALL } from "../support/scenarios.ts";
@@ -170,4 +176,28 @@ describe("The reader's pick and the refusals", () => {
     const r = runLineage({ data, spec: spec([]), seed: 1, pick: { rule: "sc3" } });
     expect(r.ok).toBe(false);
   });
+});
+
+describe("The lineage view and the evaluator join a request at the same time, whatever the order of the result rows", () => {
+  // The split profile on both analyzers, recorded by C without two_clocks: every drawn sample is measured in two visits, and the join uses the measured time of the representative row (spec
+  // section 8, "Representative row"). That architecture issues its ids, so no label error moves a result to another id and the two reads can be compared request by request.
+  it("Given every request of a two-visit run When the result rows are reversed Then recordContext and the evaluator give one join time, the same in both orders", () => {
+    const id = "c_context_minus_two_clocks";
+    const split: RunSpec = { ...spec([id]), scenario: "default", settings: SMALL, analyzer_profiles: ["split_cellcounter_metabolite", "split_cellcounter_metabolite"] };
+    const { input } = labSeed(data, split, 1, architecturesNamed(data, [id]));
+    const out = runSeed(input);
+    const ds = out.datasets[id] as RecordedDataset;
+    const key = parseKey(out.key_text, id);
+    const requests = input.truth.requests.map((r) => r.request_id);
+    const byLineage = (d: RecordedDataset) => requests.map((r) => recordContext(d, r)?.join_time ?? null);
+    const byEvaluator = (d: RecordedDataset) => {
+      const lookups = lookupAll(input.truth, d, key);
+      return requests.map((r) => { const l = lookups.get(r); return l?.kind === "answer" ? l.join_time : null; });
+    };
+    const reversed = { ...ds, result: [...ds.result].reverse() };
+    expect(byLineage(ds).filter((t) => t !== null).length).toBeGreaterThan(20);
+    expect(byLineage(ds)).toEqual(byEvaluator(ds));
+    expect(byLineage(reversed)).toEqual(byLineage(ds));
+    expect(byEvaluator(reversed)).toEqual(byLineage(ds));
+  }, 120_000);
 });

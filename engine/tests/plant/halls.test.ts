@@ -8,7 +8,8 @@ import { sampleRecordOf } from "../../src/experiments/assembly/lab/lineage.ts";
 import { recordContext } from "../../src/experiments/assembly/lab/questions.ts";
 import { architecturesNamed, labSeed } from "../../src/experiments/assembly/lab/seed_setup.ts";
 import type { RunSpec } from "../../src/experiments/assembly/lab/spec.ts";
-import type { RecordedDataset } from "../../src/record/types.ts";
+import type { RecordedDataset, ResultRow } from "../../src/record/types.ts";
+import { emptyDataset } from "../support/eval_fixture.ts";
 import { labData } from "../support/lab_data.ts";
 
 // P5a (docs/design/plant_ui.md sections 3.3 and 4.1): the cards of the record halls against the recorded datasets they are made from, on the whole default run (seed 1: 394 planned samples, 21
@@ -134,5 +135,24 @@ describe("The instants a card needs besides its first (version_s, and the instan
     expect(hall("c_context").cards.filter((c) => c.version_s.length > 1)).toHaveLength(4);
     expect(hall("c_context").cards.filter((c) => c.findings.length > 0)).toHaveLength(10);
     expect(hall("a_manual").cards.filter((c) => c.findings.length > 0)).toHaveLength(0);
+  });
+});
+
+describe("The context slot of a card and the lineage view read the same representative row (spec section 8)", () => {
+  // Typed by hand: sample Q on U, measured at 120 s (visit 1) and 180 s (visit 2), batch B of U harvested at 170 s, no flag on. The record finds the batch at the measured time of the
+  // representative row, 120 s, when B is open: the context is stored, joined on measured_at. Read at 180 s no batch would be open and the slot would be empty.
+  const row = (result_id: string, analyte: string, run_id: string, measured_at: number): ResultRow => ({
+    result_id, request_id: "Q", analyte, version: 1, run_id, value: 1, measured_at, available_at: null, supersedes: null, ingested_at: null, reviewed_at: null, state: null,
+  });
+  const rows = [row("R1", "vcd", "Q/1/1", 120), row("R2", "glucose", "Q/1/2", 180)];
+
+  it.each([["as written", rows], ["reversed", [...rows].reverse()]])("Given the result rows %s Then the slot is stored on measured_at and the lineage view joins at 120 s", (_, result) => {
+    const ds: RecordedDataset = {
+      ...emptyDataset(), result,
+      sample: [{ sample_id: "Q", unit_id: "U", batch_id: null, keys_fixed_at_write: false, state: null, sampled_at: null, planned_at: null, operator_id: null, qualification_id: null, label_method: null, container: null }],
+      batch: [{ batch_id: "B", unit_id: "U", inoculated_at: 0, harvested_at: 170 }],
+    };
+    expect(recordsOf([ds], ["Q"])[0]?.cards[0]?.slots.find((s) => s.name === "context")).toEqual({ name: "context", stored: true, basis: "measured_at" });
+    expect(recordContext(ds, "Q")).toMatchObject({ join_basis: "measured_at", join_time: 120, batch_id: "B" });
   });
 });

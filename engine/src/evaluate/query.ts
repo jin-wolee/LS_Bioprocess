@@ -1,4 +1,4 @@
-import { batchOf, contextAsOf, resultsAsOf } from "../record/asof.ts";
+import { batchOf, contextAsOf, representativeRow, resultsAsOf } from "../record/asof.ts";
 import type { RecordedDataset, ResultRow } from "../record/types.ts";
 import { recordedId } from "./answer_key.ts";
 import type { ArchitectureKey } from "./answer_key.ts";
@@ -11,6 +11,7 @@ import type { Truth } from "./truth.ts";
 export const NOW = Number.MAX_SAFE_INTEGER;
 
 export interface Answer {
+  /** The representative row of the request (spec section 8): the batch derived by a time join, the context and the join time are read from it. */
   row: ResultRow;
   /** What the record holds for the sample: null for a pool sample (data_model 17.1). The metrics only compare it with the truth unit, so a null counts as wrong. */
   unit_id: string | null;
@@ -33,7 +34,8 @@ export const lookupAll = (truth: Truth, ds: RecordedDataset, key: ArchitectureKe
   const byRequest = new Map<string, Map<string, ResultRow>>();
   for (const r of resultsAsOf(ds, NOW)) {
     const mine = byRequest.get(r.request_id) ?? new Map<string, ResultRow>();
-    if (!mine.has(r.analyte)) mine.set(r.analyte, r);
+    const tied = mine.get(r.analyte);
+    if (!tied || representativeRow([tied, r]) === r) mine.set(r.analyte, r);
     byRequest.set(r.request_id, mine);
   }
   const samples = new Map(ds.sample.map((s) => [s.sample_id, s]));
@@ -46,7 +48,7 @@ export const lookupAll = (truth: Truth, ds: RecordedDataset, key: ArchitectureKe
   return new Map(
     truth.requests.map((req): [string, Lookup] => {
       const mine = byRequest.get(recordedId(key, req.request_id));
-      const row = mine?.values().next().value;
+      const row = representativeRow([...(mine?.values() ?? [])]);
       if (!mine || !row) return [req.request_id, { kind: "no_result" }];
       const sample = samples.get(row.request_id);
       if (!sample) return [req.request_id, { kind: "orphan", row }];

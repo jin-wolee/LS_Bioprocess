@@ -1,4 +1,4 @@
-import { batchOf, resultsAsOf, sampleById } from "../../../record/asof.ts";
+import { batchOf, representativeRow, resultsAsOf, sampleById } from "../../../record/asof.ts";
 import { hasValue } from "../../../record/types.ts";
 import type { RecordedDataset, ResultRow, RunRow, ValidationFindingRow } from "../../../record/types.ts";
 import { requestOfTarget } from "../../../record/validate.ts";
@@ -17,7 +17,7 @@ import { flagsOn } from "./record_view.ts";
 // overwrite in place of an architecture that does not shows one version). A validation finding carries no stamp of its own; a rule reads a row as the record writes it, so the finding is raised
 // at the stamp of the result row it targets, and at `shown_s` for a target that is the sample or a source event (no row of the sample is older).
 //
-// The context slot is stored when the record offers a result to join a process context to (the lineage view's `recordContext`: the first result `resultsAsOf` returns, which leaves out a
+// The context slot is stored when the record offers a result to join a process context to (the lineage view's `recordContext`: the representative row of what `resultsAsOf` returns, which leaves out a
 // rejected row), so the card and the record panel agree on it.
 
 export interface PlanSlot {
@@ -119,7 +119,7 @@ export const recordsOf = (datasets: readonly RecordedDataset[], sampleIds: reado
     const found = groupBy(ds.validation_finding, (f) => requestOfTarget(ds, f.target));
     const stamps = new Map(ds.result.map((r) => [r.result_id, stampOf(r)]));
     const cards = sampleIds.flatMap((id, i) => {
-      const card = cardOf(ds, i, id, runs.get(id) ?? [], results.get(id) ?? [], offered.get(id)?.[0], found.get(id) ?? [], stamps);
+      const card = cardOf(ds, i, id, runs.get(id) ?? [], results.get(id) ?? [], representativeRow(offered.get(id) ?? []), found.get(id) ?? [], stamps);
       return card ? [card] : [];
     });
     return { architecture: ds.architecture.id, flags_on: flagsOn(ds), cards };

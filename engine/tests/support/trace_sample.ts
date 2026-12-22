@@ -25,7 +25,7 @@ export interface ArchitectureTrace {
     analysis_request: unknown[];
     run: unknown[];
     result: unknown[];
-    /** The view of data_model section 2, as of the end of the run, for the first result the record offers; null when none is available. */
+    /** The view of data_model section 2, as of the end of the run, for the representative row of the sample (spec section 8); null when none is available. */
     process_context: ProcessContext | null;
   };
   answers: Answers;

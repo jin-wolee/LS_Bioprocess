@@ -47,6 +47,15 @@ export const resultsAsOf = (ds: RecordedDataset, asOf: number): ResultRow[] => {
   });
 };
 
+const plain = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+
+/**
+ * The representative row of a request (spec section 8, "Representative row"): of its rows a read shows (`resultsAsOf`), the earliest `measured_at`, then the lowest `run_id`, `analyte` and
+ * `result_id`; undefined with no row. The order of `rows` decides nothing.
+ */
+export const representativeRow = (rows: readonly ResultRow[]): ResultRow | undefined =>
+  [...rows].sort((a, b) => a.measured_at - b.measured_at || plain(a.run_id, b.run_id) || plain(a.analyte, b.analyte) || plain(a.result_id, b.result_id))[0];
+
 export interface ProcessContext {
   /** The stored time the join uses: `sampled_at` where two_clocks stores it, else the measured time. */
   join_basis: "sampled_at" | "measured_at";
