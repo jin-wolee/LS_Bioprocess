@@ -68,24 +68,34 @@ export function OneFlagQuestion({ answer, blocks, ready }: { answer: Answer; blo
   const question = QUESTIONS.find((q) => q.id === answer.id);
   const metrics = question && "metrics" in question ? question.metrics : [];
   const cost = answer.id === "cost";
+  const pair = (
+    <div class="flag-pair">
+      {answer.columns.map((column) => (
+        <div key={column.block.id} class="flag-col" data-architecture={column.block.id} role="group" aria-labelledby={`flag-${answer.id}-${column.block.id}`}>
+          <ColumnHead block={column.block} id={`flag-${answer.id}-${column.block.id}`} />
+          {cost && column.rows[0]?.status === "not_evaluable" && <T as="p" k="results.hold_limit.cannot" class="notice" data-note="hold-limit-cannot" />}
+          {column.group ? (
+            <Detection group={column.group} blocks={blocks} name={column.block.id} />
+          ) : (
+            <Rows column={column} metrics={metrics} blocks={blocks} />
+          )}
+        </div>
+      ))}
+    </div>
+  );
   return (
     <section class="flag-q" data-question={answer.id} aria-labelledby={`flag-q-${answer.id}`}>
       <T as="h3" k={TITLE[answer.id]} id={`flag-q-${answer.id}`} />
       <T as="p" k={NOTE[answer.id]} {...(cost ? { class: "notice", "data-note": "cost" } : { class: "flag-note" })} />
       {cost && <T as="p" k="results.hold_limit.lead" parts={holdParts(ready.evaluation)} />}
-      <div class="flag-pair">
-        {answer.columns.map((column) => (
-          <div key={column.block.id} class="flag-col" data-architecture={column.block.id} role="group" aria-labelledby={`flag-${answer.id}-${column.block.id}`}>
-            <ColumnHead block={column.block} id={`flag-${answer.id}-${column.block.id}`} />
-            {cost && column.rows[0]?.status === "not_evaluable" && <T as="p" k="results.hold_limit.cannot" class="notice" data-note="hold-limit-cannot" />}
-            {column.group ? (
-              <Detection group={column.group} blocks={blocks} name={column.block.id} />
-            ) : (
-              <Rows column={column} metrics={metrics} blocks={blocks} />
-            )}
-          </div>
-        ))}
-      </div>
+      {answer.id === "detection" ? (
+        <details class="flag-fold">
+          <T as="summary" k="results.group.detection" />
+          {pair}
+        </details>
+      ) : (
+        pair
+      )}
     </section>
   );
 }

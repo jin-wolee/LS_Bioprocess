@@ -88,7 +88,7 @@ describe("the texts of the card, in both languages", () => {
   });
 
   it("Given the texts the card reuses from Results Then they exist, so the card adds no second wording of a metric, a status or the hold-time rule", () => {
-    for (const k of ["setup.run.button", "setup.run.cancel", "results.hold_limit.lead", "results.hold_limit.cannot", "results.arch.preset", "results.arch.ablation", "results.interval.label", "results.fig.none", "results.meets.warn", "metric.alignment_error.context_mismatch", "metric.hold_limit.rejected", "metric.availability.available", "error.feed_in_gap"] as Key[])
+    for (const k of ["setup.run.button", "setup.run.cancel", "results.hold_limit.lead", "results.hold_limit.cannot", "results.arch.preset", "results.arch.ablation", "results.interval.label", "results.fig.none", "results.meets.warn", "results.group.detection", "metric.alignment_error.context_mismatch", "metric.alignment_error.joined", "metric.hold_limit.rejected", "metric.hold_limit.availability_limit_lifted", "metric.availability.available", "error.feed_in_gap"] as Key[])
       expect(en[k], k).toBeTypeOf("string");
   });
 });
@@ -181,8 +181,8 @@ describe("the answer (a run of two seeds through the real Worker; the seeds do n
     const [mismatch, detection, cost] = questions(card()) as [VNode, VNode, VNode];
     const figures = (q: VNode) => named(walk(q), Figure).map((f) => f.props.row as ReportRow);
     const expectRows = (q: VNode, metrics: string[]) => expect(figures(q)).toEqual(ORDER.flatMap((id) => metrics.map((m) => rowsOf(id).find((r) => r.metric === m))));
-    expectRows(mismatch, ["alignment_error.context_mismatch"]);
-    expectRows(cost, ["hold_limit.rejected", "availability.available"]);
+    expectRows(mismatch, ["alignment_error.context_mismatch", "alignment_error.joined"]);
+    expectRows(cost, ["hold_limit.rejected", "hold_limit.availability_limit_lifted", "availability.available"]);
     expectRows(detection, ["recall", "precision", "false_alarm", "realised"].map((f) => `detection.by_type.feed_in_gap.${f}`));
     for (const q of [mismatch, detection, cost]) for (const row of figures(q)) expect(rowsOf(ORDER[0] as string).concat(rowsOf(ORDER[1] as string)).some((r) => r === row), row.metric).toBe(true);
     expect(named(walk(detection), Detection).map((d) => (d.props.group as { type: string }).type)).toEqual(["feed_in_gap", "feed_in_gap"]);
@@ -193,10 +193,10 @@ describe("the answer (a run of two seeds through the real Worker; the seeds do n
     const nodes = card();
     const inside = named(walk((named(nodes, ResultBlock)[0] as VNode).props.children), Figure);
     expect(named(nodes, Figure)).toHaveLength(inside.length);
-    expect(inside).toHaveLength(14); // one figure and one figure, four and four, two and two
+    expect(inside).toHaveLength(18); // two and two, four and four, three and three
   });
 
-  it("Given the third question Then a note says it is the cost of the second clock, and the hold-time rule's lead with its inputs stands above its figures; the other questions have neither", () => {
+  it("Given the third question Then its note stands as a notice, and the hold-time rule's lead with its inputs stands above its figures; the other questions have neither", () => {
     const [mismatch, detection, cost] = questions(card()) as [VNode, VNode, VNode];
     const notes = (q: VNode) => walk(q).filter((n) => n.props["data-note"] === "cost");
     expect(notes(cost).map((n) => n.props.k)).toEqual(["oneflag.cost.note"]);

@@ -17,11 +17,11 @@ REPO = Path(__file__).resolve().parents[2]
 ONE_FLAG_SCENARIO = "sc03_feed_in_gap"
 ONE_FLAG_ARCHS = ["c_context", "c_context_minus_two_clocks"]
 ONE_FLAG_FLAG = "two_clocks"
-# the rows of each question, in the order the card shows them (the design note, section 26); `exact_reconstruction` is not among them on purpose
+# the rows of each question, in the order the card shows them (the design note, section 26 as section 28 replaces its table); `exact_reconstruction` is not among them on purpose
 ONE_FLAG_QUESTIONS = {
-    "mismatch": ["alignment_error.context_mismatch"],
+    "mismatch": ["alignment_error.context_mismatch", "alignment_error.joined"],
     "detection": [f"detection.by_type.feed_in_gap.{f}" for f in ("recall", "precision", "false_alarm", "realised")],
-    "cost": ["hold_limit.rejected", "availability.available"],
+    "cost": ["hold_limit.rejected", "hold_limit.availability_limit_lifted", "availability.available"],
 }
 FIGURE_STATUSES = ("reported", "none_occurred", "not_evaluable", "not_modelled", "not_applicable")
 # words that rank or compare records, in Korean (tests/test_readme_ko.py has the list of the README; the comparatives are added)
@@ -67,9 +67,10 @@ def one_flag_request_problems(request) -> list[str]:
 
 def one_flag_problems(found: dict, lang: str = "en") -> list[str]:
     """What is wrong with the answer of the card as a reader meets it. `found` is what ONE_FLAG_JS reads: {card, answer, results_in_card, facts, questions: [{id, title, columns: [{arch, head, figures:
-    [{metric, status, value, in_block}]}], note_cost}], figures_outside, text, overflow}. One result block holds everything; the questions come in order; the two records stand in the order of the run;
-    each question holds the rows of the design (the detection group whole), every figure with a status and inside the block; a figure that is reported shows a number; only the third question
-    carries the note of the cost of the second clock; no word ranks or compares; nothing scrolls sideways."""
+    [{metric, status, value, in_block, in_fold}]}], note_cost, folds: [{open, summary}]}], figures_outside, text, overflow}. One result block holds everything; the questions come in order; the two
+    records stand in the order of the run; each question holds the rows of the design (the detection group whole, inside the one fold of the second question; no other question has a fold), every
+    figure with a status and inside the block; a figure that is reported shows a number; only the third question carries its note as a notice (`note_cost`); no word ranks or compares; nothing
+    scrolls sideways."""
     if not found.get("card"):
         return ["Home has no card #one-flag"]
     if not found.get("answer"):
@@ -89,6 +90,9 @@ def one_flag_problems(found: dict, lang: str = "en") -> list[str]:
         wanted = ONE_FLAG_QUESTIONS.get(q["id"], [])
         if [c["arch"] for c in q["columns"]] != ONE_FLAG_ARCHS:
             problems.append(f"{q['id']}: the records stand in the order {[c['arch'] for c in q['columns']]}, the run's order is {ONE_FLAG_ARCHS}")
+        folds = 1 if q["id"] == "detection" else 0
+        if len(q.get("folds", [])) != folds:
+            problems.append(f"{q['id']}: {len(q.get('folds', []))} folds, expected {folds}")
         for c in q["columns"]:
             metrics = [f["metric"] for f in c["figures"]]
             if metrics != wanted:
@@ -98,13 +102,15 @@ def one_flag_problems(found: dict, lang: str = "en") -> list[str]:
                     problems.append(f"{q['id']} / {c['arch']} / {f['metric']}: status '{f['status']}' is not one of the report's")
                 if not f["in_block"]:
                     problems.append(f"{q['id']} / {c['arch']} / {f['metric']}: the figure is outside the result block")
+                if q["id"] == "detection" and not f.get("in_fold"):
+                    problems.append(f"{q['id']} / {c['arch']} / {f['metric']}: the figure is outside the fold")
                 if f["status"] == "reported" and not re.search(r"\d", f["value"]):
                     problems.append(f"{q['id']} / {c['arch']} / {f['metric']}: reported, but the figure shows no number: '{f['value']}'")
             head = c.get("head", "")
             if c["arch"] not in head or (c["arch"] != ONE_FLAG_ARCHS[0]) != (ONE_FLAG_FLAG in head):
                 problems.append(f"{q['id']} / {c['arch']}: the head of the record reads '{head}' (it names its id, and the flag for the one with a flag off)")
     if [q["id"] for q in questions if q.get("note_cost")] != ["cost"]:
-        problems.append(f"the note on the cost of the second clock is in {[q['id'] for q in questions if q.get('note_cost')]}, it belongs to the question 'cost' alone")
+        problems.append(f"the notice of the third question is in {[q['id'] for q in questions if q.get('note_cost')]}, it belongs to the question 'cost' alone")
     if found.get("figures_outside"):
         problems.append(f"{found['figures_outside']} figures of the card are outside its result block")
     words = ordering_found(found.get("text", ""), lang)
@@ -113,6 +119,14 @@ def one_flag_problems(found: dict, lang: str = "en") -> list[str]:
     if found.get("overflow", 0) > 0:
         problems.append(f"horizontal overflow {found['overflow']} px with the answer open")
     return problems
+
+
+def fold_closed_problems(found: dict) -> list[str]:
+    """When the answer arrives the second question holds one fold, and it is closed (docs/design/lab_ui.md section 28)."""
+    folds = [f for q in found.get("questions", []) if q["id"] == "detection" for f in q.get("folds", [])]
+    if len(folds) != 1:
+        return [f"the second question has {len(folds)} folds when the answer arrives, expected 1"]
+    return ["the fold of the second question is open when the answer arrives"] if folds[0]["open"] else []
 
 
 def statuses(found: dict) -> list[tuple[str, str, str, str]]:

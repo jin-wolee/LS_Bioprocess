@@ -291,6 +291,7 @@ select { max-width: 100%; }
 .flag-q { border-top: 3px solid var(--border); margin-top: 16px; padding-top: 2px; }
 .flag-q h3 { margin: 10px 0 4px; font-size: 1.1rem; }
 .flag-note { color: var(--muted); font-size: 0.92rem; max-width: 46rem; }
+.flag-fold > summary { cursor: pointer; font-weight: 600; padding: 8px 0; min-height: 36px; }
 .flag-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 12px 16px; align-items: start; margin: 8px 0; }
 .flag-col { border: 1px solid var(--border); border-radius: 8px; padding: 4px 12px 12px; background: var(--surface); min-width: 0; }
 .flag-col-head { margin: 8px 0 4px; font-size: 1rem; overflow-wrap: anywhere; }

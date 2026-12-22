@@ -18,20 +18,20 @@ import qa_lab_oneflag_helpers as of  # noqa: E402
 SEEDS = [1009, 1103, 1259, 1381, 1511, 1627, 1777, 1913, 2003, 2129, 2269, 2381, 2551, 2663, 2791, 2903, 3041, 3181, 3329, 3457]
 ARCHS = ["c_context", "c_context_minus_two_clocks"]
 METRICS = {
-    "mismatch": ["alignment_error.context_mismatch"],
+    "mismatch": ["alignment_error.context_mismatch", "alignment_error.joined"],
     "detection": ["detection.by_type.feed_in_gap.recall", "detection.by_type.feed_in_gap.precision", "detection.by_type.feed_in_gap.false_alarm", "detection.by_type.feed_in_gap.realised"],
-    "cost": ["hold_limit.rejected", "availability.available"],
+    "cost": ["hold_limit.rejected", "hold_limit.availability_limit_lifted", "availability.available"],
 }
 
 
-def _figure(metric, status="reported", value="median 0.5, range 0.25-0.75"):
-    return {"metric": metric, "status": status, "value": value, "in_block": True}
+def _figure(metric, status="reported", value="median 0.5, range 0.25-0.75", in_fold=False):
+    return {"metric": metric, "status": status, "value": value, "in_block": True, "in_fold": in_fold}
 
 
 def _found(**over):
     questions = [
-        {"id": q, "title": f"title of {q}", "note_cost": q == "cost",
-         "columns": [{"arch": a, "head": a + (" C with one flag off Two clocks two_clocks" if a == ARCHS[1] else " preset"), "figures": [_figure(m) for m in METRICS[q]]} for a in ARCHS]}
+        {"id": q, "title": f"title of {q}", "note_cost": q == "cost", "folds": [{"open": True, "summary": "Detection"}] if q == "detection" else [],
+         "columns": [{"arch": a, "head": a + (" C with one flag off Two clocks two_clocks" if a == ARCHS[1] else " preset"), "figures": [_figure(m, in_fold=q == "detection") for m in METRICS[q]]} for a in ARCHS]}
         for q in ("mismatch", "detection", "cost")
     ]
     found = {"card": True, "answer": True, "results_in_card": 1, "facts": {"scenario": "sc03_feed_in_gap", "seeds": ", ".join(str(s) for s in SEEDS), "engine": "1.0.0", "architectures": ", ".join(ARCHS), "check": "passed"},
@@ -123,7 +123,7 @@ def test_a_figure_with_no_value_may_show_a_reason_with_a_digit_of_the_engine_and
     assert of.one_flag_problems(found) == []
 
 
-def test_the_note_on_the_cost_of_the_second_clock_belongs_to_the_third_question_alone():
+def test_the_notice_belongs_to_the_third_question_alone():
     found = _found()
     found["questions"][0]["note_cost"] = True
     assert any("belongs to the question 'cost' alone" in p for p in of.one_flag_problems(found))
@@ -156,14 +156,37 @@ def test_a_sideways_scroll_is_named():
     assert len(problems) == 1 and "12 px" in problems[0], problems
 
 
+def test_the_group_of_the_second_question_stands_whole_in_one_fold_and_no_other_question_has_one():
+    found = _found()
+    found["questions"][1]["folds"] = []
+    assert any("detection: 0 folds, expected 1" in p for p in of.one_flag_problems(found))
+    found = _found()
+    found["questions"][1]["columns"][1]["figures"][2]["in_fold"] = False
+    problems = of.one_flag_problems(found)
+    assert len(problems) == 1 and "outside the fold" in problems[0], problems
+    found = _found()
+    found["questions"][2]["folds"] = [{"open": False, "summary": "Detection"}]
+    assert any("cost: 1 folds, expected 0" in p for p in of.one_flag_problems(found))
+
+
+def test_the_fold_is_closed_when_the_answer_arrives():
+    closed = _found()
+    closed["questions"][1]["folds"][0]["open"] = False
+    assert of.fold_closed_problems(closed) == []
+    assert of.fold_closed_problems(_found()) == ["the fold of the second question is open when the answer arrives"]
+    missing = _found()
+    missing["questions"][1]["folds"] = []
+    assert of.fold_closed_problems(missing) == ["the second question has 0 folds when the answer arrives, expected 1"]
+
+
 def test_the_statuses_and_the_signature_follow_the_order_shown():
     found = _found()
     found["questions"][2]["columns"][1]["figures"][0].update(status="not_evaluable", value="not evaluable")
     shown = of.statuses(found)
     assert shown[0] == ("mismatch", "c_context", "alignment_error.context_mismatch", "reported")
-    assert shown[-2] == ("cost", "c_context_minus_two_clocks", "hold_limit.rejected", "not_evaluable")
-    assert len(shown) == 2 * (1 + 4 + 2)
-    assert of.signature(found)[-2][4] == "not evaluable"
+    assert shown[-3] == ("cost", "c_context_minus_two_clocks", "hold_limit.rejected", "not_evaluable")
+    assert len(shown) == 2 * (2 + 4 + 3)
+    assert of.signature(found)[-3][4] == "not evaluable"
     assert copy.deepcopy(of.signature(found)) == of.signature(found)
 
 

@@ -3,7 +3,7 @@
 Given the built page, Then the card is on Home with its Run button and no answer, and the page asked the Worker for no run of its own on load. When the reader presses Run and then Cancel after the
 first seed, the card says the run was cancelled, between two seeds, and Run is on again. When the reader presses Run and waits, the card shows three questions with the figures of both records, the
 records in the order of the run, each figure with its status and inside the one result block, no digit outside a marker and no word that ranks or compares; the request that was sent is the run of the
-design. The same is read in Korean (the same figures and statuses), at the narrow viewport (no sideways scroll), in the dark theme (no text below AA contrast) and in the public build, which gives the
+design. The group of the second question is in a fold that is closed when the answer arrives (section 28): it is opened from the keyboard before it is read. The same is read in Korean (the same figures and statuses), at the narrow viewport (no sideways scroll), in the dark theme (no text below AA contrast) and in the public build, which gives the
 same answer. The link of the card opens Setup with the same settings filled and starts nothing. The time from the click to the answer is reported with its conditions and never judged: no budget exists for
 this run (docs/design/lab_ui.md section 26).
 """
@@ -20,8 +20,10 @@ from qa_lab_breakout import build_public
 from qa_lab_browser import NUMBERS_JS, apply_state, go, open_lab, set_lang, wait_final
 from qa_lab_helpers import number_offenders
 from qa_lab_oneflag_helpers import (
-    one_flag_load_problems, one_flag_problems, one_flag_request_problems, setup_problems, signature, statuses,
+    fold_closed_problems, one_flag_load_problems, one_flag_problems, one_flag_request_problems, setup_problems, signature, statuses,
 )
+
+FOLD = "#one-flag section[data-question=detection] details"
 
 # what the page sends to the Worker: the type and, for a run, the parts of the spec the card must keep exactly (window.__labRequests, in order)
 REQUESTS_JS = """(() => {
@@ -59,10 +61,11 @@ ONE_FLAG_JS = """() => {
       id: q.dataset.question,
       title: clean(q.querySelector('h3')),
       note_cost: !!q.querySelector('[data-note=cost]'),
+      folds: [...q.querySelectorAll('details')].map(d => ({open: d.open, summary: clean(d.querySelector(':scope > summary'))})),
       columns: [...q.querySelectorAll('[data-architecture]')].map(c => ({
         arch: c.dataset.architecture,
         head: clean(c.querySelector('h4.flag-col-head')),
-        figures: [...c.querySelectorAll('.figure')].map(f => ({metric: f.dataset.metric, status: f.dataset.status, value: clean(f.querySelector('.figure-value')), in_block: !!f.closest('[data-result]')})),
+        figures: [...c.querySelectorAll('.figure')].map(f => ({metric: f.dataset.metric, status: f.dataset.status, value: clean(f.querySelector('.figure-value')), in_block: !!f.closest('[data-result]'), in_fold: !!f.closest('details')})),
       })),
     })) : [],
     figures_outside: card ? [...card.querySelectorAll('.figure')].filter(f => !f.closest('[data-result]')).length : 0,
@@ -97,6 +100,14 @@ def press_run(page, timeout=300_000) -> float:
     page.click("#one-flag-run")
     page.wait_for_selector("#one-flag [data-one-flag-answer]", timeout=timeout)
     return time.perf_counter() - began
+
+
+def open_fold(page) -> None:
+    """Open the fold of the second question as a reader without a pointer does (focus on its summary, then Enter); an open one stays as it is."""
+    if not page.evaluate("s => document.querySelector(s).open", FOLD):
+        page.focus(f"{FOLD} > summary")
+        page.keyboard.press("Enter")
+        page.wait_for_function("s => document.querySelector(s).open", arg=FOLD, timeout=10_000)
 
 
 def contrast_low(page) -> list[str]:
@@ -137,6 +148,8 @@ def check_one_flag(browser, url) -> Result:
         problems += cancelled
         seconds = press_run(page)
         problems += one_flag_request_problems(last_run(page))
+        problems += fold_closed_problems(read(page))
+        open_fold(page)
         en = read(page)
         problems += one_flag_problems(en, "en")
         loose = number_offenders(page.evaluate(NUMBERS_JS))
@@ -147,6 +160,7 @@ def check_one_flag(browser, url) -> Result:
         problems += [f"contrast (dark): {p}" for p in contrast_low(page)]
         problems += apply_state(page, "auto", "en")
         set_lang(page, "ko")
+        open_fold(page)
         ko = read(page)
         problems += one_flag_problems(ko, "ko")
         if statuses(ko) != statuses(en):
@@ -176,6 +190,7 @@ def check_one_flag(browser, url) -> Result:
         press_run(page)
         for lang in ("en", "ko"):
             set_lang(page, lang)
+            open_fold(page)
             narrow = read(page)
             problems += [f"390 px / {p}" for p in one_flag_problems(narrow, lang)]
 
@@ -197,6 +212,7 @@ def public_problems(browser, expected) -> list[str]:
             if not read(page)["card"]:
                 return ["the public build has no card"]
             press_run(page)
+            open_fold(page)
             found = read(page)
             problems = [f"public build: {p}" for p in one_flag_problems(found, "en")] + [f"public build: {p}" for p in one_flag_request_problems(last_run(page))]
             if signature(found) != expected:

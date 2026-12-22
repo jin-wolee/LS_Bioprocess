@@ -44,9 +44,9 @@ export type QuestionId = "mismatch" | "detection" | "cost";
 /** The three questions, in this order, with the rows of the report that answer each (`exact_reconstruction` is left out on purpose: the design says why). The detection question reads the group of an
  *  error type, recall beside precision and the false-alarm rate (spec section 8, rule 3). */
 export const QUESTIONS = [
-  { id: "mismatch", metrics: ["alignment_error.context_mismatch"] },
+  { id: "mismatch", metrics: ["alignment_error.context_mismatch", "alignment_error.joined"] },
   { id: "detection", type: "feed_in_gap" },
-  { id: "cost", metrics: ["hold_limit.rejected", "availability.available"] },
+  { id: "cost", metrics: ["hold_limit.rejected", "hold_limit.availability_limit_lifted", "availability.available"] },
 ] as const satisfies readonly ({ id: QuestionId; metrics: readonly string[] } | { id: QuestionId; type: string })[];
 
 type Block = ExperimentReport["architectures"][number];
