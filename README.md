@@ -1,12 +1,12 @@
 # ![](docs/media/mark.svg) Sample Lineage Lab
 
-A simulator that shows what different data architectures can still tell you about a sample afterwards.
+If the process changes between the draw and the measurement and a record stores only the measurement time, the result is joined to a process state the sample never saw, and this simulator shows what different data architectures can still tell you about that sample afterwards.
 
 **English** | [한국어](README.ko.md)
 
 ![The guided scene of the plant: a sample is drawn, a feed happens before it is measured, and each of three records shows what it kept](docs/media/tour.gif)
 
-Bench-scale bioreactors in a synthetic plant share a few at-line analyzers. The same run is recorded under several data architectures, and each record is compared on what it can still reconstruct: which reactor a sample came from, which moment it describes, which instrument state measured it. All data are synthetic, and nothing here predicts a real plant (ADR-0001).
+Bench-scale bioreactors in a synthetic plant share a few at-line analyzers, one run is recorded under several data architectures, and each record is compared on what it can still reconstruct: which reactor a sample came from, which moment it describes, which instrument state measured it. Check it yourself in the [explainer page](https://jin-wolee.github.io/LS_Bioprocess/) and in the [lab](https://jin-wolee.github.io/LS_Bioprocess/lab/), whose Results screen compares the records; a case write-up that follows one sample through them is linked at the [end of this page](#licence). All data are synthetic, and nothing here predicts a real plant (ADR-0001).
 
 - [What you can do](#what-you-can-do)
 - [How it works](#how-it-works)
@@ -58,8 +58,8 @@ The engine runs in a Web Worker. The page sends it a request and draws the answe
 
 The two pages are online at these addresses. You can also run them on your own machine (below).
 
-- [Explainer](https://jin-wolee.github.io/LS_Bioprocess/): a scroll page on the problem, with a slider that moves the measurement time and a matrix of which flag covers which error.
-- [Lab](https://jin-wolee.github.io/LS_Bioprocess/lab/): runs the synthetic plant in the browser and shows what the record of each architecture can reconstruct. You can walk through that plant (see "Usage"), follow one sample through each record, and take a challenge: find the planted error in a record.
+- Explainer (https://jin-wolee.github.io/LS_Bioprocess/): a scroll page on the problem, with a slider that moves the measurement time and a matrix of which flag covers which error.
+- Lab (https://jin-wolee.github.io/LS_Bioprocess/lab/): runs the synthetic plant in the browser and shows what the record of each architecture can reconstruct. You can walk through that plant (see "Usage"), follow one sample through each record, and take a challenge: find the planted error in a record.
 
 To run them you need Node at the version in `package.json` (`engines`), Python at the version in `pyproject.toml` (`requires-python`; `uv` finds or fetches it), `npm` and `uv`.
 
@@ -111,6 +111,16 @@ The Home screen of the lab opens the plant, a three-dimensional scene of the sam
 
 ### The plant
 
+Each data architecture has a record hall. Its shelves hold a card for each sample that record keeps, and the lens picks the hall that the record panel reads. A card opens the record it stands for. A card, a sample, a reactor or an analyzer also links to the Lineage, Results and Notes screens, and each link brings you back to the same instant.
+
+The truth overlay is off until you ask. "Show what the simulation knows" shows what the simulation knows and no record can hold, and labels it the simulation's own view.
+
+Operator actions are in the bar under the floor: add a feed, move a draw, take an analyzer down, switch a flag, change the capture path, and three more under "More actions". These rerun the plant from its start with the action applied. The list of your actions can undo one, and the ones that name a reactor or an analyzer carry over to Results.
+
+The guided scene starts from "Take the tour". It follows one sample that was drawn before a feed and measured after it, in five steps: the draw, the feed in the gap, the run, the table of A, B and C, and an optional step that switches the overlay on. The arrow keys step through it, and it can be skipped at any step with `Esc`.
+
+The plant of a Break-out case (the lot rack, the equipment stations, the confirming tests) is in the local build only. The public build refuses the Break-out screen and the cases with it (see "Numbers").
+
 | Input | What it does |
 |---|---|
 | Click the floor, or `W` `A` `S` `D` or the arrow keys | Walk along the aisles |
@@ -122,16 +132,6 @@ The Home screen of the lab opens the plant, a three-dimensional scene of the sam
 | `[` `]` and `{` `}` | Move the clock an hour or a day |
 | Click an object, or its button in the list under the floor | Open its panel; `Esc` closes it |
 | `F` | Follow the tube of the picked sample |
-
-Each data architecture has a record hall. Its shelves hold a card for each sample that record keeps, and the lens picks the hall that the record panel reads. A card opens the record it stands for. A card, a sample, a reactor or an analyzer also links to the Lineage, Results and Notes screens, and each link brings you back to the same instant.
-
-The truth overlay is off until you ask. "Show what the simulation knows" shows what the simulation knows and no record can hold, and labels it the simulation's own view.
-
-Operator actions are in the bar under the floor: add a feed, move a draw, take an analyzer down, switch a flag, change the capture path, and three more under "More actions". These rerun the plant from its start with the action applied. The list of your actions can undo one, and the ones that name a reactor or an analyzer carry over to Results.
-
-The guided scene starts from "Take the tour". It follows one sample that was drawn before a feed and measured after it, in five steps: the draw, the feed in the gap, the run, the table of A, B and C, and an optional step that switches the overlay on. The arrow keys step through it, and it can be skipped at any step with `Esc`.
-
-The plant of a Break-out case (the lot rack, the equipment stations, the confirming tests) is in the local build only. The public build refuses the Break-out screen and the cases with it (see "Numbers").
 
 ### The other screens
 
@@ -151,6 +151,14 @@ The standing example is a feed in the gap. A sample is drawn at 08:40, a bolus f
 
 A data architecture is a set of eleven flags, each one a property of the record. Presets switch groups of them on (ADR-0005, ADR-0017, ADR-0020, ADR-0024).
 
+- A, manual or Excel: no flag on.
+- B, LIMS-lite: `system_issued_id`, `ingest_idempotency`, `audit_trail` and `equipment_links`. It is modelled on what simple laboratory systems already do.
+- C, context-preserving: all eleven. What the flags cannot remove is still reported, for example the results that the hold-time rule rejects (see "How to read it"). A correct barcode stuck on the wrong tube is not modelled: the label error here is an id typed or written by hand, which `system_issued_id` prevents.
+
+The Home card "What one stored timestamp changes" offers the one-flag experiment. C with one flag off, for each flag, shows which flag carries which effect. Two settings are independent of the flags: how a sample is labelled, and how a result becomes a record, by typing from the instrument screen or by parsing a synthetic device file (ADR-0005, ADR-0014).
+
+Each flag has a forced-error case whose expected outcome is written by hand before any run. Across seeds the lab shows a range per metric. It gives no composite score and no ranking column, and it calls a run a comparison only when it has at least the minimum number of seeds (A103). The flags, the metrics and the scenarios are specified in `docs/design/simulation_spec.md`, and the names are in `docs/design/data_model.md`.
+
 | Flag | When it is on, the record keeps |
 |---|---|
 | `system_issued_id` | the sample key, issued by the system when the label is made |
@@ -166,14 +174,6 @@ A data architecture is a set of eleven flags, each one a property of the record.
 | `derivation_links` | the harvest, its Protein A cycles and the pool they were merged into, as keys with the links between them |
 
 `material_lot_links` and `equipment_links` matter only when a contamination event is scripted. They decide whether an investigation can reach the other batches that shared a lot or an item.
-
-- A, manual or Excel: no flag on.
-- B, LIMS-lite: `system_issued_id`, `ingest_idempotency`, `audit_trail` and `equipment_links`. It is modelled on what simple laboratory systems already do.
-- C, context-preserving: all eleven. What the flags cannot remove is still reported, for example the results that the hold-time rule rejects (see "How to read it"). A correct barcode stuck on the wrong tube is not modelled: the label error here is an id typed or written by hand, which `system_issued_id` prevents.
-
-The Home card "What one stored timestamp changes" offers the one-flag experiment. C with one flag off, for each flag, shows which flag carries which effect. Two settings are independent of the flags: how a sample is labelled, and how a result becomes a record, by typing from the instrument screen or by parsing a synthetic device file (ADR-0005, ADR-0014).
-
-Each flag has a forced-error case whose expected outcome is written by hand before any run. Across seeds the lab shows a range per metric. It gives no composite score and no ranking column, and it calls a run a comparison only when it has at least the minimum number of seeds (A103). The flags, the metrics and the scenarios are specified in `docs/design/simulation_spec.md`, and the names are in `docs/design/data_model.md`.
 
 ## How to read it
 
