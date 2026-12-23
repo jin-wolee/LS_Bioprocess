@@ -109,7 +109,8 @@ export const parseRow = (env: RowEnv, cells: readonly string[], line_no: number)
     const canonical_id = `${env.raw_file_id}:${line_no}:${analyte}`;
     const link = `${entry.instrument}|${sample_id}|${analyte}|${measured_at}`;
     const latest = store.latest.get(link);
-    const reanalysis = measured_at !== null && (injection ? latest !== undefined && latest.tag !== rowKey : sampleTimeText !== stampText);
+    // the sample time and the row time are compared as moments: one moment written two ways (18:30, 18:30:00) is not a reanalysis
+    const reanalysis = measured_at !== null && (injection ? latest !== undefined && latest.tag !== rowKey : (sampleTime as { local_s: number }).local_s !== (stamp as { local_s: number }).local_s);
     let version = 1;
     let supersedes: string | null = null;
     if (reanalysis) {

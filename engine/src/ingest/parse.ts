@@ -86,13 +86,16 @@ export const parseFile = (text: string, ctx: ParseContext): ParseOutput => {
   const missing = required.filter((r) => !at.has(r));
   for (const role of missing) fileError("required_column_missing", role, `the required column ${role} is not in the header`);
 
-  // the optional units row sits under the header: no sample id, no stamp, a unit text in a value column
+  // the optional units row sits under the header: no sample id, no stamp, and in the value cells unit texts, at least one and no number (data_model section 7, S2e1)
   const row_units = new Map<string, string>();
   const nextCells = lines[first] === undefined ? null : split(lines[first] as string, entry.separator);
   const cellOf = (cells: string[], role: string): string => (at.has(role) ? (cells[at.get(role) as number] ?? "").trim() : "");
   if (!entry.units_in_header && nextCells && cellOf(nextCells, "sample_id") === "" && cellOf(nextCells, "stamp") === "") {
-    for (const c of entry.columns) if (c.kind === "value" && cellOf(nextCells, c.role) !== "") row_units.set(c.role, cellOf(nextCells, c.role));
-    first += 1;
+    const filled = entry.columns.filter((c) => c.kind === "value").map((c) => [c.role, cellOf(nextCells, c.role)] as const).filter(([, text]) => text !== "");
+    if (filled.length > 0 && filled.every(([, text]) => Number.isNaN(Number(text)))) {
+      for (const [role, text] of filled) row_units.set(role, text);
+      first += 1;
+    }
   }
 
   const data = lines.slice(first).map((line, k) => ({ line, line_no: first + k + 1 })).filter((d) => d.line.trim() !== "");

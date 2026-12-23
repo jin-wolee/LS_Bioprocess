@@ -33,20 +33,6 @@ const sample = json<{ anchor: string; received_at: number; passes: Pass[] }>("ex
 
 type Output = ParseOutput | ControllerParseOutput;
 
-/**
- * Where the reader and the expectation disagree and the design text supports the expectation (found on the first run, 2026-12-23; engine/src/ingest/ is not changed here).
- * Keyed by pass and row ("rows" is the one-raw_record-per-line test of the pass). Each stays it.fails until the reader changes.
- */
-const SWALLOWED = "F1: a first data row with a blank sample id and a blank stamp is taken for the units row (parse.ts); it leaves no raw_record and its values become the unit texts";
-const DISAGREES: Record<string, string> = {
-  "first_row_blank/rows": SWALLOWED,
-  "first_row_blank/a16": SWALLOWED,
-  "first_row_blank/a17": SWALLOWED,
-  "one_instant_two_formats/a32": "F2: a reanalysis is told by the stamp text, not the instant (row.ts), so 18:30 and 18:30:00 make a version 2 with no version 1",
-};
-const check = (key: string) => (key in DISAGREES ? it.fails : it);
-const why = (key: string): string => (key in DISAGREES ? ` [reader disagrees, ${DISAGREES[key]}]` : "");
-
 /** Parse the files of a pass in order into one store (raw_file_id RF1, RF2, ...). */
 const read = (pass: Pass): Output[] => {
   const entry = { ...json<AdapterEntry | ControllerEntry>(pass.entry), ...pass.entry_override } as AdapterEntry | ControllerEntry;
@@ -128,7 +114,7 @@ describe("the independent sample is complete", () => {
 describe.each(sample.passes)("independent sample, pass $id", (pass) => {
   const outputs = read(pass);
 
-  check(`${pass.id}/rows`)(`Given the files When they are read Then every data row of a parsed file is one raw_record, and a rejected file counts every row and keeps none${why(`${pass.id}/rows`)}`, () => {
+  it("Given the files When they are read Then every data row of a parsed file is one raw_record, and a rejected file counts every row and keeps none", () => {
     pass.files.forEach((file, i) => {
       const out = outputs[i] as Output;
       if (out.raw_file.state === "rejected") expect([out.raw_records.length, out.raw_file.row_count], file).toEqual([0, dataLines(file).length]);
@@ -146,8 +132,7 @@ describe.each(sample.passes)("independent sample, pass $id", (pass) => {
   for (const want of pass.rows) {
     const { row, parse, line } = want;
     const expected = Object.fromEntries(Object.entries(want).filter(([name]) => !["row", "parse", "line", "basis"].includes(name)));
-    const key = `${pass.id}/${row}`;
-    check(key)(`Given row ${row} (file ${parse + 1}, line ${line}) When it is read Then it is ${want.outcome}${why(key)}`, () => {
+    it(`Given row ${row} (file ${parse + 1}, line ${line}) When it is read Then it is ${want.outcome}`, () => {
       expect(observed(pass, outputs, want)).toEqual(expected);
       if (want.outcome !== "accepted") expect(traced(outputs[parse] as Output, want), "the reason is found from the line").toBe(true);
     });
