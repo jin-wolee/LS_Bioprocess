@@ -1,4 +1,4 @@
-import { ConeGeometry, Group, MeshBasicMaterial, TorusGeometry } from "three";
+import { ConeGeometry, Group, TorusGeometry } from "three";
 import type { BufferGeometry, Material } from "three";
 import { breakoutAt } from "../breakout_at.ts";
 import type { BreakoutAt } from "../breakout_at.ts";
@@ -10,6 +10,7 @@ import type { BreakoutData } from "../scene_types.ts";
 import type { ScenePlan } from "../../protocol.ts";
 import type { Labels } from "./labels.ts";
 import { fill, label } from "./overlay.ts";
+import type { Paint } from "./paint.ts";
 import { makePool } from "./pool.ts";
 
 // The truth overlay of a break-out case (docs/design/plant_ui.md section 3.3, "As built in P7c"): what the simulation knows of the event, drawn only when the reader's switch is on and the Worker has answered
@@ -17,7 +18,6 @@ import { makePool } from "./pool.ts";
 // cone over it, each from its instant (`breakoutAt`). Every element carries a DOM label with the short label "Simulation's view" (the whole sentence "Simulation's own view, not available to any record" is
 // said once, by the switch: P8a) and is marked `data-overlay`; `set(null)` takes it all away, the labels' marks and text included. Shape carries the meaning (a cone and a ring, which no other object has) and colour only repeats it.
 
-const INK = 0xa8326b;
 const CONE = { radius: 0.28, height: 0.55, rise: 0.8 };
 const RING = { pad: 0.4, tube: 0.05 };
 const STAGGER = 0.6; // metres: how much higher every other unit's marker stands
@@ -28,9 +28,9 @@ export interface BreakoutOverlay {
   update(t: number): void;
 }
 
-export const buildBreakoutOverlay = (host: HTMLElement, layout: Layout, plan: ScenePlan, group: Group, labels: Labels, disposables: (BufferGeometry | Material)[]): BreakoutOverlay => {
+export const buildBreakoutOverlay = (host: HTMLElement, layout: Layout, plan: ScenePlan, group: Group, labels: Labels, paint: Paint, disposables: (BufferGeometry | Material)[]): BreakoutOverlay => {
   const units = plan.units.length;
-  const material = new MeshBasicMaterial({ color: INK });
+  const material = paint.flat("dev");
   const cone = new ConeGeometry(CONE.radius, CONE.height, 12).rotateX(Math.PI);
   const ring = new TorusGeometry(1, RING.tube, 8, 32).rotateX(Math.PI / 2);
   disposables.push(material, cone, ring);

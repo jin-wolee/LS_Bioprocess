@@ -97,7 +97,7 @@ def matrix_cell(browser, url, out: Path, vp: str, label: str, theme: str, scheme
                 problems.append(f"horizontal scroll: scrollWidth {m['sw']} > innerWidth {m['iw']}")
             if m["lang"] != lang:
                 problems.append(f"the page language is {m['lang']}, expected {lang}")
-            for selector in ("#plant", "[data-plant-hud=place]", "[data-plant-hud=check]", ".plant-hint", "[data-plant-time]", "[data-time=scrub]", "[data-plant-bar=actions]", "[data-plant-hud=lens]", "#plant-objects", "#plant-cards", "#plant-text", "#plant-live"):
+            for selector in ("#plant", "[data-plant-hud=place]", "[data-plant-hud=check]", "[data-plant-hud=keys]", "[data-plant-hud=legend]", "[data-plant-time]", "[data-time=scrub]", "[data-plant-bar=actions]", "[data-plant-hud=lens]", "#plant-objects", "#plant-cards", "#plant-text", "#plant-live"):
                 if page.query_selector(selector) is None:
                     problems.append(f"missing {selector}")
             problems += counts_problems(json.loads(page.get_attribute("#plant", "data-plant-objects") or "{}"), page.evaluate(LIST_JS))

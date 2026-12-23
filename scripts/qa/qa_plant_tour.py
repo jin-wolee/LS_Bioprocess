@@ -125,7 +125,7 @@ def finish(page) -> list[str]:
 
 
 def left_problems(page, t: str, how: str, truth: str = "off") -> list[str]:
-    """No tour state is left after a tour ends: no box, no attribute, the overlay as the reader had it, the clock paused where the tour left it, the place card back, nothing picked."""
+    """No tour state is left after a tour ends: no box, no attribute, the overlay as the reader had it, the clock paused where the tour left it, the rail with its sections there, nothing picked."""
     s = step_state(page)
     problems = []
     if s["tour"] is not None or page.query_selector("[data-tour]") is not None:
@@ -137,7 +137,7 @@ def left_problems(page, t: str, how: str, truth: str = "off") -> list[str]:
     if s["pick"] is not None or page.query_selector("[data-plant-panel]") is not None or page.query_selector("[data-plant-record]") is not None:
         problems.append(f"after {how} a picked object, a panel or a record is still open")
     if not page.is_visible("[data-plant-hud=place]"):
-        problems.append(f"after {how} the place card is not back")
+        problems.append(f"after {how} the sections of the rail are not there")
     return problems
 
 

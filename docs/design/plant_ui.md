@@ -19,6 +19,8 @@ The plant is the lab's main place: a walkable 3D floor on which the synthetic ru
 
 ## 2. The feel: what is taken from the reference, and what is not
 
+*The layout and the look of this section are replaced where section 13.6 says so (2026-12-23).*
+
 The author's reference (chat, 2026-11-01: "이런 느낌이야. 가상공간이지.") is an online temple built with three.js. From the two screenshots the orchestrator took headless and the page's own scripts, the traits below are what it does; the plant takes the feel of a place you walk through and act in, not its look. No file, model, texture, icon, font, sound, text or name of the reference is used.
 
 | Trait of the reference (observed) | In the plant | Not taken |
@@ -36,6 +38,8 @@ The author's reference (chat, 2026-11-01: "이런 느낌이야. 가상공간이�
 **Assets.** Version one is procedural: geometry built in code from primitives, the floor and label textures drawn on a canvas, sound from oscillators. That is 0 bytes of asset files, under the licence of the code (MIT, ADR-0008). If the author wants authored models (glTF), they are made for the project (by the author, or by a script kept in the repository) and carry the licence the author picks (section 12, item 4). A third-party file with a permissive licence (for example a CC0 model) is allowed only after the author approves that file, with its source and licence written next to it; no asset ships without a recorded licence. The look itself (proportions, palette, mood, how the figures are drawn) is the author's choice and stays open to adjustment (section 12, item 1); version one builds a clean daylight lab as the default.
 
 ## 3. The scene
+
+*Colours, labels, the opening camera and the places of the interface: section 13 (2026-12-23) replaces what 13.6 names.*
 
 ### 3.1 The layout comes from data
 
@@ -584,6 +588,8 @@ Other results of the spike that the design leans on: for a feed at day 8, 09:00 
 
 ## 9. Fallbacks and access
 
+*The order of the page and the phone's layout: section 13.2 (2026-12-23); the rest of this section holds.*
+
 - **No WebGL2.** The loader checks for a WebGL2 context before the dynamic import, so a reader without it never downloads the plant chunk (the spike confirmed this). The page then lands on Home and offers the text alternative below plus the S3 screens, which are the complete comparison without 3D. A 2D floor plan (the option 1 of ADR-0021) as a further fallback is a later batch if the author wants it (section 12, item 5).
 - **Phone.** The overview camera is the default on a narrow viewport; tap to select, one finger to look, pinch to zoom; the bottom bar becomes a scrollable chip row; panels open as sheets. Two quality tiers: `high` (soft shadows, device pixel ratio up to 2, dust) and `low` (no shadows, ratio 1, no dust, fewer decor objects). `low` is the default under 600 px; on any device, if the median frame interval over the first 60 frames is above 50 ms the page offers `low` once and never switches silently; the choice is kept in `localStorage` inside `try/catch`.
 - **Reduced motion** (`prefers-reduced-motion`): the plant starts paused; no camera easing (cuts), no auto-follow, no dust, no lamp pulses; the reader steps with "next event" and plays by choice, since the sample motion is the content. The click-to-walk moves the avatar without a glide. As built in P5b: a follow (section 3.4) under reduced motion does not glide along with the play; the camera cuts to the followed tube at each step and each seek of the paused clock (`followGoal` of `controls.ts`, tested by hand).
@@ -708,3 +714,144 @@ Still open or parked:
 13. **The trend strip of a reactor** (section 3.2): it needs the recorded process values of a unit (the historian rows), and no existing answer carries them (`plant_record` is the rows of one sample, and the plan has no sensor tick by rule 1 of section 6). It waits for a request of its own, and for the author to say whether the strip draws recorded values only.
 19. **Parked in P8a** (a good idea, not built, YAGNI): the offer of the `low` tier after a slow start (section 9, "Phone"): the tier is `low` under 600 px and `high` above, as before; the 2D plan (the author, 2026-11-03).
 20. **Found in P8b, fixed in P9.** The record panel (section 3.3), which the last step of the tour opens and any click on a card opens, printed figures that were not marked as labels, results or inputs (an instant in seconds, a result value, a join time), because its SVG is outside the result block that the Lineage screen wraps the same drawing in; the sweep of the numbers never opened that panel, so it never saw them. It is a gap in the rule that every number on a page is an input, an output or a label (`lab_ui.md` section 6), so it was fixed before the release and not parked: `RecordSvg` marks every key, stamp and value it writes as a label (`data-label`; red first in `src/ui/record_svg_marks.test.ts`: 16 unmarked figures in the drawing of its fixture), and the sweep opens the panel: `plant_record` in both languages and at both viewports, `matrix` in each of its cells (with the overlay on, so the truth block and the answers beside the drawing are swept too), and `plant_tour` at the steps of the card table and of the verdicts and on the record opened from the card table (`number_problems`). The tour's own box and offer were swept and had none. Parked with it: the three full record panels at once (the card table says the two things the step is about and each column head opens one record); a marker on the card of the sample on the shelves in the scene (the cards are a few centimetres wide and the halls are seen together from 18 m); a tour of a break-out case or of another sample; the ring about an analyzer on the bench (it lies on the floor, mostly under the bench, as the ring about a reactor did under its plinth).
+
+## 13. The rework of 2026-12-23: layout and look
+
+Written before the code and brought up to date with it (the measurements of 13.8 came last), for batch 1 of the plant's visual rework (the author, 2026-12-23: the look and the structure, then the path of one sample). The path of one sample drawn through the scene is batch 2 and is not here. The plant takes the roles of type and colour that the explainer got the same day (`explainer_ui.md` sections 1.3, 1.4 and 1.6): white ground, ink, hairlines, two pens, no boxes. No simulation result is stated here, and no operator action, request or engine rule changes.
+
+### 13.1 What was wrong
+
+| Cause | On the page of 2026-12-22 |
+|---|---|
+| The scene was the supporting act | At 1440 by 900 six cards, a hint and two bars stood over the scene, one of them over its centre; at the first paint more than half of what was under the header was interface. |
+| The first paint was not the scene | Entering from Home moved the focus to the heading, which stood under the scene, so the page scrolled 350 px down (515 px at 390 by 844) and the reader met the foot of the floor and a paragraph. |
+| Two header rows | The name and the screens in one row, the explainer link, the language and the theme in another. |
+| A default look | Mid-grey tiles, flat light, a pale blue sky, rounded cards; every vessel alike. Colour meant nothing: one blue was an analyzer's door, a flag, a ring, a barcode, a calibration card and a quality-control sign, and one amber was a feed, a wait, a setup, a label and a finding. |
+| Key help always on screen | Two lines over the floor. |
+
+### 13.2 Layout
+
+The scene is one cell of a grid and nothing else stands in that cell, so nothing can cover it. The interface has three places: the rail at the right, the bar at the foot, and, only while the guided scene runs, a column at the left. A place that opens takes its room from the scene and gives it back when it closes; the scene is drawn again at its new size in the same frame.
+
+```
+1440 x 900, first paint                                     1440 x 900, rail closed: a strip with one button
++----------------------------------------------------------------------------+
+| mark  Sample Lineage Lab   Home Setup ... Plant Notes   Explainer  KO  Theme |  one row
++-----------------------------------------------------------+----------------+
+|                                                           | day 0 08:02  » |  clock, run state, close
+|                                                           | playing x120   |
+|                record halls                               | New here? ...  |  the offer of the tour, once
+|                                                           |----------------|
+|        bay 1                  bay 2                       | v Lens         |  open
+|        o o o o o o            o o o o o o                 |   A  B  C      |
+|        o o o o o o            o o o o o o                 | > Run status   |  closed from here on
+|                                                           | > Your actions |
+|                 AN-1   AN-2                               | > What the simulation knows
+|                                                           | > Colours  ■■■■■
+|                                                           | > Keys         |
+|                                                           | > Browser check: identical
++-----------------------------------------------------------+----------------+
+| « Pause »  x30 x120 x600 x3600  ---o------------  Add a feed  Move a draw ... More |  one row
++----------------------------------------------------------------------------+
+
+390 x 844
++--------------------------+
+| mark  Home Setup ... Menu|  one row; the screens scroll sideways, Menu holds the explainer link, the language and the theme
++--------------------------+
+|                          |
+|          scene           |  at least as tall as the screen is wide
+|                          |
++--------------------------+
+| day 0 08:02 x120  Details|  the head of the rail; Details opens the sections in a row of their own over it
+| New here? ...            |
+| « Pause »  x30 ... x3600 |
+| ---o-------------------  |
+| Add a feed  Move a dr... |  scrolls sideways
++--------------------------+
+```
+
+- **One header row.** On this route the header is as wide as the window and does not wrap. From 1200 px up everything is in it. Under 1200 px a button "Menu" opens the explainer link, the language and the theme as a small sheet under the row; under 600 px the name is left to the mark, and the screens scroll sideways inside the row. The other screens keep their header as it was.
+- **The heading of the page** stands first in the box of the scene (for a screen reader and for the focus; it is not drawn), so entering the plant shows the scene from its top. The lead, the status line and the lists follow under the scene as before.
+- **The rail** (`.plant-rail`, 19 rem) is margin text on the ground of the page behind one hairline: no card, no shadow. Its head is always there: the clock reading, the run state and the button that closes the rail to a strip. Then come the offer of the tour, the panel of the picked object or the record of a card, and the sections. A section is a `details` element; its state is the reader's.
+
+| Section | At first | Holds |
+|---|---|---|
+| Lens | open | One button for each hall (section 3.3) |
+| Run status | closed | The scenario, who is on duty, the floor lights, the record halls, and the line that says whose view the floor is |
+| Your actions | closed; opens when the first action is taken | The list with its undo buttons; its summary counts them |
+| What the simulation knows | closed | The switch of the truth overlay and its label; its summary says when the overlay is on |
+| Colours | closed | The legend of 13.4; its summary shows the five colours |
+| Keys | closed | The pointer and the keys of section 3.4, and the keys of the clock |
+| Browser check | closed | The sound toggle; its summary says the state of the check, so a failed check is never behind a fold |
+
+  The button "Take the tour" is the last line of the rail. The line that says the run is recomputing is in the head of the rail, so it is read out whatever is folded. A record panel needs more width than a list, so the rail widens while one is open, and more so with the truth beside the rows.
+- **The bar** is one row at 1280 px and wider: play and the two steps, the speeds, the time slider, the five core actions and "More actions", which opens the other three in a small sheet over the bar. A form of an action opens the same way: a sheet that stands on the bar at the left edge, never at the middle of the scene. In a narrower window the bar takes a second row.
+- **A phone.** What opens (the sections, a panel, the box of the tour) takes a row of its own under the scene, 22 rem at most, so that the thing it is about stays in view over it. A form of an action is the one sheet that covers a part of the page there.
+- **The guided scene.** The offer is one line in the rail with its two buttons. The box of the steps is the column at the left. Its fourth step looks at the middle of the three halls from as far as the width of the scene asks for, and keeps all of them in the picture when the scene changes its size.
+- **The text version** (no WebGL, section 9) has no rail and no bar and keeps every table and list it had.
+
+### 13.3 Type
+
+The families of `explainer_ui.md` section 1.3, by role: the text face for interface, labels and figures of counts; the mono face for literals only (ids such as `U03` and `AN-1`, architecture ids, clock readings, speeds). One rule of `plant_tokens.css` names every selector that may carry the mono face. Sentence case, no capitals for emphasis, no letter spacing. Four sizes in the interface (the clock, body, small, and the labels of the scene).
+
+*The font files.* The lab has none of its own: until now it used the system stack (`lab_ui.md` section 13), and the files are the explainer's. No file is added or changed. The two weights of IBM Plex Mono that the plant uses (20 KB) come with the plant chunk (`gl/fonts.css`), from `site/infographic/fonts/`, inside its budget of 200 KB. Archivo is one file of 90 KB and does not fit: before this batch the plant chunk had 44 KB of room and the first load 53 KB. Until the author sets a budget for it, the stack names Archivo first and falls to the faces the explainer names after it, so a reader without Archivo sees Helvetica Neue or Arial; the check `plant_layout` holds the bar to one row in Arial too.
+
+### 13.4 Colour: a colour is a state
+
+Everything that is not a state is neutral: floor, wall, plinths, benches, cabinets, glass, culture, people, paper. A chromatic colour has one meaning in the scene, in the rail and in the legend, and it repeats what a shape already says (ADR-0011). The five colours are the explainer's tokens with their values, in the light and in the dark theme; the scene reads them from one table (`scene_colours.ts`) and a test holds that table to the style sheet. They are drawn unlit, so a state has the same colour by day and by night.
+
+| Colour | Token | Meaning | In the scene (shape that carries it) | From (section 4.1) |
+|---|---|---|---|---|
+| Blue, the first pen | `--pen1` | The draw: a sample drawn and not yet measured; on a card, the time of the draw and a context joined by it | The tube in the hand, on the carrier, in the lane and until its run starts (arrowhead, disc); the slots `sampled_at` and context of a card (full square) | `drawn_s`, `run_started_s`; `slots[].basis` |
+| Vermilion, the second pen | `--pen2` | The measurement: a sample being measured; on a card, a context joined by the time of the measurement | The run bar and the lamp of the analyzer and the tube inside (ring); the context slot of a card (square with a gap across it) | `run_started_s`, `ended_s`; `slots[].basis` |
+| Green | `--ok` | Passed or available: a quality control that passed, a test that found nothing, a result the record says is available | Ball on the analyzer; disc stamp; bar at the foot of a card | `qc`, `confirms[].outcome`, `available_s` |
+| Amber | `--warn` | Needs a look: a signal or a deviation, a draw that was skipped, a second attempt, an analyzer out for quality control or maintenance, a finding of a record, a hold | Ball or octahedron at the vessel, flat disc, ring on the tube, sign across the analyzer, pennant on a card, tape | `marks`, `skipped`, `attempt`, `windows`, `findings`, `holds` |
+| Red | `--dev` | Stopped or failed: an alarm, a stopped reactor, a quality control that failed, a result out of range, a test that detected; with the simulation's view on, what the contamination reached | Spike or plate at the vessel, diamond on the analyzer, diamond stamp, cone and ring | `marks`, `end_s`, `qc`, `confirms[].outcome`, the overlay's answer |
+
+Neutral, and why: a *running* reactor is a filled vessel, an idle or a harvested one is empty glass (24 running reactors in one colour would say nothing); a *feed* is an ink line from above, with an ink ring when the reader scripted it (it is an event of the process and neither clock's); a *temperature shift* is a dark collar on the vessel, and the lamp a vessel had is gone, because the culture says it; an analyzer *setting up* has an ink lamp; one *closed* for the night wears a plain sign across its whole front, because closing time is no fault; the labels on a tube, the lens, the picked object, the flags board, the links of a lot and the placeholders of the truth overlay (dashed) are ink. *Hold time over the limit:* the scene plan carries no limit, so the floor does not colour a tube that has waited too long; where a record applies the rule and raises its finding (VR-010, A046 (provisional)), the finding is an amber pennant like any other.
+
+The legend in the rail has one line for each colour, with its name (drawn, measured, passed or available, needs a look, stopped or failed), its shapes and its meaning in words, and one line for the neutral pair filled and empty. A test holds the legend to the table, and the table to the colours that the drawing code asks for.
+
+### 13.5 Light, material, labels, camera
+
+- **Light.** One key light with soft shadows and a low even fill, so a shape reads by its lit side and its shadow. The scene stands on the ground of the page: no sky, no fog, no walls, no windows, no tiles, no post-processing. Outside the staffed window the lights fall as in section 4.2 and the ground of the page stays. The shadows are drawn again only when something has moved, every third frame while the run plays, and never in a scene that stands still.
+- **Material.** Matte everywhere; the glass of a vessel is the one transparent thing. A vessel has a head plate and the drive of its stirrer, so it reads as a bioreactor from above. The picture is antialiased.
+- **Two themes.** The neutrals have a light and a dark set, chosen with the page's theme, and a change of theme recolours the scene in place.
+- **The flags board** stands on two posts at the north edge of the floor, where the wall was.
+- **Labels.** Text with a halo of the ground, no pill; the name of a hall has the ground behind it, because the flags board may stand there. Always: the range of each bay, the analyzers, the halls; where two names of halls or analyzers would stand on one another, in a small scene, the lens hall keeps its name and the other gives way. A vessel's id shows when the pointer is on it, when its button in the objects list has the focus, when it is picked, and while it is in a state worth reading (a draw in progress, a feed the reader scripted, a beacon, a deviation, a skipped draw, stopped). The daily feed of the rule is not one: it reaches every running vessel in the same minutes, and its line says it. The id of a tube or of an operator shows under the pointer. An operator's id, a sampling board and the flags board show theirs near the camera, as the boards did.
+- **Rings.** One ring, about the picked object. The second one, about what the camera was brought to, is gone: the camera is on it.
+- **Camera.** A long lens (34 degrees in place of 50), so that the vessels at the edges stand upright; the distances of section 3.4 and of `focus.ts` keep their meaning, the camera stands farther back by the lens (`LENS` of `overview.ts`). The plant opens on the whole floor (`overviewOf`): from the south, at the distance at which every bay, the bench, the halls and the aisles are inside the picture and in the middle of it, for the size of the cell; in a cell higher than it is wide, from the west, so that the long side of the floor runs up the picture and everything is about twice as large. The first walk brings the camera down to the walker, as it was before; a camera brought to an object glides in its distance and its tilt as well as in its place, or cuts under reduced motion.
+
+### 13.6 What this replaces
+
+| Earlier text | Replaced by |
+|---|---|
+| Section 2: fog, daylight through the windows and dust; the place card "at the top left"; the hint "until the first move" | 13.5; the rail (13.2); the section Keys |
+| Section 3.2, "As built in P8a": "The cards and the bars are one grid" and its columns; the filled blue of an on cell | 13.2; ink (13.4) |
+| Section 3.2, "As built in P6b": the flags board "on the north wall", its raised cell "blue" | 13.5: two posts; 13.4: ink |
+| Section 3.3: the green bar and the amber pennant stay; the teal of a stored slot and the brown of a placeholder go | 13.4 |
+| Section 3.4: the default camera behind the walker | 13.5: it is where the first walk brings the camera |
+| Section 3.5: the offer as "a small card at the top of the floor"; "covers the place card and the list of actions"; the halls "2.6 m west of the middle" | 13.2; the box has a column of its own, so the camera looks at the middle of the halls |
+| Section 4.3: "an amber lamp" for a feed, "a jacket tint change" for a temperature shift, "the lamp goes to running" | 13.4 (the shapes and the instants stay) |
+| Section 9: the order "the top bar, the scene, the objects list, the bottom bar" | The header, the scene, the rail, the bar, then the text and the lists |
+| Section 9, "As built in P8a", *The phone*: the HUD of one line with "Details" at the top | The head of the rail under the scene |
+
+### 13.7 Tests
+
+Static and unit (Vitest): the grid and what may be placed by position, the header rule, the sections of the rail and their first state, the offer, the legend against the table, the table against the tokens and against the explainer's, no colour written in the drawing code, the mono rule, no capitals and no letter spacing, `overviewOf` by projection (four floors and cells), the vessels that wear a label. End to end, `plant_layout` in `scripts/qa/qa_plant_layout.py`: at 1440 by 900 at the first paint the page is not scrolled, the header is one row, the interface covers at most 30% of what is under the header and nothing of its middle third; the rail closes to a strip; at 1280 and at 1440 the bar is one row whose parts stand apart, in the faces of the page and in Arial; at 390 by 844 the header is one row and the scene is at least as tall as the screen is wide; every control of the header and the rail is reached by the keyboard; the text of the rail with every section open is at AA in each theme and language. The limit of 30% is the rail (19 rem of 90) and a bar of one row, 26% together, with room for one more line in the bar and none for a second row or a card. `tests/test_plant_short_window.py` holds the bar inside the box of the scene in short windows.
+
+### 13.8 Measured
+
+The project's own measurements of its page and runtime (macOS arm64 with 8 CPUs, headless Chromium 156.0.8078.4, software WebGL (ANGLE over SwiftShader), on a machine shared with other programs), so they carry no ledger id.
+
+| Measure | Before (2026-12-22) | After |
+|---|---|---|
+| Interface over what is under the header, 1440 by 900, first paint, English and Korean | 53% and 52% | 26% and 26%; 10% with the rail closed |
+| Of the middle third of that box | 88% | 0% |
+| Scroll at the first paint, 1440 and 390 | 350 and 515 px | 0 and 0 |
+| Header rows, 1440 and 390 | 2 and 4 | 1 and 1 |
+| Scene in view at 390 by 844, first visit | 27 px tall | 596 px tall |
+| First load, gzip (limit 300 KB) | 247.0 KB | 250.4 KB |
+| Plant chunk, gzip (limit 200 KB) | 156.2 KB | 157.1 KB, and 20 KB for the two mono files with it: 177 KB |
+
+*Frames.* `plant_frames` (1280 by 720, the truth overlay on, x120, a load of 14): median 16.7 ms and 95th percentile 33.4 ms, 58 draw calls (limits 50 and 80). The two builds in turn on the same machine, three rounds at a load of 8 to 22, the overlay off, median and 95th percentile: at 1280 by 720, before 33.3 to 50.0 and 50.1 to 66.6 ms, after 33.3 to 33.4 and 50.0 to 66.7 ms; at 1440 by 900, before 33.4 to 66.5 and 50.1 to 99.9 ms, after 50.0 and 66.7 ms. The scene has a smaller cell and dearer pixels. What each part costs, from builds with one thing taken out, before the shadows were drawn only on every third frame: the shadows and the antialiasing about one step of the 16.7 ms refresh each; a shadow map of half the size saved nothing. The round trip of five accepted actions: median 404 ms, the slowest 569 ms (limits 600 and 1,000). Not measured: a real GPU, and a reader's machine without Archivo installed (the machine of these pictures has it).

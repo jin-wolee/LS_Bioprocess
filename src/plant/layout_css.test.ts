@@ -1,26 +1,98 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-// The room the chrome of the plant leaves (docs/design/plant_ui.md section 3.2, "As built in P8a"): the cards, the panels and the bars are items of one grid over the scene, so none covers another. What may
-// be placed by `position: absolute` is only what is over the scene on purpose: the canvas and its labels, the layer of the grid, the loading line and the ticks and the day labels of the scrubber. A rule that puts a card, a panel
-// or a bar by position again (as the panel was, over the right end of the clock and the bar at 1280 by 720) fails here; the check `plant_a11y` measures the boxes in a browser.
+// The layout contract of the plant (docs/design/plant_ui.md section 13.2): the scene is one cell of a grid and nothing else stands in that cell, so no part of the interface can cover it; the rail, the bar and the
+// column of the guided scene are cells of their own. What may be placed by `position: absolute` is only what is over the scene on purpose (the canvas, its labels, the loading line), the ticks of the scrubber,
+// and three sheets that stand on an edge: a form and the other actions on the bar, and the menu under the header. The check `plant_layout` measures the boxes in a browser.
 
-const css = ["plant.css", "plant_act.css", "plant_tour.css"].map((name) => readFileSync(new URL(`./${name}`, import.meta.url), "utf8")).join("\n");
-const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ selector: (m[1] as string).replace(/\/\*[\s\S]*?\*\//g, "").trim(), body: m[2] as string }));
-const positioned = (kind: "absolute" | "fixed" | "sticky"): string[] => rules.filter((r) => new RegExp(`position:\\s*${kind}\\b`).test(r.body)).map((r) => r.selector);
+const FILES = ["plant_tokens.css", "plant.css", "plant_rail.css", "plant_act.css", "plant_tour.css"];
+const css = FILES.map((name) => readFileSync(new URL(`./${name}`, import.meta.url), "utf8")).join("\n").replace(/\/\*[\s\S]*?\*\//g, "");
 
-describe("the style sheets of the plant", () => {
-  it("Given the rules that place something by position Then they are the scene's own layers and nothing of the chrome", () => {
-    expect(positioned("absolute").sort()).toEqual([".plant-boot", ".plant-canvas", ".plant-gl", ".plant-huds", ".plant-label", ".plant-labels", ".plant-tick", ".plant-tick-label", ".plant-ticks"]);
+interface Rule { media: string; selector: string; body: string }
+/** The rules of a style sheet with the media query each stands in ("" for none). */
+const rulesOf = (text: string, media = ""): Rule[] => {
+  const out: Rule[] = [];
+  let at = 0;
+  while (at < text.length) {
+    const open = text.indexOf("{", at);
+    if (open < 0) break;
+    const selector = text.slice(at, open).trim().replace(/\s+/g, " ");
+    let depth = 1;
+    let end = open + 1;
+    for (; depth > 0 && end < text.length; end++) depth += text[end] === "{" ? 1 : text[end] === "}" ? -1 : 0;
+    const body = text.slice(open + 1, end - 1);
+    if (selector.startsWith("@media")) out.push(...rulesOf(body, selector));
+    else if (!selector.startsWith("@")) out.push({ media, selector, body });
+    at = end;
+  }
+  return out;
+};
+const rules = rulesOf(css);
+const body = (selector: string, media = ""): string => rules.filter((r) => r.selector === selector && r.media === media).map((r) => r.body).join(";");
+const positioned = (kind: "absolute" | "fixed" | "sticky"): string[] => [...new Set(rules.filter((r) => new RegExp(`position:\\s*${kind}\\b`).test(r.body)).map((r) => r.selector))].sort();
+
+describe("the layout of the plant", () => {
+  it("Given the rules that place something by position Then they are the scene's own layers, the ticks of the scrubber and the three sheets on an edge", () => {
+    expect(positioned("absolute")).toEqual([
+      ".plant-act", ".plant-bar-more", ".plant-boot", ".plant-canvas", ".plant-label", ".plant-labels", ".plant-tick", ".plant-tick-label", ".plant-ticks", "body:has(main[data-screen=\"plant\"]) .controls",
+    ]);
     expect(positioned("fixed")).toEqual([]);
     expect(positioned("sticky")).toEqual([]);
   });
 
-  it("Given the grid Then the cards, the side panel and the stack are its items, and the stack sits in the last row under the panel's column", () => {
-    const body = (selector: string): string => rules.find((r) => r.selector === selector)?.body ?? "";
-    expect(body(".plant-huds")).toMatch(/display:\s*grid/);
-    expect(body(".plant-bottom")).toMatch(/grid-row:\s*3/);
-    expect(body(".plant-side")).toMatch(/grid-column:\s*3/);
-    expect(rules.some((r) => r.selector === ".plant-huds:has(.plant-side:not(:empty)) .plant-bottom" && /grid-column:\s*1 \/ 3/.test(r.body))).toBe(true);
+  it("Given a sheet Then it hangs from an edge: a form and the other actions stand on the bar (bottom: 100%), the menu under the header (top: 100%)", () => {
+    expect(body(".plant-act")).toMatch(/bottom:\s*100%/);
+    expect(body(".plant-bar-more")).toMatch(/bottom:\s*100%/);
+    expect(body("body:has(main[data-screen=\"plant\"]) .controls", "@media (max-width: 1199px)")).toMatch(/top:\s*100%/);
+  });
+
+  it("Given the grid Then the scene has the middle cell, the rail the right one, the guided scene the left one and the bar the row under them", () => {
+    expect(body(".plant-wrap")).toMatch(/display:\s*grid/);
+    expect(body(".plant-wrap")).toMatch(/grid-template-columns:\s*auto minmax\(0, 1fr\) auto/);
+    expect(body(".plant-gl")).toMatch(/grid-area:\s*1 \/ 2/);
+    expect(body(".plant-rail")).toMatch(/grid-area:\s*1 \/ 3/);
+    expect(body(".plant-tour[data-tour=\"step\"]")).toMatch(/grid-area:\s*1 \/ 1/);
+    expect(body(".plant-bottom")).toMatch(/grid-area:\s*2 \/ 1 \/ auto \/ -1/);
+  });
+
+  it("Given a window wider than a phone Then only the scene and the line that says it is loading are placed in the scene's cell", () => {
+    const inCell = rules.filter((r) => !/max-width:\s*599px/.test(r.media) && /grid-area:\s*1 \/ 2\b/.test(r.body)).map((r) => r.selector);
+    expect(inCell).toEqual([".plant-gl"]);
+  });
+
+  it("Given a phone Then the scene has the first row and what opens (the sections, a panel, the box of the tour) a row of its own under it, no taller than 22 rem, so that what it is about stays in view", () => {
+    const phone = (selector: string): string => rules.filter((r) => /max-width:\s*599px/.test(r.media) && r.selector === selector).map((r) => r.body).join(";");
+    expect(phone(".plant-gl")).toMatch(/grid-area:\s*1 \/ 1/);
+    for (const opened of [".plant-sheet, .plant-side", ".plant-tour[data-tour=\"step\"]"]) {
+      expect(phone(opened), opened).toMatch(/grid-area:\s*2 \/ 1/);
+      expect(phone(opened), opened).toMatch(/height:\s*22rem|max-height:\s*22rem/);
+    }
+  });
+
+  it("Given the header of this route Then it is one row: it does not wrap at any width", () => {
+    expect(body("body:has(main[data-screen=\"plant\"]) .top")).toMatch(/flex-wrap:\s*nowrap/);
+    expect(rules.filter((r) => /\.top\b/.test(r.selector) && /flex-wrap:\s*wrap\b/.test(r.body))).toEqual([]);
+  });
+});
+
+describe("the type of the plant", () => {
+  it("Given the mono face Then one rule names every selector that carries it", () => {
+    expect(rules.filter((r) => /font(-family)?:[^;]*(var\(--font-mono\)|monospace)/.test(r.body) && !/--font-mono:/.test(r.body)).length).toBe(1);
+  });
+
+  it("Given the style sheets Then nothing is set in capitals or spaced out", () => {
+    expect(css).not.toMatch(/text-transform:\s*uppercase/);
+    expect(css).not.toMatch(/letter-spacing/);
+  });
+
+  it("Given the interface Then its sizes are the four tokens (a relative or a bare size would be a fifth)", () => {
+    const sizes = rules.flatMap((r) => [...r.body.matchAll(/font-size:\s*([^;]+)/g)].map((m) => (m[1] as string).trim()));
+    expect([...new Set(sizes)].sort()).toEqual(["var(--t-body)", "var(--t-clock)", "var(--t-label)", "var(--t-small)"]);
+  });
+
+  it("Given the interface Then no part of it is a card: no shadow and no round corner over 3 px but for a disc", () => {
+    expect(css).not.toMatch(/box-shadow:(?!\s*none)/);
+    const radii = rules.flatMap((r) => [...r.body.matchAll(/border-radius:\s*([^;]+)/g)].map((m) => (m[1] as string).trim()));
+    expect(radii.filter((v) => !["2px", "3px", "50%", "0"].includes(v))).toEqual([]);
   });
 });

@@ -6,6 +6,7 @@ import type { BreakoutData } from "../scene_types.ts";
 import type { Labels } from "./labels.ts";
 import { buildItemsMotion } from "./motion_items.ts";
 import { buildBreakoutOverlay } from "./overlay_breakout.ts";
+import type { Paint } from "./paint.ts";
 import { buildStore } from "./store.ts";
 
 // The break-out part of the scene (docs/design/plant_ui.md sections 3.2 and 3.3, "As built in P7c"), built only for a plan of a case: the store (the rack, the stations and the shelf), the items that follow
@@ -22,16 +23,18 @@ export interface Items {
   setLens(architecture: string): void;
   setWords(words: { detected: string; not_detected: string }): void;
   setBreakout(data: BreakoutData | null): void;
+  /** The theme changed: the items are written again in its colours. */
+  repaint(): void;
 }
 
-export const buildItems = (host: HTMLElement, layout: Layout, plan: ScenePlan, scene: ThreeScene, labels: Labels, lens: string, disposables: (BufferGeometry | Material)[]): Items | null => {
+export const buildItems = (host: HTMLElement, layout: Layout, plan: ScenePlan, scene: ThreeScene, labels: Labels, lens: string, paint: Paint, disposables: (BufferGeometry | Material)[]): Items | null => {
   if (plan.lots === undefined) return null;
-  const store = buildStore(layout, plan, labels);
+  const store = buildStore(layout, plan, labels, paint);
   disposables.push(...store.disposables);
   const group: Group = store.group;
   scene.add(group);
-  const motion = buildItemsMotion(layout, plan, group, labels, disposables);
-  const overlay = buildBreakoutOverlay(host, layout, plan, group, labels, disposables);
+  const motion = buildItemsMotion(layout, plan, group, labels, paint, disposables);
+  const overlay = buildBreakoutOverlay(host, layout, plan, group, labels, paint, disposables);
   let reading = lens;
   let current = plan;
   let counts = "";
@@ -66,6 +69,9 @@ export const buildItems = (host: HTMLElement, layout: Layout, plan: ScenePlan, s
     },
     setBreakout(data) {
       overlay.set(data);
+    },
+    repaint() {
+      dirty = true;
     },
   };
 };

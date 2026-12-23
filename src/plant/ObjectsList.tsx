@@ -13,7 +13,7 @@ const KINDS = ["reactor", "analyzer", "staff", "hall", "board", "flags", "lot", 
 // the three kinds of a break-out case (P7c) have a group only when the plan has one of them
 const ITEMS: readonly string[] = ["lot", "equipment", "confirm"];
 
-export function ObjectsList({ objects, onLook, matrix, onCell }: { objects: readonly PlantObject[]; onLook: ((key: string) => void) | null; matrix: FlagMatrix | null; onCell: ((hall: number, flag: string) => void) | null }) {
+export function ObjectsList({ objects, onLook, onPoint, matrix, onCell }: { objects: readonly PlantObject[]; onLook: ((key: string) => void) | null; /** The button that has the focus, or null: its reactor wears its id in the scene (section 13.5). */ onPoint: (key: string | null) => void; matrix: FlagMatrix | null; onCell: ((hall: number, flag: string) => void) | null }) {
   const lang = useContext(LangContext);
   return (
     <section id="plant-objects" class="plant-objects" aria-labelledby="plant-objects-heading">
@@ -28,7 +28,7 @@ export function ObjectsList({ objects, onLook, matrix, onCell }: { objects: read
               .map((o) => (
                 <li key={o.key}>
                   {onLook ? (
-                    <button type="button" data-object-kind={o.kind} data-object-key={o.key} onClick={() => onLook(o.key)}>
+                    <button type="button" data-object-kind={o.kind} data-object-key={o.key} onClick={() => onLook(o.key)} onFocus={() => onPoint(o.key)} onBlur={() => onPoint(null)}>
                       <T k="plant.objects.look" parts={{ name: <Label>{o.id}</Label> }} />
                     </button>
                   ) : (

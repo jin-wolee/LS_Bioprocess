@@ -4,7 +4,7 @@ import type { CheckState, ScenePlan } from "../protocol.ts";
 import { LangContext, T } from "../ui/T.tsx";
 import { BottomBar } from "./BottomBar.tsx";
 import type { BarProps } from "./BottomBar.tsx";
-import { Hint, Hud } from "./Hud.tsx";
+import { Hud } from "./Hud.tsx";
 import { CardList } from "./CardList.tsx";
 import { ObjectsList } from "./ObjectsList.tsx";
 import { Panels } from "./Panels.tsx";
@@ -32,24 +32,27 @@ import { useOpening } from "./useOpening.ts";
 import { useTour } from "./useTour.ts";
 import { DEFAULT_PLANT, hallsOf, isCase, scenarioOf } from "./spec.ts";
 import type { PlantAsk } from "./spec.ts";
-import { reducedMotion, tierOf, useScene } from "./useScene.ts";
+import { narrow, reducedMotion, tierOf, useScene } from "./useScene.ts";
 import { keyOf, objectsOf, pickedOfKey } from "./view.ts";
 import type { Picked } from "./view.ts";
+import "./entry.css";
+import "./plant_tokens.css";
 import "./plant.css";
+import "./plant_rail.css";
 
 // The plant route (docs/design/plant_ui.md sections 7 and 9). It is part of the first load and holds no WebGL: the scene and `three` are the chunk that `loadScene` fetches, and only when
 // `webgl2()` says the browser can draw it. Without WebGL the chunk is never requested and the objects list and the text alternative stand in for the scene. The page state is attributes on the plant
 // host (`data-plant-*`, `data-run-hash`, `data-cells-hash`), so the end-to-end checks read the DOM and the page ships no test global. The run's clock (playback.ts) is made with the plan; the scene gives
 // it the wall seconds of its frames, the controls and the keys below change it, and the host's `data-plant-t`, `-speed` and `-playing` are written from it.
 //
-// P6a: the bar under the floor takes the operator actions; the list of them is in the HUD, the clock resumes at `resume_at` when the plan of an action arrives, and the address holds the plant link of the
+// P6a: the bar under the floor takes the operator actions; the list of them is in the rail (Hud.tsx, section 13.2), the clock resumes at `resume_at` when the plan of an action arrives, and the address holds the plant link of the
 // spec once a run has settled.
 //
 // P5c: the plant is the page store's. The route opens on the instant of the link (`t`, which wins) or the one the reader left at (`plant.view`), paused, with the lens they left on, and saves both when it
 // unmounts; the panels carry the links to the other screens (section 7).
 //
 // P5b: the object the reader picked (a click in the scene, a button of a list) opens its panel and is what `,` and `.` step between the events of; `F` follows a picked sample; the switch of the truth
-// overlay is the HUD's, and what the Worker answers is drawn by the scene (the placeholders) and by the record panel (the truth column and the verdicts).
+// overlay is the rail's, and what the Worker answers is drawn by the scene (the placeholders) and by the record panel (the truth column and the verdicts).
 
 export function PlantRoute({ plant, check, link, engine, architectures, flags, onCard, onCardClose, onFields, onFieldsClose, onTruth, onLeave, onAct, onRefusalClose }: {
   plant: PlantState;
@@ -98,6 +101,11 @@ export function PlantRoute({ plant, check, link, engine, architectures, flags, o
   const [ask, setAsk] = useState<BarProps["ask"]>(null);
   const times = useMemo(() => (plan && picked ? objectTimes(plan, picked) : undefined), [plan, picked?.kind, picked?.index]);
   const host = useRef<HTMLDivElement>(null);
+  // the rail shows its sections from the start where it has a column of its own; on a phone they are a sheet over the foot of the scene, closed until the reader opens it, and one sheet stands there at a time
+  const [rail, setRail] = useState(() => !narrow());
+  useEffect(() => {
+    if (narrow() && (picked !== null || plant.record !== null)) setRail(false);
+  }, [picked?.kind, picked?.index, plant.record?.id]);
 
   // a pick opens the panel of an object and closes the record of a card (one panel at a time); it ends a follow
   const choose = (p: Picked | null): void => {
@@ -201,12 +209,13 @@ export function PlantRoute({ plant, check, link, engine, architectures, flags, o
   );
   const drill = drillOf({ spec, engine, architectures }, () => Math.floor(playback?.get().t ?? 0));
 
-  // the order of the page is the top bar, the scene, then the text about it and the objects list (section 9); without a scene the text comes first
+  // the order of the page is the header, the box of the scene (its heading, the scene, the guided scene, the rail, the bar), then the text about it and the lists (section 13.2); without a scene the text comes first
   return (
     <>
       {!webgl && intro}
       {webgl && (
         <div class="plant-wrap">
+          <T as="h1" k="plant.heading" id="plant-heading" class="visually-hidden" />
           <div
             id="plant"
             ref={host}
@@ -233,14 +242,14 @@ export function PlantRoute({ plant, check, link, engine, architectures, flags, o
               <T k="plant.boot" />
             </p>
           )}
-          <div class="plant-huds">
-            {full && playback && (
-              <Hud plan={full} playback={playback} scenario={scenarioOf(spec)} check={check} lens={lens} onLens={chooseLens} truth={{ on: plant.truth.on, locked }} onTruth={onTruth} spec={spec} busy={busy} onAct={onAct} onTour={tour.start} />
-            )}
-            {full && <Tour tour={tour} plan={full} truth={tourTruth} onOpen={(architecture) => { setLens(architecture); onCard(architecture, (tour.sample as { id: string }).id); }} />}
-            <div class="plant-side">
+          {full && <Tour tour={tour} plan={full} truth={tourTruth} onOpen={(architecture) => { setLens(architecture); onCard(architecture, (tour.sample as { id: string }).id); }} />}
+          {full && playback && (
+            <Hud
+              plan={full} playback={playback} scenario={scenarioOf(spec)} check={check} lens={lens} onLens={chooseLens} truth={{ on: plant.truth.on, locked }} onTruth={onTruth} spec={spec} busy={busy} onAct={onAct}
+              open={rail} onOpen={setRail} offer={tour.offer} onTour={tour.start} onLater={tour.decline}
+            >
               {plant.record && <RecordPanel record={plant.record} drill={drill} onClose={onCardClose} truth={plant.truth} />}
-              {full && playback && picked && (
+              {picked && (
                 <Panels
                   plan={full}
                   playback={playback}
@@ -260,22 +269,21 @@ export function PlantRoute({ plant, check, link, engine, architectures, flags, o
                   onFieldsClose={onFieldsClose}
                 />
               )}
-            </div>
+            </Hud>
+          )}
+          {full && playback && (
             <div class="plant-bottom">
-              <Hint />
-              {plan && playback && <TimeBar plan={plan} playback={playback} {...(times && { times })} />}
-              {full && playback && (
-                <BottomBar plan={full} playback={playback} spec={spec} flags={flags} picked={picked} busy={busy} refusal={plant.act.refusal} ask={ask} onAct={onAct} onRefusalClose={onRefusalClose} />
-              )}
+              <TimeBar plan={full} playback={playback} {...(times && { times })} />
+              <BottomBar plan={full} playback={playback} spec={spec} flags={flags} picked={picked} busy={busy} refusal={plant.act.refusal} ask={ask} onAct={onAct} onRefusalClose={onRefusalClose} />
             </div>
-          </div>
+          )}
         </div>
       )}
 
       {webgl && intro}
       {plan && full && playback && (
         <div class="plant-after">
-          <ObjectsList objects={objects} onLook={scene.kind === "ready" ? look : null} matrix={webgl ? flagMatrix(full, flags) : null} onCell={webgl && scene.kind === "ready" ? pickCell : null} />
+          <ObjectsList objects={objects} onLook={scene.kind === "ready" ? look : null} onPoint={(key) => mounted.current?.point(key)} matrix={webgl ? flagMatrix(full, flags) : null} onCell={webgl && scene.kind === "ready" ? pickCell : null} />
           {webgl && <TubeList plan={full} playback={playback} onOpen={pickAndLook} />}
           {webgl && <CardList plan={full} playback={playback} lens={lens} onOpen={(architecture, sample_id) => { choose(null); onCard(architecture, sample_id); }} />}
           <TextAlternative plan={full} playback={playback} flags={flags} lens={lens} />

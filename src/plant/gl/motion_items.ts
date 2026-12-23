@@ -1,4 +1,4 @@
-import { BoxGeometry, CylinderGeometry, MeshBasicMaterial, MeshStandardMaterial, OctahedronGeometry } from "three";
+import { BoxGeometry, CylinderGeometry, OctahedronGeometry } from "three";
 import type { BufferGeometry, Group, Material } from "three";
 import type { ScenePlan } from "../../protocol.ts";
 import { CRATE, PLINTH, SHELF_TUBE, STATION, vesselShape } from "../dims.ts";
@@ -7,6 +7,7 @@ import type { ItemsState } from "../items_at.ts";
 import type { Layout } from "../layout.ts";
 import { STORE } from "../layout_store.ts";
 import type { Labels } from "./labels.ts";
+import type { Paint } from "./paint.ts";
 import { makePool } from "./pool.ts";
 
 // The break-out items that follow the clock (docs/design/plant_ui.md sections 3.2 and 4.3, "As built in P7c"), drawn from one call of `itemsAt` for each new clock reading: the gantry from a lot or an
@@ -14,8 +15,8 @@ import { makePool } from "./pool.ts";
 // top and a stamp for each reported test. Shape carries the meaning and colour repeats it: a held item has one band and a quarantined one two; a stamp that reads detected is a diamond and one that reads
 // not detected a disc, each also written in words on the label of its tube. A pool is a fixed capacity written again for each new reading, as in motion_vessels.ts.
 
-const LINK = { height: 2.6, width: 0.09, lot: 0x2e9e8f, equipment: 0x6b4fa0 } as const;
-const TAPE = { color: 0xf2c94c, thick: 0.1, pad: 0.05 } as const;
+const LINK = { height: 2.6, width: 0.09 } as const;
+const TAPE = { thick: 0.1, pad: 0.05 } as const;
 const STAMP = { size: 0.07, thick: 0.03, step: 0.13, lift: 0.1, out: 0.08 } as const;
 
 export interface ItemsMotion {
@@ -24,34 +25,26 @@ export interface ItemsMotion {
   setWords(words: { detected: string; not_detected: string }): void;
 }
 
-export const buildItemsMotion = (layout: Layout, plan: ScenePlan, group: Group, labels: Labels, disposables: (BufferGeometry | Material)[]): ItemsMotion => {
-  const geometry = <G extends BufferGeometry>(g: G): G => {
-    disposables.push(g);
-    return g;
-  };
-  const basic = (color: number): MeshBasicMaterial => {
-    const m = new MeshBasicMaterial({ color });
-    disposables.push(m);
-    return m;
-  };
-  const standard = (color: number): MeshStandardMaterial => {
-    const m = new MeshStandardMaterial({ color, roughness: 0.4 });
-    disposables.push(m);
-    return m;
+export const buildItemsMotion = (layout: Layout, plan: ScenePlan, group: Group, labels: Labels, paint: Paint, disposables: (BufferGeometry | Material)[]): ItemsMotion => {
+  const keep = <D extends BufferGeometry | Material>(d: D): D => {
+    disposables.push(d);
+    return d;
   };
   const uses = [...(plan.lots ?? []), ...(plan.equipment ?? [])].reduce((n, x) => n + x.uses.length, 0);
   const things = plan.units.length + (plan.lots?.length ?? 0) + (plan.equipment?.length ?? 0);
   const slots = layout.shelf?.slots.length ?? 0;
-  const box = geometry(new BoxGeometry(1, 1, 1));
-  const ring = geometry(new CylinderGeometry(1, 1, 1, 20));
-  const across = makePool(box, basic(0xffffff), uses, { colored: true });
-  const stubs = makePool(box, basic(0xffffff), 2 * uses, { colored: true });
-  const bandBoxes = makePool(box, basic(TAPE.color), 2 * things);
-  const bandRings = makePool(ring, basic(TAPE.color), 2 * things);
-  const bodies = makePool(geometry(new CylinderGeometry(SHELF_TUBE.radius, SHELF_TUBE.radius, SHELF_TUBE.height, 10)), standard(0xeaf2f7), slots, { cast: true });
-  const plates = makePool(geometry(new BoxGeometry(0.24, 0.02, 0.24)), basic(0x2f6fb0), slots);
-  const diamonds = makePool(geometry(new OctahedronGeometry(1)), basic(0xd9372b), 3 * slots);
-  const discs = makePool(geometry(new CylinderGeometry(1, 1, 1, 14).rotateX(Math.PI / 2)), basic(0x2e9e5b), 3 * slots);
+  const box = keep(new BoxGeometry(1, 1, 1));
+  const ring = keep(new CylinderGeometry(1, 1, 1, 24));
+  const ink = keep(paint.flat("ink"));
+  const tapeInk = keep(paint.flat("warn"));
+  const across = makePool(box, ink, uses);
+  const stubs = makePool(box, ink, 2 * uses);
+  const bandBoxes = makePool(box, tapeInk, 2 * things);
+  const bandRings = makePool(ring, tapeInk, 2 * things);
+  const bodies = makePool(keep(new CylinderGeometry(SHELF_TUBE.radius, SHELF_TUBE.radius, SHELF_TUBE.height, 14)), keep(paint.each()), slots, { cast: true, colored: true });
+  const plates = makePool(keep(new BoxGeometry(0.24, 0.02, 0.24)), ink, slots);
+  const diamonds = makePool(keep(new OctahedronGeometry(1)), keep(paint.flat("dev")), 3 * slots);
+  const discs = makePool(keep(new CylinderGeometry(1, 1, 1, 18).rotateX(Math.PI / 2)), keep(paint.flat("ok")), 3 * slots);
   const pools = [across, stubs, bandBoxes, bandRings, bodies, plates, diamonds, discs];
   for (const p of pools) group.add(p.mesh);
 
@@ -74,13 +67,12 @@ export const buildItemsMotion = (layout: Layout, plan: ScenePlan, group: Group, 
       if (!from || !v) continue;
       const w = LINK.width * (1 - l.progress);
       if (w < 0.005) continue;
-      const color = LINK[l.kind];
       const fromTop = l.kind === "lot" ? top.lot(l.item) : top.equipment();
       const { height } = vesselShape((layout.bays[v.bay] as { profile: string }).profile);
       const toTop = PLINTH + height;
-      stubs.put(from.x, (fromTop + LINK.height) / 2, from.z, w, LINK.height - fromTop, w, 0, color);
-      stubs.put(v.x, (toTop + LINK.height) / 2, v.z, w, LINK.height - toTop, w, 0, color);
-      across.put((from.x + v.x) / 2, LINK.height, (from.z + v.z) / 2, Math.hypot(v.x - from.x, v.z - from.z), w, w, Math.atan2(-(v.z - from.z), v.x - from.x), color);
+      stubs.put(from.x, (fromTop + LINK.height) / 2, from.z, w, LINK.height - fromTop, w);
+      stubs.put(v.x, (toTop + LINK.height) / 2, v.z, w, LINK.height - toTop, w);
+      across.put((from.x + v.x) / 2, LINK.height, (from.z + v.z) / 2, Math.hypot(v.x - from.x, v.z - from.z), w, w, Math.atan2(-(v.z - from.z), v.x - from.x));
     }
   };
 
@@ -121,7 +113,8 @@ export const buildItemsMotion = (layout: Layout, plan: ScenePlan, group: Group, 
         continue;
       }
       const base = STORE.shelfBoard + slot.board * STORE.shelfStep;
-      bodies.put(slot.x, base + SHELF_TUBE.height / 2, slot.z);
+      // the pen of the draw until the first test of it is reported, as a routine tube has it until its run starts
+      bodies.put(slot.x, base + SHELF_TUBE.height / 2, slot.z, 1, 1, 1, 0, paint.hex(tube.stamps.length === 0 ? "pen1" : "steel"));
       plates.put(slot.x, base + SHELF_TUBE.height + 0.05, slot.z);
       for (const s of tube.stamps) {
         const at = [slot.x + (s.k - 1) * STAMP.step, base + STAMP.lift, slot.z + STORE.shelfDepth / 2 + STAMP.out] as const;

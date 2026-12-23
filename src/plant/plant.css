@@ -1,194 +1,117 @@
-/* The plant route (docs/design/plant_ui.md sections 2, 3 and 9). The scene fills the width of the page; the HUD cards, the side panel, the hint and the bottom bar sit over it with solid backgrounds from the
-   page tokens, so that they read in both themes (the canvas itself is a bright lab in both and is not in the contrast sweep). Shape and text carry meaning, colour only repeats it. Every grid wraps,
-   so nothing scrolls sideways at the narrow viewport.
+/* The route of the plant (docs/design/plant_ui.md section 13.2): the header in one row, the box of the scene with its three places for the interface (the rail, the bar, the column of the guided scene), the labels
+   in the scene, the clock of the bar, and the text under the scene. The scene is one cell of a grid and nothing else stands in that cell, so nothing covers it. Shape and text carry meaning, colour only repeats
+   it. The rail is plant_rail.css, the actions plant_act.css, the guided scene plant_tour.css, the tokens plant_tokens.css. */
 
-   P8a: the cards, the side panel and the bottom stack are items of ONE grid over the scene (`.plant-huds`: the left column with the place card and the list of actions, the middle that is the floor, the right
-   column with the chips and then the panel; the bottom stack under them), so a panel never covers the bars, a chip that wraps pushes the panel down, and a list that grows scrolls inside its own box. */
-main[data-screen="plant"] { max-width: none; padding-left: 0; padding-right: 0; padding-top: 0; }
-.plant-intro, .plant-after { max-width: 60rem; margin: 0 auto; padding: 0 16px; }
-.plant-intro h1 { margin-top: 16px; }
-.plant-wrap + .plant-intro { margin-top: 8px; }
-.plant-status { color: var(--muted); font-size: 0.9rem; overflow-wrap: anywhere; }
+/* the header of this route: one row, as wide as the window */
+body:has(main[data-screen="plant"]) .top { position: relative; flex-wrap: nowrap; max-width: none; gap: 0 1.5rem; padding: 6px 1rem; border-bottom: 1px solid var(--line); }
+body:has(main[data-screen="plant"]) .logo { flex: 0 0 auto; }
+body:has(main[data-screen="plant"]) .brand { font-size: var(--t-body); font-weight: 650; }
+body:has(main[data-screen="plant"]) .mark .lm-l { fill: var(--pen1); }
+body:has(main[data-screen="plant"]) .nav { flex: 1 1 auto; flex-wrap: nowrap; gap: 0 1.1rem; min-width: 0; overflow-x: auto; }
+body:has(main[data-screen="plant"]) .nav a { flex: 0 0 auto; color: var(--fg-2); font-size: var(--t-small); padding: 6px 1px 4px; }
+body:has(main[data-screen="plant"]) .nav a[aria-current="page"] { color: var(--fg); border-bottom-color: var(--fg); }
+body:has(main[data-screen="plant"]) .controls { flex: 0 0 auto; flex-wrap: nowrap; gap: 0 1rem; font-size: var(--t-small); }
+body:has(main[data-screen="plant"]) .top :is(button, select) { min-height: 30px; padding: 2px 8px; font-size: var(--t-small); background: var(--bg); border-color: var(--line-2); border-radius: 3px; }
+#header-menu { display: none; }
+@media (max-width: 1199px) {
+  body:has(main[data-screen="plant"]) .top { gap: 0 .9rem; }
+  #header-menu { display: block; flex: 0 0 auto; }
+  body:has(main[data-screen="plant"]) .controls { position: absolute; top: 100%; right: 0; z-index: 6; flex-direction: column; align-items: stretch; gap: .75rem; padding: .9rem 1rem; background: var(--bg); border: 1px solid var(--line); border-top: 0; }
+  body:has(main[data-screen="plant"]) .controls[data-menu="closed"] { display: none; }
+}
+@media (max-width: 599px) {
+  body:has(main[data-screen="plant"]) .brand { position: static; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  body:has(main[data-screen="plant"]) .logo { gap: 0; }
+}
 
-.plant-wrap { position: relative; width: 100%; height: max(33rem, calc(100svh - var(--plant-top-space, 0px))); background: var(--surface); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); overflow: hidden; }
-.plant-gl { position: absolute; inset: 0; }
+/* the box of the scene */
+main[data-screen="plant"] { max-width: none; padding: 0 0 32px; }
+.plant-wrap { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr) auto; width: 100%; height: max(33rem, calc(100svh - var(--plant-top-space, 0px))); background: var(--bg); border-bottom: 1px solid var(--line); overflow: hidden; }
+.plant-gl { grid-area: 1 / 2; position: relative; min-width: 0; min-height: 0; overflow: hidden; }
 .plant-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
+.plant-boot { position: absolute; inset: 0; margin: 0; max-width: none; display: grid; place-items: center; background: var(--bg); color: var(--fg-2); }
+.plant-wrap :where(button, select, input[type="number"], input[type="time"]) { font-size: var(--t-small); background: var(--bg); border-color: var(--line-2); border-radius: 3px; min-height: 30px; padding: 2px 9px; }
+.plant-wrap button[aria-pressed="true"], .plant-wrap button[aria-expanded="true"][data-action] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.plant-wrap .chip { border-radius: 2px; padding: 0 5px; font-size: var(--t-small); font-weight: 400; }
+.plant-wrap button:disabled { opacity: 0.55; cursor: default; }
+
+/* the labels in the scene: text with a halo of the ground, no pill */
 .plant-labels { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-.plant-label { position: absolute; left: 0; top: 0; visibility: hidden; will-change: transform; white-space: nowrap; font: 600 11px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; padding: 0 6px; border-radius: 999px; background: var(--surface); color: var(--fg); border: 1px solid var(--border); }
-.plant-boot { position: absolute; inset: 0; margin: 0; max-width: none; display: grid; place-items: center; background: var(--surface); color: var(--muted); }
-
-.plant-huds { position: absolute; inset: 12px; display: grid; grid-template-columns: minmax(0, 24rem) minmax(0, 1fr) minmax(0, 25rem); grid-template-rows: auto minmax(0, 1fr) auto; gap: 8px 12px; pointer-events: none; }
-.plant-huds .plant-hud, .plant-huds .plant-side > *, .plant-huds .plant-bottom > *, .plant-sheet-hint { pointer-events: auto; }
-.plant-hud { background: var(--surface); color: var(--fg); border: 1px solid var(--border); border-radius: 10px; padding: 6px 12px; font-size: 0.9rem; }
-.plant-sheet { display: contents; }
-.plant-compact, .plant-sheet-hint { display: none; }
-.plant-hud-left { grid-column: 1; grid-row: 1 / 3; align-self: start; display: flex; flex-direction: column; gap: 8px; min-height: 0; max-height: 100%; }
-.plant-hud-place { flex: 0 0 auto; }
-.plant-hud-chips { grid-column: 3; grid-row: 1; justify-self: end; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; min-width: 0; max-width: 100%; }
-.plant-hud-check { display: flex; align-items: center; gap: 8px; padding: 4px 8px; }
-.plant-hum { min-height: 28px; padding: 0 10px; font-size: 0.85rem; background: var(--bg); }
-.plant-hum[aria-pressed="true"] { background: var(--accent); color: var(--bg); border-color: var(--accent); font-weight: 700; }
-.plant-side { grid-column: 3; grid-row: 2 / 4; min-height: 0; display: flex; flex-direction: column; pointer-events: none; }
-.plant-side:empty { display: none; }
-.plant-side > * { flex: 0 1 auto; min-height: 0; max-height: 100%; overflow-y: auto; }
-.plant-place { display: block; font-size: 1rem; }
-.plant-layer-note { display: block; color: var(--muted); font-size: 0.8rem; }
-.plant-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px 12px; margin: 6px 0 0; }
-.plant-facts dt { color: var(--muted); }
-.plant-facts dd { margin: 0; overflow-wrap: anywhere; }
-.plant-bottom { grid-column: 1 / -1; grid-row: 3; align-self: end; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
-.plant-bottom > * { pointer-events: auto; }
-/* with a panel open the stack stops before the right column; the wide record (the truth beside the rows) takes the middle and the right and leaves the stack the left column */
-.plant-huds:has(.plant-side:not(:empty)) .plant-bottom { grid-column: 1 / 3; }
-.plant-huds:has(.plant-record[data-record-truth="on"]) .plant-side { grid-column: 2 / 4; }
-.plant-huds:has(.plant-record[data-record-truth="on"]) .plant-bottom { grid-column: 1; }
-.plant-huds:has(.plant-side:not(:empty)) .plant-hint { display: none; }
-.plant-hint { width: min(38rem, 100%); margin: 0; text-align: center; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 4px 12px; font-size: 0.85rem; }
-
-.plant-bar { width: min(44rem, 100%); background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 6px 10px; }
-/* the buttons of the bar are plant_act.css's (P6a) */
-.plant-bar-note { margin: 4px 0 0; color: var(--muted); font-size: 0.8rem; }
-
-.plant-object-group h3 { margin: 12px 0 4px; }
-.plant-object-list { list-style: none; padding: 0; margin: 4px 0; display: flex; flex-wrap: wrap; gap: 6px; }
-.plant-object-list span[data-object-kind] { display: inline-block; border: 1px solid var(--border); border-radius: 6px; padding: 4px 10px; background: var(--surface); }
-.plant-table-wrap { overflow-x: auto; max-width: 100%; border: 1px solid var(--border); border-radius: 6px; margin: 12px 0; }
-.plant-table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
-.plant-table caption { text-align: left; font-weight: 600; padding: 6px 8px; }
-.plant-table th, .plant-table td { text-align: left; padding: 3px 8px; border-top: 1px solid var(--border); overflow-wrap: anywhere; }
-.plant-table thead th { background: var(--surface); }
-
-.home-plant { border: 1px solid var(--border); border-radius: 8px; padding: 4px 16px 12px; margin: 16px 0; background: var(--surface); }
-a.primary-link { display: inline-block; background: var(--accent); color: var(--bg); border: 1px solid var(--accent); border-radius: 6px; font-weight: 700; padding: 8px 24px; text-decoration: none; min-height: 36px; }
-a.primary-link:hover { text-decoration: underline; }
-
-@media (max-width: 899px) {
-  .plant-huds { grid-template-columns: minmax(0, 14rem) minmax(0, 1fr) minmax(0, 18rem); }
-}
-@media (max-width: 599px) {
-  .plant-hint { display: none; }
-}
-
-/* The controls of the clock of the run (plant_ui.md section 4.2): play and pause, the step between events, the four speeds and the scrubber with a tick at every day boundary. A pressed button
-   (the playing state, the chosen speed) is filled, so the state is shown by the fill and by the label as well as by colour. */
-.plant-time { width: min(44rem, 100%); display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 6px 10px; }
-.plant-time-buttons, .plant-speeds { display: flex; gap: 4px; }
-.plant-time button { min-width: 36px; padding: 2px 10px; background: var(--bg); }
-.plant-time button[aria-pressed="true"] { background: var(--accent); color: var(--bg); border-color: var(--accent); font-weight: 700; }
-/* the scrubber says what it is (S5 R3): its name and the clock reading above it, the day boundaries on it, a day label under the start, the end and every seventh day. The ticks and the labels stand over the
-   range of the thumb's centre (8 px in from each end), so a label is under the place the thumb is at that day. A box is 16 rem at least: five days of a run of 42 days are 28 px of its range, and a number is about 14 px; the first label names the unit ("day 0", 29 px) and the next stands 7 days on, 40 px at least. */
-.plant-scrub-box { flex: 1 1 16rem; min-width: 16rem; display: flex; flex-direction: column; }
-.plant-scrub-head { display: flex; justify-content: space-between; align-items: baseline; gap: 4px 10px; font-size: 0.8rem; line-height: 1.3; }
-.plant-scrub-name { color: var(--muted); }
-.plant-scrub-reading { font-weight: 600; white-space: nowrap; }
-.plant-scrub { position: relative; height: 24px; display: flex; align-items: center; }
-.plant-scrub input[type="range"] { position: relative; width: 100%; margin: 0; }
-.plant-ticks { position: absolute; left: 8px; right: 8px; top: 0; bottom: 0; pointer-events: none; }
-.plant-tick { position: absolute; top: 4px; bottom: 4px; width: 1px; background: var(--muted); opacity: 0.6; }
-.plant-tick-labels { position: relative; height: 1.1rem; margin: 0 8px; color: var(--muted); font-size: 0.7rem; line-height: 1; }
-.plant-tick-label { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
-.plant-tick-label::before { content: ""; display: block; width: 1px; height: 4px; margin: 0 auto 2px; background: var(--muted); opacity: 0.6; }
-.plant-tick-label[data-edge="start"] { transform: none; }
-.plant-tick-label[data-edge="start"]::before { margin-left: 0; }
-.plant-tick-label[data-edge="end"] { transform: translateX(-100%); }
-.plant-tick-label[data-edge="end"]::before { margin-left: auto; margin-right: 0; }
-/* the keys of the clock are a line behind a summary (P8a): closed, the bottom stack is a line shorter, so the cards above it have the room */
-.plant-time-keys-wrap { flex: 1 0 100%; color: var(--muted); font-size: 0.8rem; }
-.plant-time-keys-wrap summary { cursor: pointer; }
-.plant-time-keys { margin: 0; color: var(--muted); font-size: 0.8rem; }
-.plant-log-switch { display: block; margin: 4px 0; font-size: 0.9rem; }
-
-/* The record halls (P5a, plant_ui.md section 3.3). The lens chip: one button for each hall, the pressed one is filled and is the hall the record panel reads. A hall sign in the scene carries the
-   architecture id and, when the camera is near, the flags on; the lens hall wears a mark in front of its id and the other signs are dimmed. */
-.plant-hud-lens { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; max-width: 100%; padding: 4px 8px; }
-.plant-lens-label { color: var(--muted); font-size: 0.8rem; }
-.plant-hud-lens button { min-height: 28px; padding: 0 8px; font-size: 0.85rem; background: var(--bg); }
-.plant-hud-lens button[aria-pressed="true"] { background: var(--accent); color: var(--bg); border-color: var(--accent); font-weight: 700; }
-.plant-hud-lens button:disabled { opacity: 0.55; cursor: default; }
-.plant-label-hall[data-lens="0"] { opacity: 0.6; }
-.plant-label-hall[data-lens="1"] .plant-hall-id::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 5px; border-radius: 50%; background: var(--accent); vertical-align: baseline; }
+.plant-label { position: absolute; left: 0; top: 0; visibility: hidden; will-change: transform; white-space: nowrap; font-size: var(--t-label); font-weight: 500; line-height: 1.25; color: var(--fg); text-align: center; text-shadow: 0 0 2px var(--bg), 0 0 2px var(--bg), 0 0 3px var(--bg), 0 0 3px var(--bg), 0 0 4px var(--bg); }
+.plant-label-bay { color: var(--fg-2); }
+.plant-label-vessel { font-weight: 600; }
+.plant-label-hall[data-lens="0"], .plant-label-absence[data-lens="0"] { color: var(--fg-2); }
+.plant-label-hall { max-width: 24ch; padding: 0 4px; background: var(--bg); white-space: normal; overflow-wrap: anywhere; }
+.plant-label-hall[data-lens="1"] { font-weight: 700; }
+.plant-label-hall[data-lens="1"] .plant-hall-id::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; background: var(--fg); }
 .plant-hall-flags { display: none; }
-.plant-label-hall[data-near="1"] .plant-hall-flags:not(:empty) { display: block; white-space: normal; max-width: 22em; margin-top: 2px; font-weight: 400; font-size: 10px; }
-.plant-label-hall[data-near="1"]:has(.plant-hall-flags:not(:empty)) { border-radius: 8px; padding: 2px 8px; }
-
-/* The record panel: the rows of one card as the lineage screen draws a record, in the right column under the chips (a sheet over the foot of the scene at the narrow viewport). */
-.plant-record, .plant-panel { background: var(--surface); color: var(--fg); border: 1px solid var(--border); border-radius: 10px; padding: 6px 12px 12px; }
-.plant-record:focus-visible, .plant-panel:focus-visible { outline: 3px solid var(--accent); }
-.plant-record-head { display: flex; justify-content: space-between; align-items: start; gap: 8px; }
-.plant-record-head h2 { margin: 6px 0; font-size: 1.05rem; overflow-wrap: anywhere; }
-.plant-record-close { flex: 0 0 auto; min-width: 36px; font-size: 1.2rem; line-height: 1; }
-.plant-record-lead, .plant-record-status { color: var(--muted); font-size: 0.85rem; margin: 4px 0; }
-.plant-legend { color: var(--muted); font-size: 0.9rem; }
-.plant-cards { margin-top: 16px; }
-
-
-/* The truth overlay and the panels of the picked object (P5b, plant_ui.md sections 3.2 and 3.3). The switch sits under the lens chip; the sentence of the label is under it and on every element of the
-   overlay. The label of a rail of placeholders is a dashed pill over the wall (a dashed outline is the shape of "no row"), and the panel of an object is the record panel sheet. */
-.plant-hud-truth { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; max-width: 100%; padding: 4px 8px; }
-.plant-hud-truth button { min-height: 28px; padding: 0 10px; font-size: 0.85rem; background: var(--bg); }
-.plant-hud-truth button[aria-pressed="true"] { background: var(--accent); color: var(--bg); border-color: var(--accent); font-weight: 700; }
-.plant-overlay-label { display: block; color: var(--muted); font-size: 0.75rem; font-weight: 400; text-align: right; }
-.plant-truth-locked { margin: 2px 0 0; font-size: 0.8rem; text-align: right; }
-.plant-label-absence { border-style: dashed; border-radius: 8px; padding: 1px 8px; text-align: center; font-weight: 600; }
-.plant-label-absence .plant-overlay-label { text-align: center; font-family: inherit; }
-.plant-label-absence[data-lens="0"] { opacity: 0.6; }
-.plant-truth-block { border: 1px dashed var(--border); border-radius: 8px; padding: 2px 10px 8px; margin: 8px 0; }
-.plant-truth-block h3 { margin: 6px 0 2px; font-size: 1rem; overflow-wrap: anywhere; }
-.plant-truth-block .plant-overlay-label { text-align: left; }
-.plant-panel h3 { font-size: 0.95rem; margin: 10px 0 2px; }
-.plant-panel .plant-facts { margin: 4px 0; }
-.plant-panel .plant-object-list { margin: 2px 0; }
-.plant-panel button[aria-pressed="true"] { background: var(--accent); color: var(--bg); border-color: var(--accent); font-weight: 700; }
-.plant-panel-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 2px; }
-.plant-panel-lens { margin: 0; font-size: 0.85rem; }
-.plant-visits, .plant-window-list { margin: 4px 0; padding-left: 1.2em; }
-.plant-tubes { margin-top: 16px; }
-.plant-record-body[data-truth-layout="beside"] { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 4px 12px; align-items: start; }
-@media (max-width: 899px) {
-  .plant-record-body[data-truth-layout="beside"] { grid-template-columns: minmax(0, 1fr); }
-}
-.plant-drill { margin-top: 10px; }
-.plant-drill h3 { margin: 0 0 2px; font-size: 0.95rem; }
-.plant-drill-link { display: inline-block; padding: 2px 0; }
-.plant-origin h2, .plant-link-notes h2 { margin: 0 0 4px; font-size: 1rem; }
-.plant-origin p, .plant-link-notes ul { margin: 4px 0; }
-.plant-link-notes ul { padding-left: 1.2em; }
-/* P7c: the break-out scene (plant_ui.md section 3.2, "As built in P7c"): the ids over the crates and the stations, the tube of the confirmation shelf with its stamps (the lines show when the camera is near), and the labels of the event the overlay draws */
-.plant-label-crate, .plant-label-station { font-size: 10px; }
-.plant-label-tube { border-radius: 8px; padding: 1px 8px; text-align: left; }
+.plant-label-hall[data-near="1"] .plant-hall-flags:not(:empty) { display: block; margin-top: 2px; font-weight: 400; }
+.plant-label-hall[data-near="1"] { max-width: 42ch; }
+.plant-label:is(.plant-label-staff, .plant-label-board, .plant-label-flagname, .plant-label-flaghall, .plant-label-tube)[data-near="0"] { display: none; }
+.plant-label-absence, .plant-label-truth { border: 1px dashed var(--line-2); border-radius: 2px; padding: 1px 6px; background: var(--bg); font-weight: 600; }
+.plant-label-tube { text-align: left; }
 .plant-label-tube .plant-tube-stamp { display: none; }
-.plant-label-tube[data-near="1"] .plant-tube-stamp { display: block; font-weight: 400; font-size: 10px; }
-.plant-label-truth { border-style: dashed; border-radius: 8px; padding: 1px 8px; text-align: center; font-weight: 600; }
-.plant-label-truth .plant-overlay-label { text-align: center; font-family: inherit; }
+.plant-label-tube[data-near="1"] .plant-tube-stamp { display: block; font-weight: 400; }
 
-/* P8a, the phone (under 600 px): the HUD is one line (the clock and the state of the run) and a button; the place card, the list of actions, the chips and the hint are a sheet behind the button; a panel is a sheet
-   from the foot of the floor, above the bottom stack. The floor keeps most of the screen. The page's own header is one row of links that scrolls sideways inside itself, and the scene is as tall as the screen less that header, so the bottom bar is in view without scrolling. */
-@media (max-width: 599px) {
-  body:has(main[data-screen="plant"]) .top { gap: 4px 12px; padding-top: 6px; padding-bottom: 6px; }
-  body:has(main[data-screen="plant"]) .nav { flex: 1 1 100%; flex-wrap: nowrap; overflow-x: auto; min-width: 0; }
-  .plant-wrap { height: max(33rem, calc(100svh - var(--plant-top-space, 0px))); }
-  .plant-time-keys-wrap { display: none; }
-  .plant-time { gap: 4px 8px; padding: 4px 8px; }
-  .plant-time button { min-width: 32px; padding: 2px 6px; }
-  .plant-time .plant-speeds button { padding: 2px 4px; }
-  .plant-time .plant-scrub-box { flex: 1 0 100%; min-width: 0; }
-  .plant-bar { padding: 4px 8px; }
-  .plant-huds { grid-template-columns: minmax(0, 1fr); }
-  .plant-compact { display: flex; align-items: center; justify-content: space-between; gap: 6px 10px; grid-column: 1; grid-row: 1; padding: 4px 10px; }
-  .plant-compact button { min-height: 32px; padding: 0 10px; background: var(--bg); }
-  .plant-compact button[aria-expanded="true"] { background: var(--accent); color: var(--bg); border-color: var(--accent); font-weight: 700; }
-  .plant-sheet { display: flex; flex-direction: column; gap: 8px; grid-column: 1; grid-row: 2; align-self: start; max-height: 100%; overflow-y: auto; z-index: 4; pointer-events: none; }
-  .plant-sheet[data-sheet="closed"] { display: none; }
-  .plant-hud-left, .plant-hud-chips { grid-column: auto; grid-row: auto; justify-self: stretch; align-items: stretch; max-height: none; }
-  .plant-sheet-hint { display: block; margin: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 4px 10px; font-size: 0.85rem; max-width: none; }
-  .plant-side, .plant-huds:has(.plant-record[data-record-truth="on"]) .plant-side { grid-column: 1; grid-row: 2; align-self: end; max-height: 100%; z-index: 3; }
-  .plant-bottom, .plant-huds:has(.plant-side:not(:empty)) .plant-bottom, .plant-huds:has(.plant-record[data-record-truth="on"]) .plant-bottom { grid-column: 1; }
+/* the bar: the clock of the run, then the actions (plant_act.css), in one row from 1280 px up */
+.plant-bottom { grid-area: 2 / 1 / auto / -1; position: relative; display: flex; align-items: center; gap: 6px .75rem; padding: 6px .75rem; border-top: 1px solid var(--line); background: var(--bg); }
+.plant-time { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 6px .75rem; }
+.plant-time-buttons, .plant-speeds { display: flex; flex: 0 0 auto; }
+.plant-time-buttons { gap: 4px; }
+.plant-play { min-width: 4rem; font-weight: 600; }
+.plant-speeds button { border-color: transparent; padding: 2px 4px; color: var(--fg-2); }
+.plant-speeds button[aria-pressed="true"] { color: var(--bg); }
+/* the scrubber says what it is (S5 R3): its name and the clock reading above it, a tick at every day boundary, a day label under the start, the end and every seventh day. The ticks and the labels stand over the
+   range of the thumb's centre (8 px in from each end), so a label is under the place the thumb is at that day. The box is 13 rem at least: five days of a run of 42 days are 22 px of its range, and a number is about
+   13 px; the first label names the unit ("day 0") and the next stands 7 days on, 32 px at least. */
+.plant-scrub-box { flex: 1 1 13rem; min-width: 13rem; display: flex; flex-direction: column; }
+.plant-scrub-head { display: flex; justify-content: space-between; align-items: baseline; gap: 4px 10px; font-size: var(--t-label); line-height: 1.2; }
+.plant-scrub-name { color: var(--fg-2); }
+.plant-scrub-reading { font-weight: 600; white-space: nowrap; }
+.plant-scrub { position: relative; height: 20px; display: flex; align-items: center; }
+.plant-scrub input[type="range"] { appearance: none; -webkit-appearance: none; position: relative; width: 100%; height: 20px; margin: 0; background: none; cursor: pointer; }
+.plant-scrub input::-webkit-slider-runnable-track { height: 2px; background: var(--line-2); }
+.plant-scrub input::-moz-range-track { height: 2px; background: var(--line-2); }
+.plant-scrub input::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -7px; border: 0; border-radius: 50%; background: var(--fg); }
+.plant-scrub input::-moz-range-thumb { width: 16px; height: 16px; border: 0; border-radius: 50%; background: var(--fg); }
+.plant-ticks { position: absolute; left: 8px; right: 8px; top: 0; bottom: 0; pointer-events: none; }
+.plant-tick { position: absolute; top: 6px; bottom: 6px; width: 1px; background: var(--line-2); }
+.plant-tick-labels { position: relative; height: 0.8rem; margin: 0 8px; color: var(--fg-2); font-size: var(--t-label); line-height: 1; }
+.plant-tick-label { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+.plant-tick-label[data-edge="start"] { transform: none; margin-left: -8px; }
+.plant-tick-label[data-edge="end"] { transform: translateX(-100%); margin-left: 8px; }
+@media (min-width: 1400px) {
+  .plant-bottom { gap: 6px 1.25rem; padding: 6px 1rem; }
+  .plant-time { gap: 6px 1rem; }
+  .plant-speeds button { padding: 2px 6px; }
+}
+@media (max-width: 1279px) {
+  .plant-bottom { flex-wrap: wrap; }
 }
 
-:lang(ko) { word-break: keep-all; overflow-wrap: anywhere; }
+/* the text under the scene and the lists */
+.plant-intro, .plant-after { max-width: 60rem; margin: 0 auto; padding: 0 16px; }
+.plant-wrap + .plant-intro { margin-top: 1.5rem; }
+.plant-status { color: var(--fg-2); font-size: var(--t-small); overflow-wrap: anywhere; }
+.plant-after :where(button) { font-size: var(--t-small); background: var(--bg); border-color: var(--line-2); border-radius: 3px; min-height: 30px; padding: 2px 9px; }
+.plant-legend { color: var(--fg-2); font-size: var(--t-small); }
+.plant-object-group h3 { margin: 12px 0 4px; font-size: var(--t-body); }
+.plant-object-list { list-style: none; padding: 0; margin: 4px 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.plant-object-list span[data-object-kind] { display: inline-block; border: 1px solid var(--line); border-radius: 3px; padding: 3px 9px; }
+.plant-table-wrap { overflow-x: auto; max-width: 100%; margin: 1rem 0 1.5rem; }
+.plant-table { border-collapse: collapse; width: 100%; font-size: var(--t-small); }
+.plant-table caption { text-align: left; font-weight: 600; padding: 0 0 6px; }
+.plant-table th, .plant-table td { text-align: left; padding: 4px 12px 4px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.plant-table thead th { color: var(--fg-2); font-weight: 550; }
+.plant-log-switch { display: block; margin: 4px 0; font-size: var(--t-small); }
+.plant-cards, .plant-tubes { margin-top: 16px; }
 
-/* At low heights, let the HUD contribute its natural height so controls remain reachable. */
-@media (max-height: 720px) {
-  .plant-wrap { height: auto; min-height: max(33rem, calc(100svh - var(--plant-top-space, 0px))); }
-  .plant-huds { position: relative; inset: auto; margin: 12px; min-height: max(calc(33rem - 24px), calc(100svh - var(--plant-top-space, 0px) - 26px)); }
+/* a phone: the scene on top, then a row for what is open (the sections, a panel, the box of the tour), the head of the rail, the offer of the tour and the bar; nothing covers the scene, which gives the row its room */
+@media (max-width: 599px) {
+  .plant-wrap { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto auto auto auto; }
+  .plant-gl { grid-area: 1 / 1; }
+  .plant-bottom { grid-area: 5 / 1; padding: 4px .75rem 6px; }
+  .plant-time { flex: 1 0 100%; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; }
+  .plant-speeds button { padding: 2px 7px; }
+  .plant-scrub-box { flex: 1 0 100%; min-width: 0; }
 }

@@ -134,23 +134,37 @@ def state(page) -> dict:
     return page.evaluate(STATE_JS)
 
 
-def hud_click(page, selector: str) -> None:
-    """Click a control of the HUD. On a phone (P8a) the lens, the truth switch and the sound toggle are in the sheet behind the button of the one-line HUD: the sheet is opened for the click and closed again, as
-    a reader does it; where the control is on the screen already, it is clicked."""
+def show_control(page, selector: str) -> bool:
+    """Bring a control of the rail onto the screen as a reader does (section 13.2): open the rail when it is closed (a phone, or a strip), then the section the control is in. Returns whether the rail was
+    closed, so that the caller can close it again."""
     toggle = page.query_selector("[data-sheet-toggle]")
-    behind = toggle is not None and toggle.is_visible() and not page.is_visible(selector)
-    if behind:
+    closed = toggle is not None and toggle.is_visible() and toggle.get_attribute("aria-expanded") == "false"
+    if closed and page.query_selector(f"#plant-sheet {selector}") is not None:
         page.click("[data-sheet-toggle]")
-        page.wait_for_selector(selector, state="visible", timeout=5_000)
+    else:
+        closed = False
+    page.evaluate("(s) => { const d = document.querySelector(s)?.closest('details'); if (d && !d.open) d.querySelector('summary').click(); }", selector)
+    page.wait_for_selector(selector, state="visible", timeout=5_000)
+    return closed
+
+
+def hud_click(page, selector: str) -> None:
+    """Click a control of the rail, opening the rail and the section it is in when they are closed; a rail that was closed is closed again."""
+    closed = show_control(page, selector)
     page.click(selector)
-    if behind:
+    if closed:
         page.click("[data-sheet-toggle]")
 
 
-def fold_place_card(page) -> None:
-    """Fold the place card of the HUD so that the scene is the picture; on a phone it is in the closed sheet and out of the picture already."""
-    if page.is_visible("[data-plant-hud=place]") and page.get_attribute("[data-plant-hud=place]", "open") is not None:
-        page.click("[data-plant-hud=place] summary")
+def apply_plant_state(page, theme: str, lang: str) -> None:
+    """`apply_state` on the route of the plant, where a narrow window keeps the language and the theme behind the button Menu of the header."""
+    menu = page.query_selector("#header-menu")
+    if menu is not None and menu.is_visible() and menu.get_attribute("aria-expanded") == "false":
+        page.click("#header-menu")
+        apply_state(page, theme, lang)
+        page.click("#header-menu")
+        return
+    apply_state(page, theme, lang)
 
 
 def pause(page) -> None:

@@ -1,22 +1,22 @@
-import { useContext, useState } from "preact/hooks";
+import type { ComponentChildren } from "preact";
+import { useContext } from "preact/hooks";
 import { text } from "../i18n/index.ts";
 import type { CheckState, ScenePlan } from "../protocol.ts";
 import { Label, LangContext, T } from "../ui/T.tsx";
 import { ActionList } from "./ActionList.tsx";
 import { HumControl } from "./HumControl.tsx";
-import { TourButton } from "./Tour.tsx";
+import { Legend, Swatches } from "./Legend.tsx";
+import { TourLine } from "./Tour.tsx";
 import type { Playback } from "./playback.ts";
 import { lightAt } from "./scene_at.ts";
 import type { PlantAsk } from "./spec.ts";
 import { usePlayback } from "./usePlayback.ts";
 import { clockOf, onDuty } from "./view.ts";
 
-// The HUD of the plant (docs/design/plant_ui.md sections 2 and 9): the place card (the name of the place, the layer it shows, the scenario, the clock reading, whether the run plays and at what speed, the
-// staff on duty and the floor lights at that instant, the record halls) and the reader's list of actions on the left; the browser-check chip, the sound toggle, the lens chip and the switch of the truth
-// overlay on the right; the line of hints and the bottom bar are apart (PlantRoute). The cards are items of the grid of the route (plant.css), so none covers another or the bars, whatever their size.
-// P8a, on a phone (under 600 px): one line (the clock and the state of the run) and a button; the rest is a sheet behind that button, with the hint that the bottom stack leaves out.
-// The place card follows the clock by the minute. Every number is a label; every word is in the dictionary. P5a adds the lens chip (section 3.3): one button for each record hall, which picks the hall the
-// record panel reads; the other halls are dimmed in the scene. A hall whose record has not arrived yet (the halls come after the first answer) is a disabled button that says so.
+// The rail of the plant (docs/design/plant_ui.md section 13.2): everything the reader reads or sets that is not the scene and not the bar. Its head is always there (the clock reading, the run state, the button
+// that closes the rail, the line that says the run is recomputing); then the offer of the tour, the panel or the record that is open (`children`), and the sections, each a `details` whose state is the reader's:
+// the lens is open at first and the others are closed, and one that has something to say to the reader opens by itself (the first action, a truth view that was refused). On a phone the head stands under the scene and the button opens the sections as a sheet. The rail follows the clock by the minute. Every number is a label;
+// every word is in the dictionary. The lens (section 3.3) has one button for each record hall and picks the hall the record panel reads; a hall whose record has not arrived is a disabled button that says so.
 
 /** The switch of the truth overlay (section 3.3): pressed or not, and whether the Worker refused the overlay because a challenge is open on the run. */
 export interface TruthSwitch {
@@ -37,74 +37,66 @@ export interface HudProps {
   spec: PlantAsk;
   busy: boolean;
   onAct: (spec: PlantAsk, play: boolean) => void;
-  /** The guided scene (P8b): the button that starts a tour. */
+  /** Whether the rail shows its sections, and the button that changes it. */
+  open: boolean;
+  onOpen: (open: boolean) => void;
+  /** The guided scene (P8b): whether it is offered (the first visit), what starts it and what puts the offer off. */
+  offer: boolean;
   onTour: () => void;
+  onLater: () => void;
+  /** The panel of the picked object or the record of a card. */
+  children: ComponentChildren;
 }
 
-export function Hud({ plan, playback, scenario, check, lens, onLens, truth, onTruth, spec, busy, onAct, onTour }: HudProps) {
+/** A section of the rail: its name is the line that opens it, `aside` what that line says beside the name. */
+function Section({ name, title, aside, open = false, children }: { name: string; title: ComponentChildren; aside?: ComponentChildren; open?: boolean; children: ComponentChildren }) {
+  return (
+    <details class="plant-section" data-plant-hud={name} open={open}>
+      <summary>
+        {title}
+        {aside && <span class="plant-section-aside">{aside}</span>}
+      </summary>
+      <div class="plant-section-body">{children}</div>
+    </details>
+  );
+}
+
+export function Hud({ plan, playback, scenario, check, lens, onLens, truth, onTruth, spec, busy, onAct, open, onOpen, offer, onTour, onLater, children }: HudProps) {
   const lang = useContext(LangContext);
-  const [sheet, setSheet] = useState(false);
   const arrived = new Set(plan.records.map((r) => r.architecture));
   const minute = usePlayback(playback, (c) => Math.floor(c.t / 60));
   const playing = usePlayback(playback, (c) => c.playing);
   const speed = usePlayback(playback, (c) => c.speed);
   const t = minute * 60;
   const clock = clockOf(t);
-  const reading = <T k="plant.clock.reading" parts={{ day: <Label>{clock.day}</Label>, time: <Label>{clock.time}</Label> }} />;
-  const state = (
-    <>
-      <T k={playing ? "plant.state.playing" : "plant.state.paused"} /> <Label>×{speed}</Label>
-    </>
-  );
+  const lit = lightAt(plan, t).lit;
+  const toggle = text(lang, open ? "plant.rail.close" : "plant.rail.open");
   return (
-    <>
-      <div class="plant-hud plant-compact" data-plant-hud="compact">
-        <span data-plant-compact-clock>{reading}</span>
-        <span data-plant-compact-state>{state}</span>
-        <button type="button" data-sheet-toggle aria-expanded={sheet} aria-controls="plant-sheet" title={text(lang, "plant.hud.sheet.label")} onClick={() => setSheet(!sheet)}>
-          <T k="plant.hud.sheet" />
+    <aside class="plant-rail" data-rail={open ? "open" : "closed"} aria-label={text(lang, "plant.rail.label")}>
+      <div class="plant-rail-head">
+        <p class="plant-clock" data-plant-clock>
+          <T k="plant.clock.reading" parts={{ day: <Label>{clock.day}</Label>, time: <Label>{clock.time}</Label> }} />
+        </p>
+        <p class="plant-run-state" data-plant-state={playing ? "playing" : "paused"}>
+          <T k={playing ? "plant.state.playing" : "plant.state.paused"} /> <Label>×{speed}</Label>
+        </p>
+        <button type="button" class="plant-rail-toggle" data-sheet-toggle aria-expanded={open} aria-controls="plant-sheet" aria-label={toggle} title={toggle} onClick={() => onOpen(!open)}>
+          <span class="plant-rail-arrow" aria-hidden="true">{open ? "»" : "«"}</span>
+          <T k="plant.hud.sheet" class="plant-rail-word" />
         </button>
+        <p class="plant-recomputing" role="status" data-plant-recomputing-line>
+          {busy && (
+            <>
+              <span class="plant-ring" aria-hidden="true" /> <T k="plant.act.recomputing" />
+            </>
+          )}
+        </p>
       </div>
-      <div class="plant-sheet" id="plant-sheet" data-sheet={sheet ? "open" : "closed"}>
-        <div class="plant-hud-left">
-          <details class="plant-hud plant-hud-place" data-plant-hud="place" open>
-            <T as="summary" k="plant.hud.place" class="plant-place" />
-            <T as="span" k="plant.hud.layer" class="plant-layer-note" />
-            <dl class="plant-facts">
-              <T as="dt" k="plant.hud.scenario" />
-              <dd>
-                <Label>{scenario}</Label>
-              </dd>
-              <T as="dt" k="plant.hud.clock" />
-              <dd data-plant-clock>{reading}</dd>
-              <T as="dt" k="plant.hud.state" />
-              <dd data-plant-state={playing ? "playing" : "paused"}>{state}</dd>
-              <T as="dt" k="plant.hud.staff" />
-              <dd data-plant-staff>
-                <Label>{onDuty(plan, t).length}</Label>
-              </dd>
-              <T as="dt" k="plant.hud.light" />
-              <dd data-plant-light={lightAt(plan, t).lit ? "lit" : "dim"}>
-                <T k={lightAt(plan, t).lit ? "plant.light.lit" : "plant.light.dim"} />
-              </dd>
-              <T as="dt" k="plant.hud.halls" />
-              <dd data-plant-halls>
-                <Label>{plan.records.map((r) => r.architecture).join(", ")}</Label>
-              </dd>
-            </dl>
-          </details>
-          <ActionList spec={spec} playback={playback} busy={busy} onAct={onAct} />
-        </div>
-        <div class="plant-hud-chips">
-          <div class="plant-hud plant-hud-check" data-plant-hud="check">
-            <span class={`chip chip-${check}`} data-check-state={check}>
-              <T k="plant.hud.check" />: <T k={`check.chip.${check}`} />
-            </span>
-            <HumControl />
-          </div>
-          <TourButton onStart={onTour} />
-          <div class="plant-hud plant-hud-lens" data-plant-hud="lens" role="group" aria-label={text(lang, "plant.hud.lens")} title={text(lang, "plant.hud.lens.hint")}>
-            <T as="span" k="plant.hud.lens" class="plant-lens-label" />
+      {offer && <TourLine offer onStart={onTour} onLater={onLater} />}
+      <div class="plant-side">{children}</div>
+      <div class="plant-sheet" id="plant-sheet" hidden={!open}>
+        <Section name="lens" open title={<T k="plant.hud.lens" />}>
+          <div class="plant-lens" role="group" aria-label={text(lang, "plant.hud.lens")} title={text(lang, "plant.hud.lens.hint")}>
             {plan.layout.architectures.map((a) => (
               <button
                 key={a}
@@ -120,18 +112,62 @@ export function Hud({ plan, playback, scenario, check, lens, onLens, truth, onTr
               </button>
             ))}
           </div>
+        </Section>
+        <Section name="place" title={<T k="plant.rail.run" />}>
+          <dl class="plant-facts">
+            <T as="dt" k="plant.hud.scenario" />
+            <dd>
+              <Label>{scenario}</Label>
+            </dd>
+            <T as="dt" k="plant.hud.staff" />
+            <dd data-plant-staff>
+              <Label>{onDuty(plan, t).length}</Label>
+            </dd>
+            <T as="dt" k="plant.hud.light" />
+            <dd data-plant-light={lit ? "lit" : "dim"}>
+              <T k={lit ? "plant.light.lit" : "plant.light.dim"} />
+            </dd>
+            <T as="dt" k="plant.hud.halls" />
+            <dd data-plant-halls>
+              <Label>{plan.records.map((r) => r.architecture).join(", ")}</Label>
+            </dd>
+          </dl>
+          <T as="p" k="plant.hud.layer" class="plant-note" />
+        </Section>
+        <Section name="actions" open={spec.actions.length > 0} title={<T k="plant.act.list.heading" />} aside={spec.actions.length > 0 && <Label>{spec.actions.length}</Label>}>
+          <ActionList spec={spec} playback={playback} busy={busy} onAct={onAct} />
+        </Section>
+        <Section name="truth" open={truth.on && truth.locked} title={<T k="plant.rail.truth" />} aside={truth.on && !truth.locked && <T k="plant.rail.truth.on" />}>
           <TruthControl truth={truth} onTruth={onTruth} />
-        </div>
-        <T as="p" k="plant.hud.hint" class="plant-sheet-hint" />
+        </Section>
+        <Section name="legend" title={<T k="plant.rail.legend" />} aside={<Swatches />}>
+          <Legend />
+        </Section>
+        <Section name="keys" title={<T k="plant.time.keys.label" />}>
+          <T as="p" k="plant.hud.hint" />
+          <T as="p" k="plant.time.keys" class="plant-time-keys" />
+        </Section>
+        <Section
+          name="check"
+          title={<T k="plant.hud.check" />}
+          aside={
+            <span class={`plant-check plant-check-${check}`} data-check-state={check}>
+              <T k={`check.chip.${check}`} />
+            </span>
+          }
+        >
+          <HumControl />
+        </Section>
+        {!offer && <TourLine offer={false} onStart={onTour} onLater={onLater} />}
       </div>
-    </>
+    </aside>
   );
 }
 
 /** The switch "Show what the simulation knows", off by default; the sentence of the label is under it, and the `locked` answer is said in words beside it. */
 export function TruthControl({ truth, onTruth }: { truth: TruthSwitch; onTruth: (on: boolean) => void }) {
   return (
-    <div class="plant-hud plant-hud-truth" data-plant-hud="truth" data-overlay>
+    <div class="plant-truth-control" data-overlay>
       <button type="button" data-truth-switch aria-pressed={truth.on} onClick={() => onTruth(!truth.on)}>
         <T k="plant.truth.switch" />
       </button>
@@ -139,9 +175,4 @@ export function TruthControl({ truth, onTruth }: { truth: TruthSwitch; onTruth: 
       {truth.on && truth.locked && <T as="p" k="plant.truth.locked" class="plant-truth-locked warn" data-truth-locked />}
     </div>
   );
-}
-
-/** The one line of hints under the HUD until the first move (section 2): it sits above the bottom bar. */
-export function Hint() {
-  return <T as="p" k="plant.hud.hint" class="plant-hint" />;
 }

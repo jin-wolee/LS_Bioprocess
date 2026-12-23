@@ -1,18 +1,17 @@
-import { BoxGeometry, CylinderGeometry, Group, InstancedMesh, MeshStandardMaterial } from "three";
+import { BoxGeometry, CylinderGeometry, Group, InstancedMesh } from "three";
 import type { BufferGeometry, Material } from "three";
 import type { ScenePlan } from "../../protocol.ts";
 import { CRATE, STATION } from "../dims.ts";
 import type { Layout } from "../layout.ts";
 import { STORE } from "../layout_store.ts";
-import { PALETTE } from "./floor.ts";
 import type { Labels } from "./labels.ts";
+import type { Paint } from "./paint.ts";
 import { placed } from "./place.ts";
 
 // The store of a break-out scene that does not move (docs/design/plant_ui.md section 3.2, "As built in P7c"): the lot rack with a crate for each lot (a box for a medium lot, a cylinder for a seed lot), the
 // equipment stations (a table with a tank on it) and the confirmation shelf with its boards. Built from primitives and instanced, in the style of shapes.ts; the id of each crate and station is a DOM label.
 // The tape, the links and the confirming tubes that follow the clock are motion_items.ts's. Nothing here says which item is contaminated: a crate is a crate.
 
-const standard = (color: number, roughness = 0.6, metalness = 0.05): MeshStandardMaterial => new MeshStandardMaterial({ color, roughness, metalness });
 const FRAME = 0.06;
 
 export interface StoreParts {
@@ -22,7 +21,7 @@ export interface StoreParts {
   disposables: (BufferGeometry | Material)[];
 }
 
-export const buildStore = (layout: Layout, plan: ScenePlan, labels: Labels): StoreParts => {
+export const buildStore = (layout: Layout, plan: ScenePlan, labels: Labels, paint: Paint): StoreParts => {
   const group = new Group();
   const disposables: (BufferGeometry | Material)[] = [];
   const box = new BoxGeometry(1, 1, 1);
@@ -47,21 +46,21 @@ export const buildStore = (layout: Layout, plan: ScenePlan, labels: Labels): Sto
   if (rack) {
     const f = rack.footprint;
     const tiers = Math.ceil(lots.length / STORE.crateRow);
-    const boards = add(box, standard(PALETTE.steel, 0.5, 0.2), tiers, false);
+    const boards = add(box, paint.matte("steel"), tiers, false);
     for (let t = 0; t < tiers; t++) boards.setMatrixAt(t, placed(f.x + f.w / 2, STORE.rackBoard + t * STORE.tier - FRAME / 2, f.z + f.d / 2, f.w, FRAME, f.d));
-    const posts = add(box, standard(PALETTE.steel, 0.5, 0.2), 2, false);
+    const posts = add(box, paint.matte("steel"), 2, false);
     for (const [k, x] of [f.x + FRAME / 2, f.x + f.w - FRAME / 2].entries()) posts.setMatrixAt(k, placed(x, f.h / 2, f.z + f.d / 2, FRAME, f.h, f.d));
   }
-  const boxes = add(box, standard(0xd9c7a0, 0.8), mediums.length);
+  const boxes = add(box, paint.matte("frame"), mediums.length);
   for (const [k, c] of mediums.entries()) boxes.setMatrixAt(k, placed(c.x, STORE.rackBoard + c.tier * STORE.tier + CRATE.h / 2, c.z, CRATE.w, CRATE.h, CRATE.w));
-  const jars = add(cylinder, standard(0xa9c4e0, 0.5), seeds.length);
+  const jars = add(cylinder, paint.matte("frame"), seeds.length);
   for (const [k, c] of seeds.entries()) jars.setMatrixAt(k, placed(c.x, STORE.rackBoard + c.tier * STORE.tier + CRATE.h / 2, c.z, CRATE.w / 2, CRATE.h, CRATE.w / 2));
 
   // the stations: a table top on four legs, and a tank on it
   const stations = layout.stations;
-  const tops = add(box, standard(PALETTE.bench, 0.5), stations.length);
-  const legs = add(box, standard(PALETTE.steel, 0.5, 0.2), 4 * stations.length, false);
-  const tanks = add(cylinder, standard(0xf1f4f6, 0.4, 0.1), stations.length);
+  const tops = add(box, paint.matte("bench"), stations.length);
+  const legs = add(box, paint.matte("steel"), 4 * stations.length, false);
+  const tanks = add(cylinder, paint.matte("cabinet"), stations.length);
   for (const [i, s] of stations.entries()) {
     const cx = s.x + s.w / 2;
     const cz = s.z + s.d / 2;
@@ -75,9 +74,9 @@ export const buildStore = (layout: Layout, plan: ScenePlan, labels: Labels): Sto
   if (shelf) {
     const f = shelf.footprint;
     const rows = Math.max(1, Math.ceil(shelf.slots.length / STORE.slotsPerRow));
-    const boards = add(box, standard(0xcbd8e2, 0.8), rows, false);
+    const boards = add(box, paint.matte("shelf"), rows, false);
     for (let b = 0; b < rows; b++) boards.setMatrixAt(b, placed(f.x + f.w / 2, STORE.shelfBoard + b * STORE.shelfStep - FRAME / 2, f.z + f.d / 2, f.w, FRAME, f.d));
-    const posts = add(box, standard(0x8fa3b5, 0.7), 2, false);
+    const posts = add(box, paint.matte("frame"), 2, false);
     for (const [k, x] of [f.x + FRAME / 2, f.x + f.w - FRAME / 2].entries()) posts.setMatrixAt(k, placed(x, f.h / 2, f.z + f.d / 2, FRAME, f.h, f.d));
   }
 

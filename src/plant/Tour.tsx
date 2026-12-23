@@ -8,36 +8,32 @@ import type { Tour as TourState } from "./useTour.ts";
 import { TOUR_SPEC } from "./tour.ts";
 import "./plant_tour.css";
 
-// The parts of the guided scene on the floor (docs/design/plant_ui.md section 3.5): the offer on the first entry, the button of the HUD, and the box that holds the steps. The state and the effects of the
+// The parts of the guided scene (docs/design/plant_ui.md sections 3.5 and 13.2): the line of the rail (the offer on the first entry, the button afterwards), and the box that holds the steps. The state and the effects of the
 // tour are useTour.ts's; this draws them. The box is a region that takes the focus when the tour starts, and the text of the step is in a polite live region that exists from then on, so a screen reader
 // hears each step as it changes. Back, Next (Finish on the last step) and Skip are buttons; the arrow keys and Escape do the same from useTour.
 
-/** The button of the HUD, under the browser-check chip. During a tour it begins the tour again. */
-export function TourButton({ onStart }: { onStart: () => void }) {
+/** The line of the tour in the rail (section 13.2): on a first visit the offer with its two buttons, afterwards the one button. During a tour the button begins the tour again. */
+export function TourLine({ offer, onStart, onLater }: { offer: boolean; onStart: () => void; onLater: () => void }) {
   const lang = useContext(LangContext);
+  const hint = text(lang, "plant.tour.button.hint");
+  if (!offer)
+    return (
+      <p class="plant-tour-line" data-plant-hud="tour">
+        <button type="button" data-tour-start title={hint} onClick={onStart}>
+          <T k="plant.tour.button" />
+        </button>
+      </p>
+    );
   return (
-    <div class="plant-hud plant-hud-tour" data-plant-hud="tour">
-      <button type="button" data-tour-start title={text(lang, "plant.tour.button.hint")} onClick={onStart}>
-        <T k="plant.tour.button" />
+    <p class="plant-tour-line" data-tour="offer">
+      <T k="plant.tour.offer.heading" />{" "}
+      <button type="button" data-tour-take title={hint} onClick={onStart}>
+        <T k="plant.tour.offer.take" />
+      </button>{" "}
+      <button type="button" data-tour-later onClick={onLater}>
+        <T k="plant.tour.offer.later" />
       </button>
-    </div>
-  );
-}
-
-function Offer({ tour }: { tour: TourState }) {
-  return (
-    <section class="plant-tour" data-tour="offer" aria-labelledby="plant-tour-offer-heading">
-      <T as="h2" k="plant.tour.offer.heading" id="plant-tour-offer-heading" />
-      <T as="p" k="plant.tour.offer.text" />
-      <div class="plant-tour-buttons">
-        <button type="button" data-tour-take onClick={tour.start}>
-          <T k="plant.tour.offer.take" />
-        </button>
-        <button type="button" data-tour-later onClick={tour.decline}>
-          <T k="plant.tour.offer.later" />
-        </button>
-      </div>
-    </section>
+    </p>
   );
 }
 
@@ -93,8 +89,7 @@ function Box({ tour, plan, truth, onOpen }: { tour: TourState; plan: ScenePlan; 
   );
 }
 
-/** The offer, or the box, or nothing: the item of the grid of the route that the tour occupies. */
+/** The box while a tour is on, or nothing: the column at the left of the scene (a sheet over its foot on a phone). */
 export function Tour({ tour, plan, truth, onOpen }: { tour: TourState; plan: ScenePlan; truth: Extract<TruthOverlay, { kind: "sample" }> | null; onOpen: (architecture: string) => void }) {
-  if (tour.step !== null) return <Box tour={tour} plan={plan} truth={truth} onOpen={onOpen} />;
-  return tour.offer ? <Offer tour={tour} /> : null;
+  return tour.step === null ? null : <Box tour={tour} plan={plan} truth={truth} onOpen={onOpen} />;
 }

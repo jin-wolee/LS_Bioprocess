@@ -6,8 +6,7 @@ import type { enTour } from "./en_tour.ts";
 export const koTour: Record<keyof typeof enTour, string> = {
   "plant.tour.button": "안내 둘러보기",
   "plant.tour.button.hint": "시료 하나를 따라가는 짧은 안내입니다. 채취, 측정 전의 피드, 그리고 각 기록이 남긴 내용을 봅니다.",
-  "plant.tour.offer.heading": "처음이신가요? 짧은 안내",
-  "plant.tour.offer.text": "시료 하나를 채취 순간부터 세 기록 보관실까지 따라가며, 각 기록이 채취 시각을 남겼는지, 결과를 어떤 공정 맥락에 연결했는지 확인합니다. 몇 단계뿐이고 어느 단계에서든 건너뛸 수 있습니다.",
+  "plant.tour.offer.heading": "처음이신가요? 시료 하나를 따라가 보세요.",
   "plant.tour.offer.take": "안내 둘러보기",
   "plant.tour.offer.later": "나중에",
 

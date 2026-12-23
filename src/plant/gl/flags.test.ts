@@ -7,6 +7,7 @@ import { handPlan } from "../fixture.ts";
 import { layoutOf } from "../layout.ts";
 import { buildFlagsBoard } from "./flags.ts";
 import type { Labels } from "./labels.ts";
+import { createPaint } from "./paint.ts";
 
 // P8a (ADR-0011: shape and text carry meaning, colour only repeats it): the flags board of the scene. A flag that is on is a raised block, a flag that is off is a hollow outline (it was a flat filled tile, told
 // from an on cell by its colour and its height alone), and a hall whose record has not arrived is a small flat mark. The meshes are read as the scene built them (no renderer: three.js builds them in Node).
@@ -31,7 +32,7 @@ const board = (plan: ScenePlan) => {
   const group = new Group();
   const labels = { fixed: vi.fn() } as unknown as Labels;
   const disposables: (BufferGeometry | Material)[] = [];
-  const b = buildFlagsBoard(layoutOf(plan.layout), plan, FLAGS, group, labels, disposables);
+  const b = buildFlagsBoard(layoutOf(plan.layout), plan, FLAGS, group, labels, createPaint("light"), disposables);
   const [plate, blocks, frames] = group.children as InstancedMesh[];
   return { b, plate: plate as InstancedMesh, blocks: blocks as InstancedMesh, frames: frames as InstancedMesh, labels, disposables };
 };

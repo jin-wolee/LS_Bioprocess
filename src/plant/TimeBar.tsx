@@ -11,7 +11,7 @@ import { usePlayback } from "./usePlayback.ts";
 
 // The controls of the clock (docs/design/plant_ui.md section 4.2): play and pause, the step to the previous and the next event, the four speed presets and the scrubber over the run with a tick at
 // every day boundary. DOM controls, all reachable by the keyboard; the speed and the clock reading are labels. The keys that do the same (Space, the number keys, the comma and the period, the
-// brackets) are the route's. With an object picked (P5b) the step buttons go to the previous and the next event of that object (`times`), and over the whole floor with none. The scrubber says what it is
+// brackets) are the route's, and the section Keys of the rail lists them (section 13.2). With an object picked (P5b) the step buttons go to the previous and the next event of that object (`times`), and over the whole floor with none. The scrubber says what it is
 // ("As built in S5 R3"): a visible name that is its accessible name, the clock reading beside it, a day label under the start (it names the unit), the end and every seventh day, and one sentence for the tooltip and the
 // description: the run is computed in advance up to its horizon and playback stops at the end.
 
@@ -82,10 +82,6 @@ export function TimeBar({ plan, playback, times }: { plan: ScenePlan; playback: 
           <T k="plant.time.note" />
         </span>
       </div>
-      <details class="plant-time-keys-wrap">
-        <T as="summary" k="plant.time.keys.label" />
-        <T as="p" k="plant.time.keys" class="plant-time-keys" />
-      </details>
     </div>
   );
 }

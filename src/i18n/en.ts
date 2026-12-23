@@ -36,6 +36,7 @@ export const enBase = {
   "nav.breakout": "Break-out",
   "nav.notes": "Notes",
 
+  "controls.menu": "Menu",
   "controls.site": "Explainer page",
   "controls.lang.label": "Language",
   "controls.lang.switch": "한국어",

@@ -1,0 +1,32 @@
+/* The roles of type and colour on the route of the plant (docs/design/plant_ui.md sections 13.3 and 13.4): the tokens of the explainer (site/infographic/src/style.css) with their values, in its two themes, and
+   the names the lab's shared parts use pointed at them. They hold while the plant is on the page and nowhere else, so no other screen changes. A test holds the values to the explainer's and the scene's table of
+   colours (scene_colours.ts) to these. Components use tokens only. */
+body:has(main[data-screen="plant"]) {
+  --bg: #ffffff; --surface-2: #e9efed;
+  --fg: #101c1b; --fg-2: #3b4d4b; --line: #c3cfcc; --line-2: #7d918e;
+  --pen1: #0a5aa8; --pen2: #b03a10;
+  --ok: #16703d; --ok-bg: #dff1e6; --warn: #7e4f00; --warn-bg: #f9ecc9; --dev: #b0231a; --dev-bg: #fadfdb;
+  --font-text: "Archivo", "Helvetica Neue", Arial, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, "Apple SD Gothic Neo", monospace;
+  --t-clock: 1.375rem; --t-body: 0.9375rem; --t-small: 0.8125rem; --t-label: 0.6875rem;
+  --muted: var(--fg-2); --surface: var(--bg); --border: var(--line); --accent: var(--fg); --info-bg: var(--surface-2);
+  --ok-fg: var(--ok); --warn-fg: var(--warn); --fail-fg: var(--dev); --fail-bg: var(--dev-bg);
+  font-family: var(--font-text); font-size: var(--t-body); font-variant-numeric: tabular-nums;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) body:has(main[data-screen="plant"]) {
+    --bg: #0d1416; --surface-2: #1b282b;
+    --fg: #e3ecea; --fg-2: #b3c3c1; --line: #2b3b3e; --line-2: #62797c;
+    --pen1: #6db4ff; --pen2: #ff9467;
+    --ok: #5dd08a; --ok-bg: #123222; --warn: #e8b948; --warn-bg: #3a2d0c; --dev: #ff8d84; --dev-bg: #3d1a18;
+  }
+}
+:root[data-theme="dark"] body:has(main[data-screen="plant"]) {
+  --bg: #0d1416; --surface-2: #1b282b;
+  --fg: #e3ecea; --fg-2: #b3c3c1; --line: #2b3b3e; --line-2: #62797c;
+  --pen1: #6db4ff; --pen2: #ff9467;
+  --ok: #5dd08a; --ok-bg: #123222; --warn: #e8b948; --warn-bg: #3a2d0c; --dev: #ff8d84; --dev-bg: #3d1a18;
+}
+
+/* the one rule for a literal: an id, the name of a record, a clock reading, a speed */
+main[data-screen="plant"] :is(code, .plant-label, .plant-clock, .plant-scrub-reading, .plant-speeds button, .plant-lens button, .plant-object-list [data-label], .plant-record-head [data-label], .plant-tour-table th [data-label], .plant-record .lg-svg text) { font-family: var(--font-mono); }

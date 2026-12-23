@@ -1,8 +1,11 @@
 import { Vector3 } from "three";
 import type { PerspectiveCamera } from "three";
-import { BOARD, PLINTH, boardPoint } from "../dims.ts";
+import { BOARD, PLINTH, boardPoint, vesselShape } from "../dims.ts";
 import { boardId } from "../board.ts";
+import { roomFor } from "../label_room.ts";
+import type { LabelBox } from "../label_room.ts";
 import type { Layout } from "../layout.ts";
+import { LENS } from "../overview.ts";
 import type { ScenePlan } from "../../protocol.ts";
 import { STAFF_HEAD } from "./motion_staff.ts";
 
@@ -18,6 +21,10 @@ export interface Labels {
   boards(boards: readonly { rows: readonly string[]; more: number }[]): void;
   /** Labels that stay where they are put (the names and halls of the flags board, P6b): one element for each, known to the style sheet by its kind (`plant-label-<kind>`). */
   fixed(items: readonly { text: string; kind: string; x: number; y: number; z: number }[]): void;
+  /** The vessels that wear their id (indices into the plan's `units`, plant_ui.md section 13.5); the others wear none. */
+  vessels(tagged: readonly number[]): void;
+  /** The id of the tube or the figure the pointer is on, over the place given; null when it is on neither. */
+  pointer(id: string | null, at?: { x: number; y: number; z: number }): void;
   /** Where the figures of the staff are (in the order of the plan's `staff`; an operator who is off duty has x and z that are NaN): their id tags follow them. */
   follow(places: readonly { x: number; z: number }[]): void;
   /** The labels of the truth overlay (P5b): one element over each place given, which the caller fills; null removes them. Returns the elements, in the order of the places. */
@@ -35,7 +42,13 @@ export interface TubeLabels {
   setWords(words: { detected: string; not_detected: string }): void;
 }
 
-/** The labels of the plant: the range of unit ids over each bay, the id of each analyzer, the architecture of each record hall, and the id of each operator, which follows the figure. */
+/** Metres: the id of a vessel of the front row stands before it on the plinth, that of a row behind over the vessel, clear of a beacon, so that no id stands on another vessel. */
+const VESSEL_LABEL = { before: 0.55, over: 0.95 };
+const NEAR = 11 * LENS; // metres: within it a sign shows its small print
+const FAR = 120; // metres: beyond it a label is not drawn (the opening camera of the largest plant stands about 60 m away)
+
+/** The labels of the plant: the range of unit ids at the front of each bay, the id of each analyzer, the architecture of each record hall, the id of a vessel in a state worth reading, and the id of each operator,
+ *  which follows the figure and shows when the camera is near. */
 export const buildLabels = (host: HTMLElement, layout: Layout, plan: ScenePlan): Labels => {
   const layer = document.createElement("div");
   layer.className = "plant-labels";
@@ -43,7 +56,7 @@ export const buildLabels = (host: HTMLElement, layout: Layout, plan: ScenePlan):
   host.appendChild(layer);
 
   // `clamp`: a label that grows upward from its place (the sign of a hall, with the flags it has on) is kept inside the layer instead of being cut at the top of the view (P8a); `h` is its height, measured when it changes
-  type Item = { el: HTMLElement; at: Vector3; on: boolean; clamp?: boolean; h?: number };
+  type Item = { el: HTMLElement; at: Vector3; on: boolean; clamp?: boolean; h?: number; w?: number; box?: LabelBox | null };
   const items: Item[] = [];
   const add = (text: string, kind: string, x: number, y: number, z: number, on = true): Item => {
     const el = document.createElement("span");
@@ -59,9 +72,17 @@ export const buildLabels = (host: HTMLElement, layout: Layout, plan: ScenePlan):
     const own = plan.units.filter((u) => u.bay === b.index + 1);
     const first = own[0];
     const last = own[own.length - 1];
-    if (first && last) add(first === last ? first.id : `${first.id} – ${last.id}`, "bay", b.footprint.x + b.footprint.w / 2, 2.4, b.footprint.z);
+    // on the front edge of the plinth, as a caption under the bay
+    if (first && last) add(first === last ? first.id : `${first.id} – ${last.id}`, "bay", b.footprint.x + b.footprint.w / 2, 0, b.footprint.z + b.footprint.d + 0.9);
   }
-  for (const a of layout.analyzers) add((plan.analyzers[a.index] as { id: string }).id, "analyzer", a.x, 2.7, a.z);
+  const vessels = layout.vessels.map((v) => {
+    const { radius, height } = vesselShape((layout.bays[v.bay] as { profile: string }).profile);
+    const front = !layout.vessels.some((o) => o.bay === v.bay && o.x === v.x && o.z > v.z);
+    const at = front ? { y: PLINTH, z: v.z + radius + VESSEL_LABEL.before } : { y: PLINTH + height + VESSEL_LABEL.over, z: v.z };
+    return add((plan.units[v.unit] as { id: string }).id, "vessel", v.x, at.y, at.z, false);
+  });
+  const pointed = add("", "pointer", 0, 0, 0, false);
+  const analyzers = layout.analyzers.map((a) => add((plan.analyzers[a.index] as { id: string }).id, "analyzer", a.x, 2.7, a.z));
   // a hall sign has two parts: the id (always) and the flags on (when the record has arrived and the camera is near); the lens hall wears a mark in front of its id
   const signs = layout.halls.map((h) => {
     const item = add("", "hall", h.footprint.x + h.footprint.w / 2, h.footprint.h + 0.35, h.footprint.z + 0.2);
@@ -96,20 +117,28 @@ export const buildLabels = (host: HTMLElement, layout: Layout, plan: ScenePlan):
   const v = new Vector3();
   const place = (camera: PerspectiveCamera, width: number, height: number, item: Item): void => {
     const { el, at, on } = item;
+    item.box = null;
+    if (!on) {
+      if (el.style.visibility !== "hidden") el.style.visibility = "hidden";
+      return;
+    }
     v.copy(at).project(camera);
     const distance = camera.position.distanceTo(at);
-    const far = distance > 45;
-    const near = distance < 16 ? "1" : "0";
+    const far = distance > FAR;
+    const near = distance < NEAR ? "1" : "0";
     if (el.dataset.near !== near) {
       el.dataset.near = near;
       delete item.h;
+      delete item.w;
     }
-    const hidden = !on || v.z > 1 || far || Math.abs(v.x) > 1.1 || Math.abs(v.y) > 1.1;
+    const hidden = v.z > 1 || far || Math.abs(v.x) > 1.1 || Math.abs(v.y) > 1.1;
     el.style.visibility = hidden ? "hidden" : "visible";
     if (hidden) return;
     let y = (-v.y * 0.5 + 0.5) * height;
     if (item.clamp) y = Math.max(y, (item.h ??= el.offsetHeight) + 4);
-    el.style.transform = `translate(${((v.x * 0.5 + 0.5) * width).toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
+    const x = (v.x * 0.5 + 0.5) * width;
+    item.box = { x, y, w: 0, h: 0 };
+    el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
   };
   return {
     tubes(count) {
@@ -171,6 +200,7 @@ export const buildLabels = (host: HTMLElement, layout: Layout, plan: ScenePlan):
         sign.flags.textContent = record ? (record.flags_on.length === 0 ? "–" : record.flags_on.join(" · ")) : "";
         sign.item.el.dataset.lens = sign.architecture === lens ? "1" : "0";
         delete sign.item.h;
+        delete sign.item.w;
       }
     },
     fixed(list) {
@@ -187,6 +217,14 @@ export const buildLabels = (host: HTMLElement, layout: Layout, plan: ScenePlan):
         rows.replaceChildren(...lines.map((line) => Object.assign(document.createElement("span"), { textContent: line })));
       }
     },
+    vessels(tagged) {
+      for (const [i, item] of vessels.entries()) item.on = tagged.includes(i);
+    },
+    pointer(id, at) {
+      pointed.on = id !== null && at !== undefined;
+      if (id !== null && pointed.el.textContent !== id) pointed.el.textContent = id;
+      if (at) pointed.at.set(at.x, at.y, at.z);
+    },
     follow(places) {
       for (const [i, item] of staff.entries()) {
         const p = places[i];
@@ -197,6 +235,10 @@ export const buildLabels = (host: HTMLElement, layout: Layout, plan: ScenePlan):
     update(camera, width, height) {
       for (const item of items) place(camera, width, height, item);
       for (const item of absences) place(camera, width, height, item);
+      // the names of the halls (the lens first) and of the analyzers give way to one another in a small scene; a size is read once, when the label changes
+      const crowd = [...signs.map((s) => s.item)].sort((a, b) => Number(b.el.dataset.lens) - Number(a.el.dataset.lens)).concat(analyzers);
+      const room = roomFor(crowd.map((item) => (item.box ? { ...item.box, w: (item.w ??= item.el.offsetWidth), h: (item.h ??= item.el.offsetHeight) } : null)));
+      for (const [i, item] of crowd.entries()) if (item.box && !room[i]) item.el.style.visibility = "hidden";
     },
     dispose() {
       layer.remove();

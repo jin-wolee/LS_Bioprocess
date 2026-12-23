@@ -9,7 +9,7 @@ import json
 
 from qa_lab_helpers import served_path
 from qa_plant_a11y_helpers import hum_problems, reduced_problems
-from qa_plant_browser import settle, state, wait_scene
+from qa_plant_browser import settle, show_control, state, wait_scene
 from qa_plant_drill import open_link
 from qa_plant_helpers import DEFAULT_OBJECTS, PLANT_VIEWPORTS, TOUR_SEEN_JS, split_requests
 
@@ -89,6 +89,7 @@ def hum_check(browser, url: str, busy_link: str) -> list[str]:
         wait_scene(page)
         made_before = page.evaluate("window.__audio")
         pressed_before = page.get_attribute("[data-hum]", "aria-pressed") == "true"
+        show_control(page, "[data-hum]")
         page.focus("[data-hum]")
         page.keyboard.press("Enter")
         page.wait_for_selector("[data-hum][aria-pressed=true]", timeout=5_000)

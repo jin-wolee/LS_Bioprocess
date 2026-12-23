@@ -17,7 +17,7 @@ from pathlib import Path
 from qa_checks import Result, first_line
 from qa_lab_browser import set_lang
 from qa_lab_conditions import load_average, of_page, problems as conditions_problems, summary as conditions_summary
-from qa_plant_browser import FRAMES_JS, LIST_JS, RECORD_PLANT_JS, pause, plant_messages, seek, settle, state, wait_scene
+from qa_plant_browser import FRAMES_JS, LIST_JS, RECORD_PLANT_JS, hud_click, pause, plant_messages, seek, settle, state, wait_scene
 from qa_plant_drill import open_link
 from qa_plant_helpers import FRAMES_MEASURED, PLANT_VIEWPORTS, plan_from_messages
 from qa_plant_motion import play_frames
@@ -55,7 +55,7 @@ def overlay(page, plan, case: str, problems: list[str], lang: str, first: bool) 
         problems.append(f"{tag}: data-plant-breakout is written while the switch is off")
     if first and any(m["data"]["type"] == "plant_truth_view" for m in plant_messages(page)):
         problems.append(f"{tag}: a plant_truth_view arrived before the switch was pressed")
-    page.click("[data-truth-switch]")
+    hud_click(page, "[data-truth-switch]")
     page.wait_for_function("() => !!document.querySelector('#plant').dataset.plantBreakout", timeout=60_000)
     problems += [f"{tag}: {p}" for p in ask_problems(asked if first else [], sent_picks(page.evaluate("window.__plantSent"))[len(asked):])]
     view = next((m["data"]["view"] for m in plant_messages(page) if m["data"]["type"] == "plant_truth_view" and m["data"]["view"]["kind"] == "breakout"), None)
@@ -69,7 +69,7 @@ def overlay(page, plan, case: str, problems: list[str], lang: str, first: bool) 
         settle(page, 4)
         problems += [f"{tag}: {p}" for p in breakout_problems(page.get_attribute("#plant", "data-plant-breakout"), plan, view, int(state(page)["t"]))]
     problems += [f"{tag}: {p}" for p in label_problems(page.evaluate(ELEMENTS_JS), LABEL[lang], SHORT[lang])]
-    page.click("[data-truth-switch]")
+    hud_click(page, "[data-truth-switch]")
     page.wait_for_function("() => document.querySelector('#plant').dataset.plantBreakout === undefined", timeout=10_000)
     if page.evaluate(ELEMENTS_JS) and len(page.evaluate(ELEMENTS_JS)) != 1:
         problems.append(f"{tag}: {len(page.evaluate(ELEMENTS_JS))} elements stay marked data-overlay after the switch is off, expected the switch's own")
@@ -81,13 +81,13 @@ def shots(page, plan, case: str, out: Path, lang: str, truth: bool) -> None:
     seek(page, instants_of(plan)["results"])
     settle(page, 4)
     if truth:
-        page.click("[data-truth-switch]")
+        hud_click(page, "[data-truth-switch]")
         page.wait_for_function("() => !!document.querySelector('#plant').dataset.plantBreakout", timeout=60_000)
     page.evaluate("document.querySelector('.plant-wrap').scrollIntoView({block: 'start'})")
     page.wait_for_timeout(1500)
     page.screenshot(path=str(out / f"{case}{'_truth' if truth else ''}_1280x720_{lang}.png"))
     if truth:
-        page.click("[data-truth-switch]")
+        hud_click(page, "[data-truth-switch]")
         page.wait_for_function("() => document.querySelector('#plant').dataset.plantBreakout === undefined", timeout=10_000)
 
 

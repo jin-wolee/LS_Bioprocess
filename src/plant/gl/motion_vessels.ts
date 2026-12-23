@@ -1,53 +1,37 @@
-import { BoxGeometry, Color, ConeGeometry, CylinderGeometry, MeshBasicMaterial, MeshStandardMaterial, OctahedronGeometry, SphereGeometry, TorusGeometry } from "three";
+import { BoxGeometry, ConeGeometry, CylinderGeometry, OctahedronGeometry, SphereGeometry, TorusGeometry } from "three";
 import type { BufferGeometry, Group, Material } from "three";
 import type { Layout } from "../layout.ts";
 import type { SceneState } from "../scene_at.ts";
-import type { ScenePlan } from "../../protocol.ts";
-import { PALETTE } from "./floor.ts";
+import type { Paint } from "./paint.ts";
 import { PLINTH, vesselShape } from "./shapes.ts";
-import type { Built } from "./shapes.ts";
 import { makePool } from "./pool.ts";
 
-// The reactors that follow the clock (docs/design/plant_ui.md sections 3.2 and 4.3): the lamp on each vessel, the liquid that is there while it runs and gone when it is harvested, the tint of the jacket
-// after a temperature shift, the feed line and its operator ring, the alarm and signal beacons, and the tags (stopped, deviation, volume cap). Shape carries the meaning and colour repeats it: a
-// harvested vessel is empty, an alarm is a spike and a signal a ball, each tag has its own shape.
+// The reactors that follow the clock (docs/design/plant_ui.md sections 3.2, 4.3 and 13.4): the culture that is there while a vessel runs and gone when it is idle or harvested, the collar after a temperature
+// shift, the feed line and its operator ring, the alarm and signal beacons, and the tags (stopped, deviation, a draw skipped at the volume cap). Shape carries the meaning and colour repeats it: an alarm is a
+// spike and a signal a ball, each tag has its own shape. What is no state worth a look is neutral.
 
-const LAMP = { idle: PALETTE.lampIdle, running: PALETTE.lampRunning, harvested: PALETTE.lampEnded, stopped: 0xb5483f } as const;
-const LIQUID_LEVEL = 0.78; // of the height of the vessel
+const LEVEL = 0.74; // of the height of the vessel: the surface of the culture
 const FEED_TOP = 2.8; // metres: where the feed line comes from
-const WARM = new Color(0xffc48a);
-const PLAIN = new Color(0xffffff);
 
-export const buildVesselMotion = (layout: Layout, plan: ScenePlan, group: Group, jackets: Built["jackets"], disposables: (BufferGeometry | Material)[]): ((state: SceneState) => void) => {
+export const buildVesselMotion = (layout: Layout, group: Group, paint: Paint, disposables: (BufferGeometry | Material)[]): ((state: SceneState) => void) => {
   const n = layout.vessels.length;
-  const geometry = <G extends BufferGeometry>(g: G): G => {
-    disposables.push(g);
-    return g;
+  const keep = <D extends BufferGeometry | Material>(d: D): D => {
+    disposables.push(d);
+    return d;
   };
-  const basic = (color: number): MeshBasicMaterial => {
-    const m = new MeshBasicMaterial({ color });
-    disposables.push(m);
-    return m;
-  };
-  const standard = (color: number): MeshStandardMaterial => {
-    const m = new MeshStandardMaterial({ color, roughness: 0.5 });
-    disposables.push(m);
-    return m;
-  };
-  const lamps = makePool(geometry(new SphereGeometry(0.09, 10, 8)), basic(0xffffff), n, { colored: true });
-  const liquid = makePool(geometry(new CylinderGeometry(1, 1, 1, 18)), standard(0x7fc8c0), n);
-  const alarms = makePool(geometry(new ConeGeometry(0.14, 0.5, 8)), basic(0xd9372b), n);
-  const signals = makePool(geometry(new SphereGeometry(0.17, 12, 8)), basic(0xe0a02e), n);
-  const feeds = makePool(geometry(new BoxGeometry(0.05, 1, 0.05)), basic(0xe0a02e), n);
-  const rings = makePool(geometry(new TorusGeometry(1, 0.05, 6, 28).rotateX(Math.PI / 2)), basic(0x2f6fb0), n);
-  const stopped = makePool(geometry(new BoxGeometry(0.34, 0.22, 0.03)), basic(0xb5483f), n);
-  const deviations = makePool(geometry(new OctahedronGeometry(0.13)), basic(0xe0a02e), n);
-  const caps = makePool(geometry(new CylinderGeometry(0.14, 0.14, 0.03, 14).rotateX(Math.PI / 2)), basic(0x6b4fa0), n);
-  const pools = [lamps, liquid, alarms, signals, feeds, rings, stopped, deviations, caps];
+  const culture = makePool(keep(new CylinderGeometry(1, 1, 1, 24)), keep(paint.matte("culture")), n);
+  const collars = makePool(keep(new CylinderGeometry(1, 1, 0.07, 24)), keep(paint.flat("ink2")), n);
+  const alarms = makePool(keep(new ConeGeometry(0.16, 0.6, 12)), keep(paint.flat("dev")), n);
+  const signals = makePool(keep(new SphereGeometry(0.18, 16, 12)), keep(paint.flat("warn")), n);
+  const feeds = makePool(keep(new BoxGeometry(0.05, 1, 0.05)), keep(paint.flat("ink")), n);
+  const rings = makePool(keep(new TorusGeometry(1, 0.05, 6, 32).rotateX(Math.PI / 2)), keep(paint.flat("ink")), n);
+  const stopped = makePool(keep(new BoxGeometry(0.5, 0.32, 0.04)), keep(paint.flat("dev")), n);
+  const deviations = makePool(keep(new OctahedronGeometry(0.17)), keep(paint.flat("warn")), n);
+  const caps = makePool(keep(new CylinderGeometry(0.17, 0.17, 0.04, 18).rotateX(Math.PI / 2)), keep(paint.flat("warn")), n);
+  const pools = [culture, collars, alarms, signals, feeds, rings, stopped, deviations, caps];
   for (const p of pools) group.add(p.mesh);
 
   const shapes = layout.vessels.map((v) => vesselShape((layout.bays[v.bay] as { profile: string }).profile));
-  let tinted = plan.units.map(() => false);
 
   return (state) => {
     for (const p of pools) p.begin();
@@ -55,27 +39,19 @@ export const buildVesselMotion = (layout: Layout, plan: ScenePlan, group: Group,
       const s = state.vessels[i];
       const { radius, height } = shapes[i] as { radius: number; height: number };
       if (!s) continue;
-      lamps.put(v.x, PLINTH + height * 0.92, v.z + radius + 0.02, 1, 1, 1, 0, LAMP[s.lamp]);
-      if (s.lamp === "running" || s.lamp === "stopped") liquid.put(v.x, PLINTH + (height * LIQUID_LEVEL) / 2 + 0.02, v.z, radius * 0.86, height * LIQUID_LEVEL, radius * 0.86);
-      if (s.beacon === "alarm") alarms.put(v.x, PLINTH + height + 0.4, v.z);
-      else if (s.beacon === "signal") signals.put(v.x, PLINTH + height + 0.35, v.z);
+      const top = PLINTH + height;
+      if (s.lamp === "running" || s.lamp === "stopped") culture.put(v.x, PLINTH + (height * LEVEL) / 2 + 0.01, v.z, radius * 0.93, height * LEVEL, radius * 0.93);
+      if (s.shifted) collars.put(v.x, PLINTH + height * 0.2, v.z, radius + 0.025, 1, radius + 0.025);
+      if (s.beacon === "alarm") alarms.put(v.x, top + 0.55, v.z);
+      else if (s.beacon === "signal") signals.put(v.x, top + 0.42, v.z);
       if (s.feed) {
-        const top = PLINTH + height;
         feeds.put(v.x, (top + FEED_TOP) / 2, v.z, 1, FEED_TOP - top, 1);
         if (s.feed.scripted) rings.put(v.x, PLINTH + 0.1, v.z, radius + 0.12, 1, radius + 0.12);
       }
-      if (s.lamp === "stopped") stopped.put(v.x - 0.22, PLINTH + height + 0.18, v.z + radius + 0.05);
-      if (s.deviation) deviations.put(v.x + 0.26, PLINTH + height * 0.6, v.z + radius + 0.1);
-      if (s.capTag) caps.put(v.x, PLINTH + 0.3, v.z + radius + 0.22);
+      if (s.lamp === "stopped") stopped.put(v.x, PLINTH + height * 0.5, v.z + radius + 0.05);
+      if (s.deviation) deviations.put(v.x + radius * 0.75, top + 0.2, v.z + radius * 0.6);
+      if (s.capTag) caps.put(v.x, PLINTH + 0.3, v.z + radius + 0.1);
     }
     for (const p of pools) p.end();
-    // the jacket: tinted from the temperature shift on
-    const now = state.vessels.map((s) => s.shifted);
-    for (const [i, j] of jackets.entries()) {
-      if (tinted[i] === now[i]) continue;
-      j.mesh.setColorAt(j.index, now[i] ? WARM : PLAIN);
-      if (j.mesh.instanceColor) j.mesh.instanceColor.needsUpdate = true;
-    }
-    tinted = now;
   };
 };

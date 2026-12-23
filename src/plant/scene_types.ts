@@ -1,5 +1,6 @@
 import type { Layout } from "./layout.ts";
 import type { Playback } from "./playback.ts";
+import type { Theme } from "./scene_colours.ts";
 import type { ItemKind, ObjectKind, Picked } from "./view.ts";
 import type { ScenePlan, TruthPlaceholder } from "../protocol.ts";
 import type { BreakoutTruth } from "./breakout_at.ts";
@@ -15,6 +16,8 @@ export interface SceneOptions {
   layout: Layout;
   plan: ScenePlan;
   tier: Tier;
+  /** The theme of the page: the set of colours of the scene (scene_colours.ts). */
+  theme: Theme;
   /** The clock: the frame loop gives it the wall seconds of each frame and draws `sceneAt` at the instant it reads (docs/design/plant_ui.md section 4.2). */
   playback: Playback;
   /** Reduced motion: the camera cuts and the avatar steps without a glide. */
@@ -72,6 +75,10 @@ export interface Scene {
   setHalls(records: ScenePlan["records"]): void;
   /** Changes the hall the record panel reads. */
   setLens(architecture: string): void;
+  /** Recolours the scene in place. */
+  setTheme(theme: Theme): void;
+  /** The object whose button in the objects list has the focus (its key), or null: a reactor wears its id while it has. */
+  point(key: string | null): void;
   /** Frees the GL context, the listeners and the labels. */
   dispose(): void;
 }

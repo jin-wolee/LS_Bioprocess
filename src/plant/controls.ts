@@ -21,7 +21,10 @@ const STEP = 0.12; // radians a key press (and a repeat)
 const clamp = (v: number, [lo, hi]: readonly [number, number]): number => Math.min(hi, Math.max(lo, v));
 
 export const drag = (v: View, dx: number, dy: number): View => ({ ...v, yaw: v.yaw - dx * DRAG, pitch: clamp(v.pitch + dy * DRAG, LIMITS.pitch) });
-export const zoom = (v: View, delta: number): View => ({ ...v, dist: clamp(v.dist * Math.exp(delta * WHEEL), LIMITS.dist) });
+/** Nearer or farther, within the limits of the zoom; a camera that stands beyond the far one (the opening view of a large floor or of a narrow window) comes nearer from where it is and goes no farther. */
+export const zoom = (v: View, delta: number): View => ({ ...v, dist: clamp(v.dist * Math.exp(delta * WHEEL), [LIMITS.dist[0], Math.max(LIMITS.dist[1], v.dist)]) });
+/** The view a share `f` of the way to another: what the camera shows while it goes from the opening view to the walker, or to an object it is brought to. */
+export const toward = (from: View, to: View, f: number): View => ({ yaw: from.yaw + (to.yaw - from.yaw) * f, pitch: from.pitch + (to.pitch - from.pitch) * f, dist: from.dist + (to.dist - from.dist) * f });
 export const turn = (v: View, direction: 1 | -1): View => ({ ...v, yaw: v.yaw + direction * STEP });
 export const tilt = (v: View, direction: 1 | -1): View => ({ ...v, pitch: clamp(v.pitch + direction * STEP, LIMITS.pitch) });
 

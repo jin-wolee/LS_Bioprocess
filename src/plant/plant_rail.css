@@ -1,0 +1,113 @@
+/* The rail of the plant (docs/design/plant_ui.md section 13.2): margin text on the ground of the page behind one hairline, no card. Its head (the clock, the run state, the button that closes it), the offer of
+   the tour, the panel or the record that is open, and the sections. It widens while a record is open. On a phone its head stands under the scene, and the sections or a panel take a row between the two. */
+.plant-rail { grid-area: 1 / 3; width: 19rem; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; padding: 0 1rem 1rem; border-left: 1px solid var(--line); background: var(--bg); font-size: var(--t-small); line-height: 1.45; }
+.plant-rail:has(.plant-panel) { width: 21rem; }
+.plant-rail:has(.plant-record) { width: 27rem; }
+.plant-rail:has(.plant-record[data-record-truth="on"]) { width: min(50rem, 56vw); }
+.plant-rail > * { flex: 0 0 auto; }
+.plant-rail-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; padding: .7rem 0 .6rem; }
+.plant-rail-head p { margin: 0; }
+.plant-clock { font-size: var(--t-clock); font-weight: 600; line-height: 1.2; white-space: nowrap; }
+.plant-run-state { grid-row: 2; color: var(--fg-2); }
+.plant-rail-toggle { grid-column: 2; grid-row: 1; min-width: 30px; padding: 2px 6px; border-color: transparent; }
+.plant-rail-word { display: none; }
+.plant-recomputing { grid-column: 1 / -1; color: var(--fg-2); }
+.plant-recomputing:not(:empty) { margin-top: .4rem; }
+.plant-ring { display: inline-block; width: 11px; height: 11px; border: 2px solid var(--line-2); border-top-color: var(--fg); border-radius: 50%; vertical-align: -1px; }
+@media (prefers-reduced-motion: no-preference) { .plant-ring { animation: plant-spin 0.9s linear infinite; } }
+@media (prefers-reduced-motion: reduce) { .plant-ring { display: none; } }
+@keyframes plant-spin { to { transform: rotate(360deg); } }
+/* closed: a strip with the button, unless a panel or a record is open in it */
+@media (min-width: 600px) {
+  .plant-rail[data-rail="closed"]:not(:has(.plant-side > *)) { width: 3rem; padding: 0 .4rem; overflow: hidden; }
+  .plant-rail[data-rail="closed"]:not(:has(.plant-side > *)) .plant-rail-head { display: block; }
+  .plant-rail[data-rail="closed"]:not(:has(.plant-side > *)) :is(.plant-clock, .plant-run-state, .plant-recomputing, .plant-tour-line) { display: none; }
+}
+
+.plant-sheet[hidden] { display: none; }
+.plant-section { border-top: 1px solid var(--line); }
+.plant-section > summary { display: flex; align-items: center; gap: .5rem; padding: .5rem 0; cursor: pointer; font-weight: 600; list-style: none; }
+.plant-section > summary::-webkit-details-marker { display: none; }
+.plant-section > summary::before { content: ""; flex: 0 0 auto; width: 0; height: 0; border: 4px solid transparent; border-left-color: var(--line-2); margin-right: -2px; }
+.plant-section[open] > summary::before { border-left-color: transparent; border-top-color: var(--line-2); margin: 4px 0 0 -2px; }
+.plant-section > summary:hover::before { border-left-color: var(--fg); }
+.plant-section[open] > summary:hover::before { border-left-color: transparent; border-top-color: var(--fg); }
+.plant-section-aside { margin-left: auto; font-weight: 400; color: var(--fg-2); }
+.plant-section-body { padding: 0 0 .75rem; }
+.plant-section-body > p { margin: 0 0 .5rem; }
+.plant-note, .plant-act-empty { color: var(--fg-2); }
+.plant-check { font-weight: 600; }
+.plant-check-identical { color: var(--ok); }
+.plant-check-failed { color: var(--dev); text-decoration: underline; }
+.plant-check-pending, .plant-check-error { color: var(--warn); }
+
+.plant-lens { display: flex; flex-wrap: wrap; gap: 4px; }
+.plant-lens button { padding: 2px 5px; }
+.plant-lens:has(button:nth-child(4)) button { font-size: var(--t-label); } /* the records of a break-out case have long names */
+.plant-truth-control { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.plant-overlay-label { display: block; color: var(--fg-2); font-weight: 400; font-size: var(--t-small); }
+.plant-label .plant-overlay-label { font-family: var(--font-text); font-size: var(--t-label); }
+.plant-truth-locked { margin: 4px 0 0; }
+.plant-tour-line { margin: 0; padding: .6rem 0; border-top: 1px solid var(--line); }
+
+/* the legend: a line for each colour, with the shapes that wear it */
+.plant-swatches { display: inline-flex; gap: 3px; vertical-align: middle; }
+.plant-swatches span { width: 10px; height: 10px; }
+.plant-legend-list { margin: 0; }
+.plant-legend-list > div { padding: .35rem 0; }
+.plant-legend-list dt { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-weight: 600; }
+.plant-shapes { display: inline-flex; gap: 5px; }
+.plant-legend-list dd { margin: 0; color: var(--fg-2); }
+[data-swatch="pen1"] { background: var(--pen1); }
+[data-swatch="pen2"] { background: var(--pen2); }
+[data-swatch="ok"] { background: var(--ok); }
+[data-swatch="warn"] { background: var(--warn); }
+[data-swatch="dev"] { background: var(--dev); }
+[data-legend="pen1"] dt { color: var(--pen1); }
+[data-legend="pen2"] dt { color: var(--pen2); }
+[data-legend="ok"] dt { color: var(--ok); }
+[data-legend="warn"] dt { color: var(--warn); }
+[data-legend="dev"] dt { color: var(--dev); }
+.plant-vessel-sample { width: 10px; height: 14px; border: 1px solid var(--line-2); }
+.plant-vessel-sample[data-full="1"] { background: linear-gradient(to top, var(--line-2) 75%, transparent 75%); }
+
+/* the panel of the picked object and the record of a card */
+.plant-side:empty { display: none; }
+.plant-record, .plant-panel { padding: 0 0 1rem; border-top: 1px solid var(--line); }
+.plant-record:focus, .plant-panel:focus { outline: none; }
+.plant-record:focus-visible .plant-record-head, .plant-panel:focus-visible .plant-record-head { box-shadow: none; outline: 2px solid var(--fg); outline-offset: 2px; }
+.plant-record-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: .6rem 0 .4rem; }
+.plant-record-head h2 { margin: 0; font-size: var(--t-body); font-weight: 650; overflow-wrap: anywhere; }
+.plant-record-close { flex: 0 0 auto; min-width: 30px; border-color: transparent; font-size: var(--t-body); line-height: 1; }
+.plant-record-lead, .plant-record-status { color: var(--fg-2); margin: 4px 0; }
+.plant-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px 12px; margin: 0 0 .5rem; }
+.plant-facts dt { color: var(--fg-2); }
+.plant-facts dd { margin: 0; overflow-wrap: anywhere; }
+.plant-panel h3, .plant-truth-block h3, .plant-drill h3 { font-size: var(--t-small); font-weight: 650; margin: .75rem 0 2px; overflow-wrap: anywhere; }
+.plant-panel .plant-object-list { margin: 2px 0; gap: 4px; }
+.plant-panel .plant-object-list button { min-height: 24px; padding: 0 7px; }
+.plant-panel-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: .6rem 0 2px; }
+.plant-panel-lens { margin: 0; }
+.plant-visits, .plant-window-list { margin: 4px 0; padding-left: 1.2em; }
+.plant-truth-block .lg-truth { border: 0; padding: 0; }
+.plant-truth-block { border: 1px dashed var(--line-2); padding: 2px 10px 8px; margin: 8px 0; }
+.plant-record-body[data-truth-layout="beside"] { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 4px 12px; align-items: start; }
+.plant-drill { margin-top: .75rem; }
+.plant-drill-link { display: inline-block; padding: 2px 0; }
+@media (max-width: 899px) {
+  .plant-record-body[data-truth-layout="beside"] { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 599px) {
+  .plant-rail { display: contents; }
+  .plant-rail-head { grid-area: 3 / 1; display: flex; flex-wrap: wrap; align-items: center; gap: 0 .75rem; padding: 4px .75rem; border-top: 1px solid var(--line); font-size: var(--t-small); }
+  .plant-clock { font-size: var(--t-body); }
+  .plant-rail-toggle { margin-left: auto; padding: 2px 9px; border-color: var(--line-2); }
+  .plant-rail-arrow { display: none; }
+  .plant-rail-word { display: inline; }
+  .plant-recomputing:not(:empty) { flex: 1 0 100%; margin: 0; }
+  .plant-tour-line { font-size: var(--t-small); padding: 4px .75rem; }
+  .plant-rail > .plant-tour-line { grid-area: 4 / 1; }
+  .plant-sheet, .plant-side { grid-area: 2 / 1; max-height: 22rem; overflow-y: auto; padding: 0 .75rem .5rem; background: var(--bg); border-top: 1px solid var(--line); font-size: var(--t-small); line-height: 1.45; }
+  .plant-side > * { border-top: 0; }
+}

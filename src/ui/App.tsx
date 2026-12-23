@@ -63,6 +63,11 @@ export function App({ worker }: { worker: Worker }) {
   const [lang, setLang] = useState<Lang>(savedLang);
   const [theme, setTheme] = useState<Theme>("auto");
   const [route, setRoute] = useState<Route>(() => parseHash(window.location.hash));
+  // the plant has one header row (plant_ui.md section 13.2): where the window is narrow, a button of that route opens the controls
+  const [menu, setMenu] = useState(false);
+  const menuKey = (event: KeyboardEvent): void => {
+    if (event.key === "Escape") setMenu(false);
+  };
   const [form, setForm] = useState<Form | null>(null);
   const previousScreen = useRef(route.screen);
   const [linkEngine, setLinkEngine] = useState<string | null>(null);
@@ -268,7 +273,12 @@ export function App({ worker }: { worker: Worker }) {
             </a>
           ))}
         </nav>
-        <div class="controls">
+        {route.screen === "plant" && (
+          <button id="header-menu" type="button" aria-expanded={menu} aria-controls="header-controls" onKeyDown={menuKey} onClick={() => setMenu(!menu)}>
+            <T k="controls.menu" />
+          </button>
+        )}
+        <div class="controls" id="header-controls" data-menu={menu ? "open" : "closed"} onKeyDown={menuKey}>
           <SiteLink />
           <button id="lang-toggle" type="button" lang={other} aria-label={text(lang, "controls.lang.label")} onClick={() => setLang(other)}>
             <T k="controls.lang.switch" />

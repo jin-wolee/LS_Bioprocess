@@ -37,6 +37,7 @@ const koBase: Record<keyof typeof enBase, string> = {
   "nav.breakout": "역추적",
   "nav.notes": "노트",
 
+  "controls.menu": "메뉴",
   "controls.site": "해설 페이지",
   "controls.lang.label": "언어",
   "controls.lang.switch": "English",

@@ -7,7 +7,8 @@ import type { CardView } from "./halls_at.ts";
 export const MAX_DRAWN = 4;
 
 export interface CardLook {
-  /** A bit for each slot, the unit first (bit 0 the unit, 1 sampled_at, 2 the context, 3 the value), set where the record stores the field. */
+  /** A bit for each slot, the unit first (bit 0 the unit, 1 sampled_at, 2 the context, 3 the value), set where the record stores the field; and bit 4 where the context is joined by the time of the
+   *  measurement and not of the draw (plant_ui.md section 13.4: the two clocks on a card). */
   stored: number;
   /** 1 where the result is knowable, else 0. */
   knowable: number;
@@ -18,7 +19,7 @@ export interface CardLook {
 }
 
 export const lookOf = (c: CardView): CardLook => ({
-  stored: c.slots.reduce((bits, s, k) => bits | (s.stored ? 1 << k : 0), 0),
+  stored: c.slots.reduce((bits, s, k) => bits | (s.stored ? 1 << k : 0) | (s.stored && s.basis === "measured_at" ? 16 : 0), 0),
   knowable: c.knowable ? 1 : 0,
   stack: Math.min(MAX_DRAWN, c.stack),
   pennants: Math.min(MAX_DRAWN, c.pennants.length),

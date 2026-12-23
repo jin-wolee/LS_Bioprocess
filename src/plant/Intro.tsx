@@ -3,7 +3,8 @@ import { refusalKey } from "./refusal.ts";
 import { ErrorBlock } from "../ui/ErrorBlock.tsx";
 import { Label, T } from "../ui/T.tsx";
 
-// The text at the head of the plant route (docs/design/plant_ui.md section 9): the heading, the lead, the status line and, without WebGL, the notice. It is part of the first load.
+// The text of the plant route (docs/design/plant_ui.md sections 9 and 13.2): the lead, the status line and, without WebGL, the heading and the notice. With WebGL the heading of the page is the first thing in the
+// box of the scene, which stands over this text (PlantRoute). It is part of the first load.
 
 /** What the scene is doing: not asked for, being fetched, drawn, or failed with the message of the error. */
 export type SceneStatus = { kind: "none" | "loading" | "ready" } | { kind: "failed"; message: string; messageKey?: "plant.status.scene.lost" };
@@ -24,7 +25,7 @@ export function Intro({ webgl, planned, breakout, scenario, problem, scene, stat
 }) {
   return (
     <section class="plant-intro" aria-labelledby="plant-heading">
-      <T as="h1" k="plant.heading" id="plant-heading" />
+      {!webgl && <T as="h1" k="plant.heading" id="plant-heading" />}
       <T as="p" k={breakout ? "plant.case.lead" : "plant.lead"} {...(!breakout && { parts: { scenario: <Label>{scenario}</Label> } })} />
       {problem && <ErrorBlock problem={{ id: null, code: problem.code, message: problem.message }} />}
       {problem?.code === "refused" && <T as="p" k={refusalKey(problem)} data-note="refusal" />}

@@ -96,7 +96,7 @@ describe("the scrubber says what it is", () => {
     expect(barOf("ko").find((h) => h.props.title === ko["plant.time.note"])).toBeDefined();
   });
 
-  it("Given the bar Then the keys hint is still there", () => {
-    expect(withClass(barOf("en"), "plant-time-keys").map((h) => h.text)).toEqual([en["plant.time.keys"]]);
+  it("Given the bar Then the keys are not in it: they are a section of the rail (section 13.2; rail.test.ts)", () => {
+    expect(barOf("en").some((h) => h.text.includes(en["plant.time.keys"]))).toBe(false);
   });
 });

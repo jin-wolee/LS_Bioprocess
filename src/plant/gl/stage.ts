@@ -1,16 +1,15 @@
-import { Color, DirectionalLight, Fog, HemisphereLight, Scene as ThreeScene, WebGLRenderer } from "three";
-import type { InstancedMesh, Material, Mesh, MeshStandardMaterial, Texture } from "three";
+import { DirectionalLight, HemisphereLight, Scene as ThreeScene, WebGLRenderer } from "three";
+import type { InstancedMesh, Mesh } from "three";
 import type { Layout } from "../layout.ts";
 import type { Tier } from "../scene_types.ts";
-import { PALETTE } from "./floor.ts";
+import type { Paint } from "./paint.ts";
 
-// The stage of the plant (docs/design/plant_ui.md sections 2 and 9): the canvas and its renderer, the sky, the fog and the two lights, and the freeing of all of it. Nothing here knows what is drawn on it.
+// The stage of the plant (docs/design/plant_ui.md sections 9 and 13.5): the canvas and its renderer, the ground of the page behind everything, one key light with soft shadows and a low even fill, and the freeing
+// of all of it. Nothing here knows what is drawn on it.
 //
 // P6a keeps the renderer and its canvas from one scene to the next (`kept`): an operator action makes a new plan and so a new scene, and a new renderer would compile its programs again, which takes
 // most of a second in the software renderer of the QA and is most of the round trip of section 8. The scene before is freed (its geometries, its maps, its instance buffers) but not its materials, because
 // disposing the last material that uses a program deletes the program; the materials are plain objects and go with the scene. `releaseStage` frees the renderer and its context for good, when the reader leaves the plant.
-
-const SKY = new Color(PALETTE.sky);
 
 export interface Stage {
   canvas: HTMLCanvasElement;
@@ -18,15 +17,14 @@ export interface Stage {
   /** The name the graphics driver gives its renderer, for the status line. */
   name: string;
   scene: ThreeScene;
-  hemi: HemisphereLight;
-  sun: DirectionalLight;
+  fill: HemisphereLight;
+  key: DirectionalLight;
 }
 
-let kept: { canvas: HTMLCanvasElement; renderer: WebGLRenderer; name: string; tier: Tier; sharedTextures: Set<Texture> } | null = null;
+let kept: { canvas: HTMLCanvasElement; renderer: WebGLRenderer; name: string; tier: Tier } | null = null;
 
 /** Frees the renderer kept from the scene before, and its context. */
 export const releaseStage = (): void => {
-  for (const texture of kept?.sharedTextures ?? []) texture.dispose();
   kept?.renderer.dispose();
   kept?.renderer.forceContextLoss();
   kept?.canvas.remove();
@@ -39,53 +37,71 @@ const rendererFor = (tier: Tier): NonNullable<typeof kept> => {
   if (kept) return kept;
   const canvas = document.createElement("canvas");
   canvas.className = "plant-canvas";
-  const renderer = new WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
+  const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   renderer.setPixelRatio(tier === "high" ? Math.min(window.devicePixelRatio || 1, 2) : 1);
   renderer.shadowMap.enabled = tier === "high";
   const gl = renderer.getContext();
   const info = gl.getExtension("WEBGL_debug_renderer_info");
-  kept = { canvas, renderer, name: String(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)), tier, sharedTextures: new Set() };
+  kept = { canvas, renderer, name: String(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)), tier };
   return kept;
 };
 
-/** The canvas in `host` with a renderer for the tier (shadows and the pixel ratio), the sky and fog, and the lights lit from the south. */
-export const buildStage = (host: HTMLElement, layout: Layout, tier: Tier): Stage => {
+/** The canvas in `host` with a renderer for the tier (shadows and the pixel ratio), the ground, and the two lights: the key from the south-west, over the shoulder of a camera that looks north, so that a face
+ *  toward the camera is lit and its shadow falls beside it. */
+export const buildStage = (host: HTMLElement, layout: Layout, tier: Tier, paint: Paint): Stage => {
   const { canvas, renderer, name } = rendererFor(tier);
-  host.appendChild(canvas);
+  host.prepend(canvas);
 
   const scene = new ThreeScene();
-  scene.background = SKY;
-  scene.fog = new Fog(PALETTE.sky, 60, 160);
-  const hemi = new HemisphereLight(0xffffff, 0xc9d4dc, 1.6);
-  scene.add(hemi);
-  const sun = new DirectionalLight(0xffffff, 1.6);
+  scene.background = paint.live("ground");
+  const fill = new HemisphereLight();
+  scene.add(fill);
+  const key = new DirectionalLight();
   const span = Math.max(layout.width, layout.depth);
-  sun.position.set(layout.width * 0.75, span * 0.8, layout.depth * 1.15); // from the south, over the shoulder of a walker who enters there: the faces toward the camera are lit
-  sun.target.position.set(layout.width / 2, 0, layout.depth / 2);
-  sun.castShadow = tier === "high";
-  sun.shadow.mapSize.set(1024, 1024);
-  Object.assign(sun.shadow.camera, { left: -span * 0.65, right: span * 0.65, top: span * 0.65, bottom: -span * 0.65, near: 1, far: span * 3 });
-  sun.shadow.camera.updateProjectionMatrix();
-  scene.add(sun, sun.target);
-  return { canvas, renderer, name, scene, hemi, sun };
+  key.position.set(layout.width / 2 - span * 0.5, span * 0.85, layout.depth / 2 + span * 0.42);
+  key.target.position.set(layout.width / 2, 0, layout.depth / 2);
+  key.castShadow = tier === "high";
+  key.shadow.mapSize.set(2048, 2048);
+  key.shadow.radius = 2;
+  key.shadow.normalBias = 0.04;
+  key.shadow.autoUpdate = false; // the scene asks for it when something has moved (plant_scene.ts)
+  Object.assign(key.shadow.camera, { left: -span * 0.6, right: span * 0.6, top: span * 0.5, bottom: -span * 0.5, near: 1, far: span * 2.4 });
+  key.shadow.camera.updateProjectionMatrix();
+  scene.add(key, key.target);
+  return { canvas, renderer, name, scene, fill, key };
 };
 
-/** Frees what the scene holds: every geometry, instance buffer and map in it, and takes the canvas off the page. Not the materials and not the renderer (see the head of this file). */
-export const disposeStage = ({ canvas, renderer, scene, sun }: Stage): void => {
-  sun.dispose();
+const SHADOW_EVERY = 3; // frames: how often the shadows are drawn again while things move
+
+/**
+ * When the shadows are drawn again. They are a second drawing of the scene, about as dear as an antialiased picture in the software renderer of the QA, so they are drawn when something has moved, at once in a
+ * paused scene and every third frame while the run plays, and never in a scene that stands still. `take` is asked once a frame, before it is drawn, and says whether this frame draws them.
+ */
+export const shadowsOf = (key: DirectionalLight): { moved(): void; take(playing: boolean): boolean } => {
+  let stale = true;
+  let since = SHADOW_EVERY;
+  return {
+    moved() {
+      stale = true;
+    },
+    take(playing) {
+      since++;
+      if (!stale || (playing && since < SHADOW_EVERY)) return false;
+      key.shadow.needsUpdate = true;
+      stale = false;
+      since = 0;
+      return true;
+    },
+  };
+};
+
+/** Frees what the scene holds: every geometry and instance buffer in it, and takes the canvas off the page. Not the materials and not the renderer (see the head of this file). */
+export const disposeStage = ({ canvas, scene, key }: Stage): void => {
+  key.dispose();
   scene.traverse((o) => {
     const mesh = o as Mesh;
     if (mesh.geometry) mesh.geometry.dispose();
     if ((o as InstancedMesh).isInstancedMesh) (o as InstancedMesh).dispose();
-    const material = mesh.material as Material | Material[] | undefined;
-    for (const m of Array.isArray(material) ? material : material ? [material] : []) {
-      (m as MeshStandardMaterial).map?.dispose();
-      // Three's module-level DFG lookup texture otherwise retains each disposed renderer via its dispose listener.
-      const properties = renderer.properties.get(m) as { uniforms?: { dfgLUT?: { value?: Texture } } };
-      const uniforms = properties.uniforms;
-      const lookup = uniforms?.dfgLUT?.value;
-      if (lookup?.isTexture && lookup.name === "DFG_LUT") kept?.sharedTextures.add(lookup);
-    }
   });
   canvas.remove();
 };

@@ -6,6 +6,7 @@ import { railsAt, tagBox } from "../placeholders.ts";
 import type { RailView } from "../placeholders.ts";
 import type { OverlayData } from "../scene_types.ts";
 import type { Labels } from "./labels.ts";
+import type { Paint } from "./paint.ts";
 
 // The truth overlay of the scene (docs/design/plant_ui.md section 3.3, "As built in P5b"): the placeholders on the rail on top of each record hall's wall, and the DOM label of each rail. Nothing here is
 // built until the reader switches the overlay on and the Worker has answered; `set(null)` removes it all. A placeholder is the outline of a card, dashed and hollow, with a slash through it for a draw the
@@ -32,7 +33,8 @@ const FRAGMENT = `
 varying vec2 vLocal;
 varying vec2 vSize;
 varying vec2 vLook;
-const vec3 INK = vec3(0.725, 0.255, 0.043);
+uniform vec3 uInk;
+uniform vec3 uQuiet;
 void main() {
   vec2 p = vLocal;
   float w = vSize.x;
@@ -49,7 +51,8 @@ void main() {
     on = on || abs(t) * w < 0.8 * b;
   }
   if (!on) discard;
-  gl_FragColor = vec4(INK * vLook.y, 1.0);
+  gl_FragColor = vec4(mix(uQuiet, uInk, vLook.y), 1.0);
+  #include <colorspace_fragment>
 }`;
 
 export interface Overlay {
@@ -61,7 +64,7 @@ export interface Overlay {
   update(t: number): void;
 }
 
-const DIM = 0.55;
+const DIM = 0; // a tag of a hall that is not the lens has the quiet ink
 
 /** A text with {placeholders} filled by nodes: the pieces of the template in order, each name replaced by the node given for it (an identifier or a count is a label, invariant 3). */
 export const fill = (template: string, nodes: Readonly<Record<string, Node>>): Node[] =>
@@ -95,7 +98,8 @@ interface Attributes {
   look: InstancedBufferAttribute;
 }
 
-export const buildOverlay = (host: HTMLElement, layout: Layout, plan: ScenePlan, group: Group, labels: Labels, initialLens: string): Overlay => {
+export const buildOverlay = (host: HTMLElement, layout: Layout, plan: ScenePlan, group: Group, labels: Labels, paint: Paint, initialLens: string): Overlay => {
+  const uniforms = { uInk: { value: paint.live("ink") }, uQuiet: { value: paint.live("frame") } };
   let lens = initialLens;
   let data: OverlayData | null = null;
   let mesh: Mesh | null = null;
@@ -137,7 +141,7 @@ export const buildOverlay = (host: HTMLElement, layout: Layout, plan: ScenePlan,
     attributes = { pos: attribute("iPos", 3), size: attribute("iSize", 2), look: attribute("iLook", 2) };
     geometry.instanceCount = 0;
     quad.dispose();
-    mesh = new Mesh(geometry, new ShaderMaterial({ vertexShader: VERTEX, fragmentShader: FRAGMENT }));
+    mesh = new Mesh(geometry, new ShaderMaterial({ vertexShader: VERTEX, fragmentShader: FRAGMENT, uniforms }));
     mesh.frustumCulled = false;
     group.add(mesh);
     // the label of each rail, over the middle of the wall

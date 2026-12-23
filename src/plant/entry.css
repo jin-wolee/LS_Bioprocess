@@ -1,0 +1,8 @@
+/* What the plant puts on other screens: the card and the button of Home that lead into it, the bar "Opened from the plant" of a drill-down and the notes on a plant link. These keep the look of the lab's other
+   screens; the plant's own route has its own tokens (plant_tokens.css). */
+.home-plant { border: 1px solid var(--border); border-radius: 8px; padding: 4px 16px 12px; margin: 16px 0; background: var(--surface); }
+a.primary-link { display: inline-block; background: var(--accent); color: var(--bg); border: 1px solid var(--accent); border-radius: 6px; font-weight: 700; padding: 8px 24px; text-decoration: none; min-height: 36px; }
+a.primary-link:hover { text-decoration: underline; }
+.plant-origin h2, .plant-link-notes h2 { margin: 0 0 4px; font-size: 1rem; }
+.plant-origin p, .plant-link-notes ul { margin: 4px 0; }
+.plant-link-notes ul { padding-left: 1.2em; }

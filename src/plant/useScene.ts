@@ -10,6 +10,7 @@ import { loadScene } from "./loader.ts";
 import type { HallsTruth } from "./plant_state.ts";
 import type { Playback } from "./playback.ts";
 import type { Scene, Tier } from "./scene_types.ts";
+import { useTheme } from "./useTheme.ts";
 import type { Picked } from "./view.ts";
 
 // The scene of the plant route (docs/design/plant_ui.md sections 7 and 9): the chunk that holds `three` is fetched and mounted in the host when the plan, the layout and the clock are there, and the
@@ -19,7 +20,10 @@ import type { Picked } from "./view.ts";
 /** The quality tier: `low` under 600 px (no shadows, a pixel ratio of one), `high` above (section 9). The offer to switch is P8. */
 export const tierOf = (): Tier => (window.innerWidth < 600 ? "low" : "high");
 
-export const reducedMotion = (): boolean => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+/** A phone: what the rail opens is a sheet over the foot of the scene (section 13.2). */
+export const narrow = (): boolean => window.innerWidth < 600;
+
+export const reducedMotion =(): boolean => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** What the scene says back to the route. */
 export interface SceneHandlers {
@@ -67,6 +71,9 @@ export function useScene({ host, webgl, plan, layout, playback, halls, lens, pic
   flagsRef.current = flags;
   const langRef = useRef(lang);
   langRef.current = lang;
+  const theme = useTheme();
+  const themeRef = useRef(theme);
+  themeRef.current = theme;
 
   // Measure the space above the plant, including wrapped navigation and other header content.
   useEffect(() => {
@@ -97,7 +104,7 @@ export function useScene({ host, webgl, plan, layout, playback, halls, lens, pic
       .then(({ mountScene }) => {
         if (!live) return;
         made = mountScene({
-          host: target, layout, plan, tier: tierOf(), playback, reducedMotion: reducedMotion(), lens: lensRef.current, flags: flagsRef.current,
+          host: target, layout, plan, tier: tierOf(), theme: themeRef.current, playback, reducedMotion: reducedMotion(), lens: lensRef.current, flags: flagsRef.current,
           // a click on a card opens its record, and the lens goes to the hall the card is in; a click on an object opens its panel
           onPick: (architecture, sample) => handlersRef.current.card(architecture, sample),
           onPickObject: (p) => handlersRef.current.object(p),
@@ -147,6 +154,10 @@ export function useScene({ host, webgl, plan, layout, playback, halls, lens, pic
   useEffect(() => {
     if (scene.kind === "ready") mounted.current?.setLens(lens);
   }, [lens, scene.kind]);
+  // the colours of the scene follow the theme of the page (section 13.5)
+  useEffect(() => {
+    if (scene.kind === "ready") mounted.current?.setTheme(theme);
+  }, [theme, scene.kind]);
   // the picked object, the follow, and the truth overlay (what the Worker answered for the halls, with the two texts every element of it carries, in the language of the page)
   useEffect(() => {
     if (scene.kind === "ready") mounted.current?.setPick(picked);

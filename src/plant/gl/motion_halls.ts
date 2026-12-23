@@ -1,9 +1,11 @@
 import { DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, PlaneGeometry, ShaderMaterial } from "three";
-import type { BufferGeometry, Group, Material } from "three";
+import type { BufferGeometry, Color, Group, Material } from "three";
 import { lookOf } from "../card_look.ts";
 import type { HallView } from "../halls_at.ts";
 import { SHELF, cardBox } from "../hall_shelves.ts";
 import type { Layout } from "../layout.ts";
+import type { SceneColour } from "../scene_colours.ts";
+import type { Paint } from "./paint.ts";
 
 // The cards on the shelves of the record halls (docs/design/plant_ui.md sections 3.3 and 4.3), drawn from one call of `hallsAt` whenever the record has written something: ONE instanced mesh for all of
 // them, one instance for each card, whatever their count (one draw call). The shader draws the card from four numbers (card_look.ts): the paper, the four slots (a solid square where the record stores
@@ -40,18 +42,22 @@ void main() {
 
 const f = (x: number): string => x.toFixed(4);
 
+// the colours are the paint's (scene_colours.ts) and follow the theme; three.js gives them in linear light and the last line of the shader takes them back to the screen's
 const FRAGMENT = `
 uniform float uLight;
+uniform vec3 uShelf;
+uniform vec3 uPaper;
+uniform vec3 uSheet;
+uniform vec3 uInk;
+uniform vec3 uQuiet;
+uniform vec3 uDraw;
+uniform vec3 uMeasured;
+uniform vec3 uOk;
+uniform vec3 uWarn;
 varying vec2 vLocal;
 varying vec2 vSize;
 varying vec4 vLook;
 varying float vDim;
-const vec3 PAPER = vec3(0.957, 0.969, 0.976);
-const vec3 SHEET = vec3(0.702, 0.753, 0.792);
-const vec3 SOLID = vec3(0.122, 0.435, 0.471);
-const vec3 DASH = vec3(0.173, 0.290, 0.361);
-const vec3 GREEN = vec3(0.180, 0.620, 0.357);
-const vec3 AMBER = vec3(0.851, 0.635, 0.227);
 void main() {
   vec2 p = vLocal;
   float w = vSize.x;
@@ -65,26 +71,29 @@ void main() {
   for (int k = 4; k >= 1; k--) {
     if (k <= stack) {
       vec2 c = vec2(0.14 * w * float(k), 0.5 * h + 0.035 * h * float(k));
-      if (abs(p.x - c.x) <= 0.5 * w && abs(p.y - c.y) <= 0.5 * h) { col = SHEET; on = true; }
+      if (abs(p.x - c.x) <= 0.5 * w && abs(p.y - c.y) <= 0.5 * h) { col = uSheet * uLight; on = true; }
     }
   }
   if (abs(p.x) <= 0.5 * w && p.y >= 0.0 && p.y <= h) {
-    col = PAPER;
+    col = uPaper * uLight;
     on = true;
     // the knowable bar at the foot
-    if (vLook.y > 0.5 && abs(p.x) <= 0.4 * w && p.y >= ${f(0.2 * SHELF.bar)} * h + 0.002 * h && p.y <= ${f(0.8 * SHELF.bar)} * h + 0.002 * h) col = GREEN;
+    if (vLook.y > 0.5 && abs(p.x) <= 0.4 * w && p.y >= ${f(0.2 * SHELF.bar)} * h + 0.002 * h && p.y <= ${f(0.8 * SHELF.bar)} * h + 0.002 * h) col = uOk;
     // the four slots, the unit at the top
     float s = ${f(SHELF.slot)} * h;
     float side = min(s, 0.8 * w);
     for (int k = 0; k < 4; k++) {
       vec2 d = abs(p - vec2(0.0, h - ${f(SHELF.gap)} * h - 0.5 * s - float(k) * (s + ${f(SHELF.gap)} * h)));
       if (d.x <= 0.5 * side && d.y <= 0.5 * side) {
-        if (((stored >> k) & 1) == 1) col = SOLID;
+        // a stored slot is a solid square: the time of the draw, and a context joined by it, have the pen of the draw; a context joined by the time of the measurement has the other pen and a gap across it, so
+        // the two are told apart by their shape too (plant_ui.md section 13.4)
+        bool late = k == 2 && ((stored >> 4) & 1) == 1;
+        if (((stored >> k) & 1) == 1) { if (!late || d.y > 0.12 * side) col = late ? uMeasured : k == 1 || k == 2 ? uDraw : uInk; }
         else if (d.x > 0.5 * side - 0.26 * side || d.y > 0.5 * side - 0.26 * side) {
           // not stored: a hollow square drawn with a dashed line (the position along the edge it is on picks a dash or a gap); P8a: a thicker line with longer dashes, so that at the distance of a close
           // look the paper of its middle shows and the square does not read as a solid one
           float along = d.x > d.y ? p.x : p.y;
-          if (fract(along / (0.5 * side) + 0.5) < 0.65) col = DASH;
+          if (fract(along / (0.5 * side) + 0.5) < 0.65) col = uQuiet;
         }
       }
     }
@@ -94,11 +103,13 @@ void main() {
   for (int i = 0; i < 4; i++) {
     if (i < pennants) {
       vec2 q = p - vec2((float(i) - 0.5 * float(pennants - 1)) * 1.2 * ps, h + 1.4 * ps);
-      if (q.y >= -0.5 * ps && q.y <= ps && abs(q.x) <= 0.866 * ps * (ps - q.y) / (1.5 * ps)) { col = AMBER; on = true; }
+      if (q.y >= -0.5 * ps && q.y <= ps && abs(q.x) <= 0.866 * ps * (ps - q.y) / (1.5 * ps)) { col = uWarn; on = true; }
     }
   }
   if (!on) discard;
-  gl_FragColor = vec4(col * vDim * uLight, 1.0);
+  // a hall that is not the lens fades into its shelves
+  gl_FragColor = vec4(mix(uShelf * uLight, col, vDim), 1.0);
+  #include <colorspace_fragment>
 }`;
 
 export interface HallDrawing {
@@ -108,10 +119,10 @@ export interface HallDrawing {
   light(daylight: number): void;
 }
 
-const DIM = 0.55; // the share of its brightness a card keeps when its hall is not the lens
-const NIGHT = 0.5; // the share of its brightness a card keeps in the dim of the night
+const DIM = 0.45; // the share of its contrast with the shelves a card keeps when its hall is not the lens
+const NIGHT = 0.5; // the share of its brightness the paper of a card keeps in the dim of the night
 
-export const buildHallMotion = (layout: Layout, capacity: number, group: Group, disposables: (BufferGeometry | Material)[]): HallDrawing => {
+export const buildHallMotion = (layout: Layout, capacity: number, group: Group, paint: Paint, disposables: (BufferGeometry | Material)[]): HallDrawing => {
   const quad = new PlaneGeometry(1, 1);
   const geometry = new InstancedBufferGeometry();
   geometry.index = quad.index;
@@ -127,7 +138,11 @@ export const buildHallMotion = (layout: Layout, capacity: number, group: Group, 
   const dim = attribute("iDim", 1);
   geometry.instanceCount = 0;
   const uLight = { value: 1 };
-  const material = new ShaderMaterial({ vertexShader: VERTEX, fragmentShader: FRAGMENT, uniforms: { uLight } });
+  const live = (name: SceneColour): { value: Color } => ({ value: paint.live(name) });
+  const material = new ShaderMaterial({
+    vertexShader: VERTEX, fragmentShader: FRAGMENT,
+    uniforms: { uLight, uShelf: live("shelf"), uPaper: live("paper"), uSheet: live("sheet"), uInk: live("ink"), uQuiet: live("ink2"), uDraw: live("pen1"), uMeasured: live("pen2"), uOk: live("ok"), uWarn: live("warn") },
+  });
   disposables.push(quad, geometry, material);
   const mesh = new Mesh(geometry, material);
   mesh.frustumCulled = false;

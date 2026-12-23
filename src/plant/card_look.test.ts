@@ -23,6 +23,13 @@ describe("What the scene draws on a card", () => {
     expect([0, 1, 2, 3].map((k) => lookOf(card([0, 1, 2, 3].map((j) => j === k))).stored)).toEqual([1, 2, 4, 8]);
   });
 
+  it("Given a context joined by the time of the measurement Then its own bit, 16, beside the slots; joined by the time of the draw, or not stored, Then none (section 13.4: the two clocks on a card)", () => {
+    const joined = (basis: "sampled_at" | "measured_at", stored = true): CardView => ({ ...card([true, true, stored, true]), slots: slots([true, true, stored, true]).map((s) => (s.name === "context" ? { ...s, basis } : s)) });
+    expect(lookOf(joined("measured_at")).stored).toBe(15 + 16);
+    expect(lookOf(joined("sampled_at")).stored).toBe(15);
+    expect(lookOf(joined("measured_at", false)).stored).toBe(11);
+  });
+
   it("Given a card that is knowable, with two pennants and a stack of one Then 1, 2 and 1; given none of them Then 0, 0 and 0", () => {
     const look = lookOf(card([true, true, true, true], { knowable: true, pennants: ["VR-010", "VR-012"], stack: 1 }));
     expect([look.knowable, look.pennants, look.stack]).toEqual([1, 2, 1]);

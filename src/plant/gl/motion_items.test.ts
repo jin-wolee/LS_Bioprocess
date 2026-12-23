@@ -8,8 +8,8 @@ import { sceneAt } from "../scene_at.ts";
 import type { Labels } from "./labels.ts";
 import { buildItemsMotion } from "./motion_items.ts";
 import { buildVesselMotion } from "./motion_vessels.ts";
+import { createPaint } from "./paint.ts";
 import { buildStore } from "./store.ts";
-import { buildThings } from "./shapes.ts";
 
 // P7c (docs/design/plant_ui.md section 3.2, "As built in P7c"): what the scene of a case draws, read from the instanced meshes it fills (no renderer: three.js builds the meshes and their matrices in Node).
 // Shape carries the meaning and colour only repeats it, so the tests count instances by shape: a held item has one band and a quarantined one two, a stamp that reads detected is a diamond and one that reads not
@@ -30,7 +30,7 @@ const motion = (t: number, lens = C) => {
   const { labels, set } = stubLabels();
   const group = new Group();
   const disposables: (BufferGeometry | Material)[] = [];
-  const m = buildItemsMotion(layout, plan, group, labels, disposables);
+  const m = buildItemsMotion(layout, plan, group, labels, createPaint("light"), disposables);
   m.update(itemsAt(plan, t, lens));
   const [across, stubs, bandBoxes, bandRings, bodies, plates, diamonds, discs] = group.children as InstancedMesh[];
   return { across: across as InstancedMesh, stubs: stubs as InstancedMesh, bandBoxes: bandBoxes as InstancedMesh, bandRings: bandRings as InstancedMesh, bodies: bodies as InstancedMesh, plates: plates as InstancedMesh, diamonds: diamonds as InstancedMesh, discs: discs as InstancedMesh, set };
@@ -125,7 +125,7 @@ describe("the confirmation shelf: a tube with a square plate from its draw, a st
 describe("the store that does not move", () => {
   const made = () => {
     const { labels, fixed } = stubLabels();
-    return { store: buildStore(layout, plan, labels), fixed };
+    return { store: buildStore(layout, plan, labels, createPaint("light")), fixed };
   };
 
   it("Given two medium lots and a seed lot Then the medium lots are boxes (two) and the seed lot a cylinder (one): the kind is a shape", () => {
@@ -144,22 +144,21 @@ describe("the store that does not move", () => {
   });
 });
 
-describe("the beacon: a ball of its own, not a lamp of another colour", () => {
+describe("the beacon: a ball of its own, not a vessel of another colour", () => {
   const build = () => {
     const group = new Group();
-    const built = buildThings(layout);
-    const update = buildVesselMotion(layout, plan, group, built.jackets, []);
+    const update = buildVesselMotion(layout, group, createPaint("light"), []);
     const meshes = group.children as InstancedMesh[];
-    return { update, lamps: meshes[0] as InstancedMesh, signals: meshes[3] as InstancedMesh, deviations: meshes[7] as InstancedMesh, stopped: meshes[6] as InstancedMesh };
+    return { update, cultures: meshes[0] as InstancedMesh, signals: meshes[3] as InstancedMesh, deviations: meshes[7] as InstancedMesh, stopped: meshes[6] as InstancedMesh };
   };
 
-  it("Given a quiet unit and the unit that signalled (U02 at 7000 s) Then both have a lamp, and the signalling one has a ball besides", () => {
+  it("Given a quiet unit and the unit that signalled (U02 at 7000 s) Then both are filled (a running reactor is a filled vessel, section 13.4), and the signalling one has a ball besides", () => {
     const quiet = build();
     quiet.update(sceneAt(plan, 6999));
     const lit = build();
     lit.update(sceneAt(plan, 7000));
-    expect([quiet.lamps.count, quiet.signals.count]).toEqual([2, 0]);
-    expect([lit.lamps.count, lit.signals.count]).toEqual([2, 1]);
+    expect([quiet.cultures.count, quiet.signals.count]).toEqual([2, 0]);
+    expect([lit.cultures.count, lit.signals.count]).toEqual([2, 1]);
   });
 
   it("Given the beacon's stretch over (1800 s) Then the ball is gone, the deviation tag stays and the stopped plate comes with the stop", () => {

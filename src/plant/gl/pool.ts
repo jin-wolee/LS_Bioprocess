@@ -8,7 +8,7 @@ export interface Pool {
   mesh: InstancedMesh;
   begin(): void;
   /** One instance: its place, its scale, its turn about the vertical axis and (for a pool made with `colored`) its colour. Beyond the capacity it is dropped. */
-  put(x: number, y: number, z: number, sx?: number, sy?: number, sz?: number, ry?: number, color?: number): void;
+  put(x: number, y: number, z: number, sx?: number, sy?: number, sz?: number, ry?: number, color?: string): void;
   end(): void;
 }
 
@@ -20,7 +20,7 @@ export const makePool = (geometry: BufferGeometry, material: Material, capacity:
   mesh.count = 0;
   mesh.castShadow = options.cast === true;
   mesh.frustumCulled = false;
-  if (options.colored) mesh.setColorAt(0, new Color(0xffffff)); // allocates the colour buffer before the first draw
+  if (options.colored) mesh.setColorAt(0, new Color()); // white: allocates the colour buffer before the first draw
   const matrix = new Matrix4();
   const turn = new Quaternion();
   const place = new Vector3();

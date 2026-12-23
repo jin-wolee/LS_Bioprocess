@@ -8,11 +8,10 @@ from pathlib import Path
 
 from qa_checks import first_line
 from qa_infographic import CONTRAST_JS, contrast_rows
-from qa_lab_browser import apply_state
 from qa_lab_helpers import number_offenders
 from qa_plant_a11y_helpers import contrast_problems, cover_problems, inside
 from qa_plant_a11y_layout import RECT_JS
-from qa_plant_browser import NUMBERS_IN_JS, plant_messages, settle, wait_scene
+from qa_plant_browser import NUMBERS_IN_JS, apply_plant_state, plant_messages, settle, wait_scene
 from qa_plant_helpers import clock_reading, plan_from_messages
 from qa_plant_tour_helpers import ON_TARGET, STEP_IDS, TRACE, card_cells, centre_problems, expected_steps, step_problems, tour_sample, trace_problems, truth_request_problems, verdict_problems
 
@@ -23,7 +22,7 @@ SENT_JS = "window.__plantSent.filter((m) => m.type === 'plant_truth').map((m) =>
 LABEL = {"en": "Simulation's own view, not available to any record", "ko": "시뮬레이션 자체의 시점이며 어떤 기록에도 없는 정보"}
 THEMES = [("light", "light", "light"), ("dark", "dark", "light")]
 # The numbers of the offer and of the box, and of the record panel while one is open (the head of a column of the card table and the truth step open it; P9).
-TOUR_SCOPE = ".plant-tour, [data-plant-record]"
+TOUR_SCOPE = "[data-tour], [data-plant-record]"
 PANELS = {"reactor": "[data-plant-panel=reactor]", "sample": "[data-plant-panel=sample]", "record": "[data-plant-record=ready]"}
 
 
@@ -85,12 +84,12 @@ def sweep_problems(page, lang: str, where: str) -> list[str]:
     cells = []
     for label, theme, scheme in THEMES:
         page.emulate_media(color_scheme=scheme)
-        apply_state(page, theme, lang)
+        apply_plant_state(page, theme, lang)
         settle(page, 2)
         _, _, rows = contrast_rows(page.evaluate(CONTRAST_JS))
         cells.append({"cell": f"{where}/{label}", "low": [f"{r['ratio']:.2f} {r['sel']} '{r['text']}'" for r in sorted((r for r in rows if r["ratio"] < r["need"]), key=lambda r: r["ratio"])]})
     page.emulate_media(color_scheme="light")
-    apply_state(page, "auto", lang)
+    apply_plant_state(page, "auto", lang)
     return problems + contrast_problems(cells)
 
 

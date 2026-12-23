@@ -49,20 +49,21 @@ describe("where the camera goes for a reactor and the operator at it", () => {
 describe("where the camera goes for the row of halls", () => {
   const wide = { ...handPlan(), layout: { bays: [{ size: 12, profile: "bench_manual" }, { size: 12, profile: "bench_manual" }], analyzers: [{ profile: "allinone_atline", group: "AIO" }, { profile: "allinone_atline", group: "AIO" }], architectures: ["a_manual", "b_lims_lite", "c_context"] } };
 
-  it("Given the key halls:all Then the camera looks at the middle of the row of halls, level with the shelves, from as far as it goes", () => {
+  it("Given the key halls:all Then the camera looks at the middle of the row of halls (20.5 m, the box of the tour has a column of its own: section 13.2), over the vessels in front of them, and says how wide the row is: 17 m of halls and half a metre at each end", () => {
     const target = focusOf(wide, layoutOf(wide.layout), "halls:all", () => null);
-    expect(target?.at.x).toBeCloseTo(17.9, 9);
+    expect(target?.at.x).toBeCloseTo(20.5, 9);
     expect(target?.at.z).toBeCloseTo(5.6, 9);
-    expect(target?.radius).toBeCloseTo(3.6, 9);
-    expect(target?.pitch).toBe(0.2);
+    expect(target?.width).toBeCloseTo(18, 9);
+    expect(target?.pitch).toBe(0.42);
   });
 
-  it("Given a layout with one hall Then the camera looks 2.6 m west of that hall's middle", () => {
+  it("Given a layout with one hall Then the camera looks at that hall's middle and the row is that hall's 5 m and half a metre at each end", () => {
     const one = { ...wide, layout: { ...wide.layout, architectures: ["a_manual"] } };
     const l = layoutOf(one.layout);
     const h = l.halls[0]?.footprint as { x: number; z: number; w: number; d: number };
     const target = focusOf(one, l, "halls:all", () => null);
-    expect(target?.at.x).toBeCloseTo(h.x + h.w / 2 - 2.6, 9);
+    expect(target?.at.x).toBeCloseTo(h.x + h.w / 2, 9);
+    expect(target?.width).toBeCloseTo(6, 9);
     expect(target?.at.z).toBeCloseTo(h.z + h.d / 2, 9);
   });
 });

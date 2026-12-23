@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ScenePlan } from "../protocol.ts";
-import { DEFAULT_VIEW, LIMITS, cameraAt, drag, easeOf, followGoal, heading, keyDirection, lifted, lookKey, tilt, turn, zoom } from "./controls.ts";
+import { DEFAULT_VIEW, LIMITS, cameraAt, drag, easeOf, followGoal, heading, keyDirection, lifted, lookKey, tilt, toward, turn, zoom } from "./controls.ts";
 import { layoutOf } from "./layout.ts";
 
 // docs/design/plant_ui.md section 3.4: drag to look, wheel to zoom, the keys of the table, a camera limited in zoom (4 to 40 m) and pitch that never goes below the floor or inside a vessel.
@@ -35,6 +35,18 @@ describe("the view", () => {
     expect(zoom(view, 100).dist).toBeGreaterThan(12);
     expect(zoom(view, -1e6).dist).toBe(4);
     expect(zoom(view, 1e6).dist).toBe(40);
+  });
+
+  it("Given a camera beyond the far limit (the opening view of a large floor, 52 m) Then it goes no farther and comes nearer from where it stands, without a jump to the limit", () => {
+    expect(zoom({ ...view, dist: 52 }, 100).dist).toBe(52);
+    expect(zoom({ ...view, dist: 52 }, -100).dist).toBeCloseTo(52 * Math.exp(-0.15), 9);
+  });
+
+  it("Given a view half way to another Then its distance, its pitch and its yaw are half way; all the way Then it is the other", () => {
+    const half = toward({ yaw: 1, pitch: 0.7, dist: 30 }, { yaw: 0, pitch: 0.5, dist: 14 }, 0.5);
+    expect([half.yaw, half.dist]).toEqual([0.5, 22]);
+    expect(half.pitch).toBeCloseTo(0.6, 9);
+    expect(toward({ yaw: 1, pitch: 0.7, dist: 30 }, view, 1)).toEqual(view);
   });
 
   it("Given the keys Q and E, R and F Then they turn and tilt by a step, and the tilt stops at its limit", () => {

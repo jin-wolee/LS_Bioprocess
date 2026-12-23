@@ -11,7 +11,7 @@ from qa_checks import Result, first_line
 from qa_lab_browser import open_lab
 from qa_lab_conditions import load_average, of_page, problems as conditions_problems, summary as conditions_summary
 from qa_lab_helpers import LANGS
-from qa_plant_browser import FRAMES_JS, blank_page, open_plant, pause, pixel_diff, pixel_stats, seek, settle, state, wait_scene
+from qa_plant_browser import FRAMES_JS, blank_page, hud_click, open_plant, pause, pixel_diff, pixel_stats, seek, settle, state, wait_scene
 from qa_plant_helpers import (
     BUSY_START_S, DAY_S, DEFAULT_SPEED, DEFAULT_START_S, FIXED_INSTANT_S, FRAMES, FRAMES_DROPPED, FRAMES_MEASURED, MEDIAN_LIMIT_MS, P95_LIMIT_MS, PLANT_VIEWPORTS, SHOT_INSTANTS, SPEEDS,
     clock_reading, frame_intervals, frame_stats, frames_over, frames_short, motion_problems, not_blank, repro_problems, shot_digest, shots_problems,
@@ -35,7 +35,7 @@ def play_frames(page, start_s: int, overlay_timeout: int = 30_000, timeout: int 
     pause(page)
     seek(page, start_s)
     settle(page)
-    page.click("[data-truth-switch]")
+    hud_click(page, "[data-truth-switch]")
     page.wait_for_function("() => !!document.querySelector('#plant').dataset.plantAbsences", timeout=overlay_timeout)
     start = state(page)
     page.evaluate("window.__plantFrames.length = 0; window.__plantTubes.length = 0")
@@ -227,9 +227,9 @@ def fixed_shot(browser, url) -> tuple[bytes, list[str]]:
         settle(page, 5)
         page.bring_to_front()
         page.evaluate("document.querySelector('.plant-wrap').scrollIntoView({block: 'start'})")
-        # P8a: the picture is the canvas, which is what the scene decides. The DOM over it (the cards, the bars, the labels) is rasterised a little differently from one run to the next when the machine is busy (the
+        # P8a: the picture is the canvas, which is what the scene decides. The DOM beside and over it (the rail, the bar, the labels) is rasterised a little differently from one run to the next when the machine is busy (the
         # edge of the thumb of the scrubber, the glyphs of a button: 44 pixels of 921,600 that are the same to the eye), as the hall signs are in the close-up of the halls, and is left out here as it is there
-        page.add_style_tag(content=".plant-huds, .plant-labels { display: none !important; }")
+        page.add_style_tag(content=".plant-rail, .plant-bottom { visibility: hidden !important; } .plant-labels { display: none !important; }")
         png = page.screenshot()
         problems += [f"console: {e[:140]}" for e in errors]
     return png, problems

@@ -17,7 +17,7 @@ import type { Picked } from "./view.ts";
 import "./plant_act.css";
 
 // The bottom bar of the operator actions (docs/design/plant_ui.md sections 2 and 5, "As built in P6a"): the five core actions as buttons with an icon and a label, the three optional ones in an overflow, and
-// the small form that a button opens above the bar. A form holds the clock paused while it is open, so that the instant it prints is the instant it sends, and gives it back as it was when it closes
+// the small form that a button opens: a sheet that stands on the bar at its left edge, as the overflow stands over its button (section 13.2). A form holds the clock paused while it is open, so that the instant it prints is the instant it sends, and gives it back as it was when it closes
 // without sending; a sent action holds the clock at `at` until the Worker answers, and the plan that comes back resumes it (plant_state.ts). The page sends the whole list with the new action and checks
 // nothing the Worker checks; a refusal comes back to the store and is shown at the form. The bar is disabled while a recompute is in flight.
 

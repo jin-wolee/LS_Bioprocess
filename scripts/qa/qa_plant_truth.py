@@ -12,7 +12,7 @@ from pathlib import Path
 
 from qa_checks import Result, first_line
 from qa_lab_browser import go, set_lang, start_challenge
-from qa_plant_browser import RECORD_PLANT_JS, fold_place_card, hud_click, open_plant, pause, plant_messages, seek, settle, settle_camera, state, wait_scene
+from qa_plant_browser import RECORD_PLANT_JS, hud_click, open_plant, pause, plant_messages, seek, settle, settle_camera, state, wait_scene
 from qa_plant_helpers import DEFAULT_HALLS, PLANT_VIEWPORTS, plan_from_messages
 from qa_plant_truth_helpers import absences_expected, label_problems, truth_leaks
 
@@ -88,7 +88,7 @@ def switched_on(page, messages_of, problems: list[str]) -> dict:
     horizon = plan["horizon_s"]
     seek(page, horizon)
     settle(page)
-    page.click("[data-truth-switch]")
+    hud_click(page, "[data-truth-switch]")
     page.wait_for_function("() => !!document.querySelector('#plant').dataset.plantAbsences", timeout=30_000)
     settle(page)
     got = json.loads(page.get_attribute("#plant", "data-plant-absences") or "{}")
@@ -109,7 +109,7 @@ def switched_on(page, messages_of, problems: list[str]) -> dict:
         page.wait_for_timeout(300)
         problems += [f"{lang}: {p}" for p in label_problems(page.evaluate(ELEMENTS_JS), LABEL[lang], SHORT[lang])]
     page.keyboard.press("Escape")
-    page.click("[data-truth-switch]")
+    hud_click(page, "[data-truth-switch]")
     page.wait_for_function("() => document.querySelector('#plant').dataset.plantTruth === 'off' && !document.querySelector('#plant').dataset.plantAbsences", timeout=10_000)
     if page.query_selector("[data-truth-block]") is not None:
         problems.append("the truth block stayed in the record panel after the switch was turned off")
@@ -123,7 +123,7 @@ def locked_through_the_page(browser, url, problems: list[str]) -> None:
         start_challenge(page, "sample", shown="a_manual", seed=1, timeout=120_000)
         go(page, "plant")
         wait_scene(page)
-        page.click("[data-truth-switch]")
+        hud_click(page, "[data-truth-switch]")
         page.wait_for_selector("#plant[data-plant-truth=locked]", timeout=30_000)
         for lang in ("en", "ko"):
             set_lang(page, lang)
@@ -151,7 +151,6 @@ def shot_cell(browser, url, out: Path, vp: str, lang: str, problems: list[str]) 
         page.wait_for_function("() => !!document.querySelector('#plant').dataset.plantAbsences", timeout=30_000)
         name = f"{PLANT_VIEWPORTS[vp][0]}x{PLANT_VIEWPORTS[vp][1]}_{lang}"
         page.add_style_tag(content=".plant-bottom{display:none}")
-        fold_place_card(page)
         page.click("[data-object-key='hall:a_manual']")
         page.evaluate("document.querySelector('.plant-wrap').scrollIntoView({block: 'start'})")
         page.wait_for_timeout(2500)

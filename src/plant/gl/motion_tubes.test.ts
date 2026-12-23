@@ -5,6 +5,7 @@ import { tubeScale } from "../controls.ts";
 import { handPlan } from "../fixture.ts";
 import { sceneAt } from "../scene_at.ts";
 import { buildTubeMotion } from "./motion_tubes.ts";
+import { createPaint } from "./paint.ts";
 
 // P8a: the tubes grow with the distance of the camera, so that they are more than a few pixels at the default camera, and stand on the same foot at every size. A tube is 0.42 m tall (TUBE.height of motion_tubes.ts).
 // The tubes are those of the hand plan at 2,750 s (sample U01-D00-1 and sample U02-D00-1 are on the floor).
@@ -15,7 +16,7 @@ const state = sceneAt(plan, 2750);
 const drawn = (scale?: number) => {
   const group = new Group();
   const disposables: (BufferGeometry | Material)[] = [];
-  const draw = buildTubeMotion(plan.samples.length, group, disposables);
+  const draw = buildTubeMotion(plan.samples.length, group, createPaint("light"), disposables);
   if (scale === undefined) draw(state);
   else draw(state, scale);
   const bodies = group.children[0] as InstancedMesh;

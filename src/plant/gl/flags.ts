@@ -1,14 +1,14 @@
-import { BoxGeometry, Color, ExtrudeGeometry, InstancedMesh, MeshStandardMaterial, Path, Plane, Shape, Vector3 } from "three";
+import { BoxGeometry, Color, ExtrudeGeometry, InstancedMesh, Path, Plane, Shape, Vector3 } from "three";
 import type { BufferGeometry, Material, Object3D, Ray } from "three";
 import { FLAGS_BOARD, cellAt, cellCentre, flagMatrix, flagsGeometry } from "../flags_board.ts";
 import type { Layout } from "../layout.ts";
 import { rayBox } from "../pick.ts";
 import type { ScenePlan } from "../../protocol.ts";
-import { PALETTE } from "./floor.ts";
 import type { Labels } from "./labels.ts";
+import type { Paint } from "./paint.ts";
 import { placed } from "./place.ts";
 
-// The flags board of the scene (docs/design/plant_ui.md section 3.2, "As built in P6b", and P8a): a plate on the north wall and a cell for each (flag, hall). A flag that is on is a raised block, one that is
+// The flags board of the scene (docs/design/plant_ui.md section 3.2, "As built in P6b", and P8a): a panel on two posts at the north edge of the floor and a cell for each (flag, hall). A flag that is on is a raised block, one that is
 // off is a hollow outline (a rectangle with a hole, ADR-0011: it was a flat filled tile, told from an on cell by colour and height), and a hall whose record has not arrived is a small flat mark (shape carries
 // it, colour repeats it). The blocks and the marks are one instanced mesh, the outlines another. The names of the flags and the id of each hall are labels. The matrix is `flagMatrix` of the plan with the
 // halls that have arrived, written again when the page says another hall came; the cell a ray meets is `cellAt` on the plane of the front face.
@@ -24,6 +24,8 @@ export interface PickedCell {
 export interface FlagsBoard {
   /** The halls that have arrived (as `setHalls` of the scene): the cells are written again. */
   setHalls(records: ScenePlan["records"]): void;
+  /** The theme changed: the cells are written again in its colours. */
+  repaint(): void;
   /** The cell the ray meets on the front face, or null. */
   pick(ray: Ray): PickedCell | null;
 }
@@ -32,6 +34,7 @@ const RAISED = 0.07;
 const FLAT = 0.012;
 const OUTLINE = 0.03;
 const MARK = 0.35;
+const POST = 0.08;
 // the border of an outline as a fraction of the cell it is scaled to (0.4 m by 0.154 m): about 3.5 cm all round
 const BORDER = { x: 0.09, y: 0.22 };
 
@@ -48,23 +51,25 @@ const outline = (): ExtrudeGeometry => {
   return geometry;
 };
 
-export const buildFlagsBoard = (layout: Layout, plan: ScenePlan, flags: readonly string[], parent: Object3D, labels: Labels, disposables: (BufferGeometry | Material)[]): FlagsBoard => {
+export const buildFlagsBoard = (layout: Layout, plan: ScenePlan, flags: readonly string[], parent: Object3D, labels: Labels, paint: Paint, disposables: (BufferGeometry | Material)[]): FlagsBoard => {
   const halls = plan.layout.architectures;
   const g = flagsGeometry(layout.width, flags.length, halls.length);
   const box = new BoxGeometry(1, 1, 1);
   disposables.push(box);
 
-  const plate = new InstancedMesh(box, new MeshStandardMaterial({ color: 0xf6f1e4, roughness: 0.9 }), 1);
+  const plate = new InstancedMesh(box, paint.matte("bench"), 1);
   plate.setMatrixAt(0, placed((g.x0 + g.x1) / 2, (g.y0 + g.y1) / 2, g.z - FLAGS_BOARD.thick / 2, g.x1 - g.x0, g.y1 - g.y0, FLAGS_BOARD.thick));
   plate.receiveShadow = true;
   const capacity = Math.max(1, flags.length * halls.length);
-  const cells = new InstancedMesh(box, new MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 }), capacity);
+  const cells = new InstancedMesh(box, paint.each(), capacity);
   const frame = outline();
-  const frames = new InstancedMesh(frame, new MeshStandardMaterial({ color: 0x5f6f7e, roughness: 0.6 }), capacity);
-  cells.castShadow = true;
-  frames.castShadow = true;
-  parent.add(plate, cells, frames);
-  disposables.push(plate.material as Material, cells.material as Material, frame, frames.material as Material);
+  const frames = new InstancedMesh(frame, paint.flat("ink2"), capacity);
+  // the panel stands on two posts at the north edge of the floor
+  const posts = new InstancedMesh(box, paint.matte("steel"), 2);
+  for (const [k, x] of [g.x0 + POST, g.x1 - POST].entries()) posts.setMatrixAt(k, placed(x, g.y0 / 2, g.z - FLAGS_BOARD.thick / 2, POST, g.y0, POST));
+  plate.castShadow = true;
+  parent.add(plate, cells, frames, posts);
+  disposables.push(plate.material as Material, cells.material as Material, frame, frames.material as Material, posts.material as Material);
 
   // the names of the flags down the left of the rows (they show when the camera is near) and the id of each hall over its column
   labels.fixed([
@@ -73,9 +78,10 @@ export const buildFlagsBoard = (layout: Layout, plan: ScenePlan, flags: readonly
     ...halls.map((text, col) => ({ text, kind: "flaghall", x: cellCentre(g, 0, col).x, y: g.cellsTop, z: g.z })),
   ]);
 
-  const on = new Color(PALETTE.accent);
-  const pending = new Color(0xc7d0d8);
+  const tint = new Color();
+  let shown = plan.records;
   const write = (records: ScenePlan["records"]): void => {
+    shown = records;
     const matrix = flagMatrix({ ...plan, records: [...records] }, flags);
     let blocks = 0;
     let outlines = 0;
@@ -90,7 +96,7 @@ export const buildFlagsBoard = (layout: Layout, plan: ScenePlan, flags: readonly
         const depth = cell === true ? RAISED : FLAT;
         const scale = cell === null ? MARK : 1;
         cells.setMatrixAt(blocks, placed(at.x, at.y, g.z + depth / 2, w * scale, h * scale, depth));
-        cells.setColorAt(blocks++, cell === true ? on : pending);
+        cells.setColorAt(blocks++, tint.set(paint.hex(cell === true ? "ink" : "steel")));
       }
     }
     cells.count = blocks;
@@ -106,6 +112,7 @@ export const buildFlagsBoard = (layout: Layout, plan: ScenePlan, flags: readonly
   const face = new Plane(new Vector3(0, 0, 1), -g.z);
   return {
     setHalls: write,
+    repaint: () => write(shown),
     pick(ray) {
       if (!ray.intersectPlane(face, hit)) return null;
       const found = cellAt(g, hit.x, hit.y);

@@ -6,7 +6,7 @@ from __future__ import annotations
 # The most presses of Tab that a path may take: from the top of the page to the objects list (the top bar, the HUD, the clock and the bar come first), and from the panel to the button of an action.
 TABS_TO_LIST = 120
 TABS_TO_BUTTON = 60
-# The plant's own box that the chrome (cards, panel, stack) may leave free at 390 by 844 in its default state: at least half (P8a, the audit's item 26).
+# The share of the plant's own box that the interface (the head of the rail, the bar) leaves to the scene at 390 by 844 in its default state: at least half (P8a, the audit's item 26).
 FLOOR_MIN = 0.5
 # The scene is kept this close to the middle of the view (device coordinates, -1 to 1) by a follow that cuts, within a few frames of a step under reduced motion.
 FOLLOW_CENTRE = 0.3

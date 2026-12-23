@@ -14,7 +14,7 @@ from urllib.parse import parse_qs
 
 from qa_checks import Result, first_line
 from qa_lab_browser import go, set_lang, start_challenge
-from qa_plant_browser import RECORD_PLANT_JS, open_plant, pause, plant_messages, seek, settle, state, wait_scene
+from qa_plant_browser import RECORD_PLANT_JS, hud_click, open_plant, pause, plant_messages, seek, settle, state, wait_scene
 from qa_plant_drill_helpers import BAD_LINK_NOTES, back_problems, bad_link, count, lineage_problems, link_problems, newest_sample, plant_hash, read_hash
 from qa_plant_helpers import BUSY_START_S, PLANT_VIEWPORTS, TOUR_SEEN_JS, plan_from_messages
 
@@ -188,7 +188,7 @@ def rows(page, out: Path, problems: list[str]) -> str:
 def challenge_empties(page, problems: list[str]) -> None:
     """The lineage view and the overlay the page holds go when a challenge starts on the same run (the default scenario, seed 1); a request after it is locked as before."""
     pause(page)
-    page.click("[data-truth-switch]")
+    hud_click(page, "[data-truth-switch]")
     page.wait_for_function("() => !!document.querySelector('#plant').dataset.plantAbsences", timeout=30_000)
     go(page, "lineage")
     if page.query_selector("#lineage-view") is None:

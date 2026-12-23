@@ -4,6 +4,8 @@
 export interface Handlers {
   /** A click or a tap that did not become a drag, at a point in the canvas (pixels from its top left). */
   click(x: number, y: number): void;
+  /** The pointer of a mouse resting or moving over the canvas with no button down (pixels from its top left); null when it leaves, or when a button goes down. */
+  hover(at: { x: number; y: number } | null): void;
   /** A drag, or one finger moving, in pixels since the last event. */
   look(dx: number, dy: number): void;
   /** The wheel (pixels of delta, positive away) or a pinch (the same sign: fingers closing is positive). */
@@ -36,10 +38,15 @@ export const listen = (canvas: HTMLCanvasElement, handlers: Handlers): (() => vo
     pointers.set(e.pointerId, p);
     pressed = pointers.size === 1 ? { ...p, moved: false } : null;
     pinch = gap();
+    handlers.hover(null);
   };
+  const leave = (): void => handlers.hover(null);
   const move = (e: PointerEvent): void => {
     const before = pointers.get(e.pointerId);
-    if (!before) return;
+    if (!before) {
+      if (e.pointerType === "mouse") handlers.hover(local(e));
+      return;
+    }
     const p = local(e);
     pointers.set(e.pointerId, p);
     if (pointers.size === 2) {
@@ -74,6 +81,7 @@ export const listen = (canvas: HTMLCanvasElement, handlers: Handlers): (() => vo
   canvas.addEventListener("pointermove", move);
   canvas.addEventListener("pointerup", up);
   canvas.addEventListener("pointercancel", up);
+  canvas.addEventListener("pointerleave", leave);
   canvas.addEventListener("wheel", wheel, { passive: false });
   window.addEventListener("keydown", keydown);
   window.addEventListener("keyup", keyup);
@@ -82,6 +90,7 @@ export const listen = (canvas: HTMLCanvasElement, handlers: Handlers): (() => vo
     canvas.removeEventListener("pointermove", move);
     canvas.removeEventListener("pointerup", up);
     canvas.removeEventListener("pointercancel", up);
+    canvas.removeEventListener("pointerleave", leave);
     canvas.removeEventListener("wheel", wheel);
     window.removeEventListener("keydown", keydown);
     window.removeEventListener("keyup", keyup);
