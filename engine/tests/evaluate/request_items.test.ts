@@ -4,6 +4,7 @@ import type { L3Input } from "../../src/analysis.ts";
 import { parseKey } from "../../src/evaluate/answer_key.ts";
 import { misattribution } from "../../src/evaluate/attribution.ts";
 import { availability } from "../../src/evaluate/availability.ts";
+import { phantomEffect } from "../../src/evaluate/effects.ts";
 import { evaluate } from "../../src/evaluate/evaluate.ts";
 import { lookupAll } from "../../src/evaluate/query.ts";
 import { alignmentError, exactReconstruction } from "../../src/evaluate/reconstruction.ts";
@@ -11,15 +12,16 @@ import { factsOf, truthFrom } from "../../src/evaluate/truth.ts";
 import { labSeed } from "../../src/experiments/assembly/lab/seed_setup.ts";
 import type { RunSpec } from "../../src/experiments/assembly/lab/spec.ts";
 import { keyFile } from "../../src/experiments/assembly/key_file.ts";
+import { buildReport } from "../../src/experiments/assembly/report.ts";
 import { runSeed } from "../../src/experiments/assembly/run_seed.ts";
 import type { Event } from "../../src/generated/event.schema";
 import { observeEvents } from "../../src/observe.ts";
 import { FLAG_NAMES, parseArchitecture } from "../../src/record/architecture.ts";
-import { representativeRow } from "../../src/record/asof.ts";
+import { representativeRow, resultsAsOf } from "../../src/record/asof.ts";
 import { record } from "../../src/record/recorder.ts";
 import type { RecordedDataset, ResultRow } from "../../src/record/types.ts";
 import { createRng } from "../../src/rng.ts";
-import { emptyDataset } from "../support/eval_fixture.ts";
+import { CONFIG, emptyDataset } from "../support/eval_fixture.ts";
 import { labData } from "../support/lab_data.ts";
 import { arch } from "../support/record_fixture.ts";
 import { SMALL } from "../support/scenarios.ts";
@@ -229,5 +231,206 @@ describe("The representative row: the earliest measured_at among the visible row
       const ds = { ...splitRecord(rows), batch: [{ batch_id: "B", unit_id: "U", inoculated_at: 0, harvested_at: 170 }] };
       expect(misattribution(SPLIT_TRUTH, lookupAll(SPLIT_TRUTH, ds, KEY))).toMatchObject({ misattributed: { num: 0 }, unattributed: { num: 0 }, no_result: { num: 0 } });
     }
+  });
+});
+
+// Item 17 of the review of 2026-12-15: edge cases before a deploy. Expected values by hand, written before the run, from spec section 8 (the table of metrics, "Representative row", "Paired differences
+// between two records"), data_model section 5 ("Bitemporal and as-of rule": the highest version, then the greatest available_at) and data_model section 7 ("Report rows": none_occurred where the
+// denominator is zero; a share is never 0 or 1 for it).
+
+const EVERY_FLAG = Object.fromEntries(FLAG_NAMES.map((f) => [f, true]));
+const ARCHS = ["a_manual", "c_context"] as const;
+const EDGE_KEYS = keyFile({ engine_version: "0.1.0", scenario_id: "hand", seed: 1 }, Object.fromEntries(ARCHS.map((a) => [a, { materialised: [], not_modelled: [] }])));
+
+const cellOf = (truth: ReturnType<typeof truthFrom>, ds: RecordedDataset, id: string, seed = 1) => ({
+  ...evaluate({ truth, dataset: ds, not_evaluable: [], key_text: EDGE_KEYS, architecture: id, config: CONFIG }),
+  seed,
+});
+/** The report of one or more worlds, one world for each seed, with the records a_manual and c_context. */
+const reportOf = (worlds: readonly { truth: ReturnType<typeof truthFrom>; ds: RecordedDataset }[]) =>
+  buildReport(
+    {
+      scenario_id: "hand", engine_version: "0.1.0", seeds: worlds.map((_, i) => i + 1), review: { timing: "next_shift_start", reject_also: [] },
+      outcomes: worlds.map((w, i) => ({ seed: i + 1, truth_log_hash: `h${i + 1}`, key_text: EDGE_KEYS, cells: ARCHS.map((id) => cellOf(w.truth, w.ds, id, i + 1)) })),
+    },
+    { experiment_id: "hand", min_seeds: 20, ablations_of: "c_context" },
+  );
+
+/** Every `{num, den, value}` of a document by its path. */
+const sharesIn = (node: unknown, path = ""): [string, { num: number; den: number; value: number | null }][] => {
+  if (node && typeof node === "object" && "den" in node && "num" in node && "value" in node) return [[path, node as { num: number; den: number; value: number | null }]];
+  return node && typeof node === "object" ? Object.entries(node).flatMap(([k, v]) => sharesIn(v, path === "" ? k : `${path}.${k}`)) : [];
+};
+const hasNaN = (node: unknown): boolean => (typeof node === "number" ? Number.isNaN(node) : !!node && typeof node === "object" && Object.values(node).some(hasNaN));
+/** A count is not a metric over requests (the realised opportunities of a type, the flags of a detector, the sizes of a contrast group), and utilisation is over staffed time. */
+const overStaffedTimeOrACount = (metric: string) => metric.startsWith("utilisation.") || /\.realised$|\.by_detector\.|^phantom_effect\.n_[ab]$/.test(metric);
+const WORDS = /[a-z]+ [a-z]+/;
+
+// No request at all: no draw and no refused draw.
+const NOBODY = { truth: truthFrom([], { visits: {}, deadlines: {}, operators: [], analyzers: ["AN-1"] }), ds: emptyDataset(EVERY_FLAG) };
+// One request Q, drawn at 100 s and never run: no run, no result. The record holds its sample row with the draw time and the operator.
+const UNRUN = {
+  truth: truthFrom(
+    [{ type: "sample_drawn", t: 100, sample_id: "Q", unit_id: "U", batch_id: "B", operator_id: "OP-1", volume_ul: 200, true_state: {} } as unknown as Event],
+    { visits: { Q: 1 }, deadlines: { Q: 1000 }, operators: [{ operator_id: "OP-1", qualified: true }], analyzers: ["AN-1"] },
+  ),
+  ds: {
+    ...emptyDataset(EVERY_FLAG),
+    sample: [{ sample_id: "Q", unit_id: "U", batch_id: "B", keys_fixed_at_write: true, state: null, sampled_at: 100, planned_at: null, operator_id: "OP-1", qualification_id: null, label_method: null, container: null }],
+  } satisfies RecordedDataset,
+};
+/** The medians and p90s of the three spans, each over the requests of its share. */
+const SPANS = ["holding_time.median_s", "holding_time.p90_s", "turnaround.median_s", "turnaround.p90_s", "alignment_error.median_s", "alignment_error.p90_s"];
+
+describe("A zero denominator reads as a status and a reason, never as 0 and never as NaN", () => {
+  // No request: each share over requests is 0 of 0 with no value; a median over nobody has no value. One analyzer staffed for one Monday (10 h) with nothing to do is a real 0 of 36000 s.
+  it("Given no request at all Then every share over requests has no value, every median is null and no number is NaN", () => {
+    const m = cellOf(NOBODY.truth, NOBODY.ds, "c_context");
+    const shares = sharesIn(m.metrics);
+    const overRequests = shares.filter(([path]) => !path.startsWith("utilisation."));
+    expect(overRequests.map(([path]) => path)).toEqual(expect.arrayContaining([
+      "holding_time.started", "holding_time.sla_exceedance", "turnaround.released", "availability.available", "availability.leaked", "misattribution.no_result", "exact_reconstruction",
+      "alignment_error.joined", "alignment_error.context_mismatch", "rerun_traceability", "attributable", "detection.by_type.label_error.recall", "detection.by_type.label_error.false_alarm",
+    ]));
+    for (const [path, s] of overRequests) expect([path, s.num, s.den, s.value]).toEqual([path, 0, 0, null]);
+    expect(m.metrics.utilisation.per_staffed_window.with_setup).toMatchObject({ num: 0, den: 36000, value: 0 });
+    expect([m.metrics.holding_time.median_s, m.metrics.turnaround.median_s, m.metrics.alignment_error.median_s, m.metrics.alignment_error.p90_s]).toEqual([null, null, null, null]);
+    expect(hasNaN(m)).toBe(false);
+  });
+
+  it("Given no request in any seed When the report is built Then no row over requests carries a number, each says why in words, and no pair of seeds gives a difference", () => {
+    const report = reportOf([NOBODY, NOBODY]);
+    for (const block of report.architectures) {
+      for (const row of block.rows.filter((r) => !overStaffedTimeOrACount(r.metric))) {
+        expect([block.id, row.metric, row.status === "reported", row.median, row.lo, row.hi, row.n_defined]).toEqual([block.id, row.metric, false, null, null, null, 0]);
+        expect(row.reason, row.metric).toMatch(WORDS);
+      }
+      const status = (metric: string) => block.rows.find((r) => r.metric === metric)?.status;
+      expect(["exact_reconstruction", "availability.available", "rerun_traceability", "detection.by_type.label_error.precision"].map(status)).toEqual(Array(4).fill("none_occurred"));
+    }
+    const rows = report.paired_differences[0]?.rows ?? [];
+    expect(rows.map((r) => r.metric)).toEqual(expect.arrayContaining(["exact_reconstruction", "availability.available", "alignment_error.joined"]));
+    for (const row of rows.filter((r) => !r.metric.startsWith("utilisation."))) {
+      expect([row.metric, row.status, row.median, row.lo, row.hi, row.n_pairs]).toEqual([row.metric, "no_valid_pair", null, null, null, 0]);
+      expect(row.reason, row.metric).toMatch(WORDS);
+    }
+    expect(hasNaN(report)).toBe(false);
+  });
+
+  // One request, never run: it counts in every share over all requests (a real 0, or 1 for the exceedance and for no_result), and nobody is eligible for the medians, for rerun traceability, recall and
+  // precision. It is clean for every type and unflagged, so the false-alarm rate is a real 0 of 1.
+  it("Given one request never run Then a share over all requests is a number and a share over no eligible request has none, and every median is null", () => {
+    const m = cellOf(UNRUN.truth, UNRUN.ds, "c_context").metrics;
+    expect(m.holding_time).toMatchObject({ started: { num: 0, den: 1, value: 0 }, median_s: null, p90_s: null, sla_exceedance: { num: 1, den: 1, value: 1 } });
+    expect(m.turnaround).toMatchObject({ released: { num: 0, den: 1 }, median_s: null, p90_s: null });
+    expect([m.availability.available, m.exact_reconstruction, m.alignment_error.joined, m.alignment_error.context_mismatch, m.attributable].map((s) => [s.num, s.den])).toEqual(Array(5).fill([0, 1]));
+    expect(m.misattribution.no_result).toMatchObject({ num: 1, den: 1 });
+    expect(m.alignment_error.median_s).toBeNull();
+    expect(m.rerun_traceability).toMatchObject({ num: 0, den: 0, value: null });
+    const label = m.detection.by_type.label_error;
+    expect([label.recall, label.precision, label.false_alarm].map((s) => typeof s === "object" && [s.num, s.den, s.value])).toEqual([[0, 0, null], [0, 0, null], [0, 1, 0]]);
+    const block = reportOf([UNRUN]).architectures.find((a) => a.id === "c_context");
+    for (const metric of ["rerun_traceability", "detection.by_type.label_error.recall"]) {
+      const row = block?.rows.find((r) => r.metric === metric);
+      expect([metric, row?.status, row?.median]).toEqual([metric, "none_occurred", null]);
+      expect(row?.reason, metric).toMatch(WORDS);
+    }
+    expect(block?.rows.find((r) => r.metric === "detection.by_type.label_error.false_alarm")).toMatchObject({ status: "reported", median: 0 });
+  });
+
+  // A group contrast with no result in either group (spec section 8, "Phantom effect size", over the requests in the contrast): no value, and the report row says so.
+  it("Given a contrast with no result in either group Then the phantom effect has no value", () => {
+    const effect = phantomEffect(NOBODY.truth, NOBODY.ds, parseKey(EDGE_KEYS, "c_context"), { analyte: "vcd", group_a: "AN-1", group_b: "AN-2" });
+    expect(effect).toMatchObject({ n_a: 0, n_b: 0, true_effect: null, recorded_effect: null, pooled_truth_sd: null, value: null });
+  });
+
+  // Spec section 8, "Paired differences between two records": a row for "each metric that is a share of a denominator". A median in seconds is no share, with a value or without one.
+  it("Given medians with no value Then the paired differences hold no row for them", () => {
+    const metrics = reportOf([UNRUN]).paired_differences[0]?.rows.map((r) => r.metric) ?? [];
+    expect(metrics).toContain("exact_reconstruction");
+    expect(metrics.filter((m) => SPANS.includes(m))).toEqual([]);
+  });
+
+  // data_model section 7, "Report rows": one row per number of the metrics document and architecture, and a median or p90 takes the denominator of the share printed beside it. So a median with no
+  // value in any seed is still a row, with its status and the reason in words (as phantom_effect is, "never 0 and never a missing row").
+  // The engine disagrees: aggregate.ts, `flatten` drops a null that is not inside a share, so the report has no row at all for the six medians and p90s. A reader of the report gets no status and no
+  // reason. engine/src is not changed here.
+  it.fails("Given a median over no eligible request in any seed Then the report has its row, with a status and a reason", () => {
+    const rows = reportOf([UNRUN, UNRUN]).architectures.find((a) => a.id === "c_context")?.rows ?? [];
+    expect(SPANS.map((metric) => rows.find((r) => r.metric === metric)?.status)).toEqual(Array(SPANS.length).fill("none_occurred"));
+  });
+});
+
+// Several versions with one time stamp (all measured at 120 s and, except where named, available at 200 s). vcd has version 1 (run Q/1/1) and two rows of version 2 (the rerun Q/2/1, recorded twice);
+// viability has version 1 (run Q/1/1). The read shows the highest version of each analyte: R2, R3 and R4. The representative: all at 120 s, so the lowest run_id, Q/1/1: R4. Of the two vcd rows, tied on
+// measured_at, run_id and analyte, the lowest result_id: R2. Draw at 100 s and no stored draw time: joined at 120 s, 20 s off, before the feed at 150 s.
+const permutations = <T,>(xs: readonly T[]): T[][] => (xs.length <= 1 ? [[...xs]] : xs.flatMap((x, i) => permutations([...xs.slice(0, i), ...xs.slice(i + 1)]).map((rest) => [x, ...rest])));
+const stamped = (result_id: string, analyte: string, run_id: string, version: number, available_at: number) => resultRow(result_id, analyte, run_id, 120, { version, available_at });
+const SAME_STAMP = [
+  stamped("R1", "vcd", "Q/1/1", 1, 200), { ...stamped("R3", "vcd", "Q/2/1", 2, 200), supersedes: "R1" }, { ...stamped("R2", "vcd", "Q/2/1", 2, 200), supersedes: "R1" },
+  stamped("R4", "viability", "Q/1/1", 1, 200),
+];
+const stampedRecord = (rows: readonly ResultRow[]): RecordedDataset => ({ ...splitRecord(rows), architecture: emptyDataset({ available_at: true }).architecture });
+const shownAt = (rows: readonly ResultRow[], asOf: number) => resultsAsOf(stampedRecord(rows), asOf).map((r) => r.result_id).sort();
+
+describe("Several versions with one time stamp: the choice does not depend on the order of the rows", () => {
+  it("Given versions and a double count at one stamp Then every one of the 24 orders reads R2, R3 and R4, takes R4 as representative and R2 as the item vcd", () => {
+    const orders = permutations(SAME_STAMP);
+    expect(orders).toHaveLength(24);
+    for (const rows of orders) {
+      const order = rows.map((r) => r.result_id).join();
+      expect([shownAt(rows, 199), shownAt(rows, 200)], order).toEqual([[], ["R2", "R3", "R4"]]);
+      expect(representativeRow(resultsAsOf(stampedRecord(rows), 200))?.result_id, order).toBe("R4");
+      const l = lookupAll(SPLIT_TRUTH, stampedRecord(rows), KEY).get("Q");
+      expect(l?.kind === "answer" && [l.row.result_id, l.items.get("vcd")?.row.result_id, l.items.get("viability")?.row.result_id], order).toEqual(["R4", "R2", "R4"]);
+      expect(alignmentOf(stampedRecord(rows)), order).toMatchObject(aligned(20, 0));
+    }
+  });
+
+  // Without viability the representative is the lower result_id of the two version 2 rows.
+  it("Given only the three vcd rows Then every one of the 6 orders takes R2", () => {
+    for (const rows of permutations(SAME_STAMP.slice(0, 3))) expect(representativeRow(resultsAsOf(stampedRecord(rows), 200))?.result_id, rows.map((r) => r.result_id).join()).toBe("R2");
+  });
+
+  // The version decides before available_at: version 2 (available at 250) is shown over version 1 even though version 1 became available later (300, a release at review); of two rows of version 2
+  // the one available later (250, not 200) is the latest. So the read at 300 s shows A3 alone, in every order.
+  it("Given one measured_at and different available_at Then the highest version and then the latest available_at are shown in every order", () => {
+    const rows = [stamped("A1", "vcd", "Q/1/1", 1, 300), stamped("A2", "vcd", "Q/2/1", 2, 200), stamped("A3", "vcd", "Q/2/1", 2, 250)];
+    for (const order of permutations(rows)) expect(shownAt(order, 300), order.map((r) => r.result_id).join()).toEqual(["A3"]);
+  });
+
+  // The whole metrics document of C on the hand world of F1 (one request, two visits): `first` as version 1 and as version 2 recorded twice, all with the stamps of version 1, and `second`. Version 2 is
+  // shown, its two rows are a double count; the truth has one request, released at 20 s, before its deadline at 1000 s.
+  it("Given the versions of one item with equal stamps in any order Then evaluate gives one and the same metrics document", () => {
+    const { truth, dataset } = handWorld();
+    const [first, second] = dataset.result as [ResultRow, ResultRow];
+    const versions: ResultRow[] = [first, { ...first, result_id: `${first.result_id}-v2`, version: 2, supersedes: first.result_id }, { ...first, result_id: `${first.result_id}-v2b`, version: 2, supersedes: first.result_id }, second];
+    const text = keyFile({ engine_version: "0.1.0", scenario_id: "hand", seed: 1 }, { C: { materialised: [], not_modelled: [] } });
+    const documents = permutations(versions).map((result) => evaluate({ truth, dataset: { ...dataset, result }, not_evaluable: [], key_text: text, architecture: "C", config: CONFIG }));
+    expect(documents).toHaveLength(24);
+    for (const d of documents) expect(d).toEqual(documents[0]);
+    expect(documents[0]?.metrics).toMatchObject({
+      exact_reconstruction: { num: 1, den: 1 }, availability: { available: { num: 1, den: 1 }, leaked: { num: 0, den: 1 } }, alignment_error: { median_s: 0, context_mismatch: { num: 0, den: 1 } },
+      misattribution: { misattributed: { num: 0, den: 1 }, unattributed: { num: 0, den: 1 }, no_result: { num: 0, den: 1 } },
+    });
+  });
+
+  // The phantom effect reads the recorded value of each request of a contrast. Spec section 8 says the order of the rows enters neither the representative nor the analyst query; it does not name the row
+  // the phantom effect reads for a double count. The engine takes the first one of the list (effects.ts, left as it was on 2026-12-22): the figure changes with the order. Hand values: four requests of
+  // vcd, two on each analyzer with true values 1 and 3, so the true effect is 0 and the pooled truth SD is the square root of 2. Q1 is recorded twice at one stamp, as 1 and as 5: taking 1 the effect
+  // is 0, taking 5 the mean of group a is 4 against 2, which is 2 / 1.414 = 1.414.
+  const groups = [["Q1", "AN-1", 1], ["Q2", "AN-1", 3], ["Q3", "AN-2", 1], ["Q4", "AN-2", 3]] as const;
+  const contrastTruth = truthFrom(
+    groups.map(([request_id, analyzer, value], i) => ({ type: "result_measured", t: 100 + i, request_id, analyte: "vcd", attempt: 1, visit: 1, analyzer, value, true_value: value, noise: 0 }) as unknown as Event),
+    { visits: {}, deadlines: {}, operators: [], analyzers: ["AN-1", "AN-2"] },
+  );
+  const contrastRows = [resultRow("R1", "vcd", "Q1/1/1", 120, { request_id: "Q1", value: 1 }), resultRow("R9", "vcd", "Q1/1/1", 120, { request_id: "Q1", value: 5 }),
+    ...groups.slice(1).map(([id, , value]) => resultRow(`R-${id}`, "vcd", `${id}/1/1`, 120, { request_id: id, value }))];
+
+  it.fails("Given two values of one request at one stamp Then the phantom effect is the same in every order", () => {
+    const values = permutations(contrastRows).map(
+      (result) => phantomEffect(contrastTruth, { ...emptyDataset(), result }, parseKey(EDGE_KEYS, "c_context"), { analyte: "vcd", group_a: "AN-1", group_b: "AN-2" })?.value,
+    );
+    expect(new Set(values).size).toBe(1);
   });
 });

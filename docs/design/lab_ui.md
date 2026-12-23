@@ -445,6 +445,18 @@ Unit tests (Vitest, `src/**/*.test.ts` and `engine/tests/lab/*.test.ts`; pytest 
 
 **Does `check_all.sh` run them?** The fast tests do, through `npm run check` (they add little: no browser). The browser run does not belong in the Stop hook, which runs in every turn that changes the working tree. `check_all.sh` gains a flag `--lab` that appends `uv run --frozen python scripts/qa/qa_lab.py`; the S3 batches from Step 2 on use `bash scripts/check_all.sh --manual --lab` in their Done line, and the default and `--manual` runs stay as they are.
 
+**The periodic check of Firefox and WebKit** (2026-12-23, item 17 of the 2026-12-15 review). The check `engines` above reads only the hash state. `scripts/qa/qa_lab_engines.py` runs the core paths of a reader in Firefox and WebKit, with Chromium on the same build as the reference. It is run by hand before a deploy and is part of no gate (not of `qa_lab.py`, `check_all.sh` or the workflow):
+
+```bash
+uv run --frozen playwright install firefox webkit        # once per Playwright version of uv.lock
+uv run --frozen python scripts/qa/qa_lab_engines.py      # builds the lab, writes qa_out/lab_engines/
+```
+
+- *Paths, each an existing check run in another browser:* the Home card to all its results with no second run, and a cancelled run tried again (`one_flag`); a change of language that keeps the comparison, and the comparison table at 390 px (`results`, the narrow screen); the plant as text where WebGL is off (`plant_fallback` of the plant QA). WebGL is turned off by a browser switch in Chromium and by a preference in Firefox. WebKit has neither, so the page's `getContext` is made to answer nothing: that is a simulation, and the report says so.
+- *Result and rendering are reported apart.* A result difference is a number, a status, a word or a count of messages that differs from Chromium's, a check that fails, or a path that does not complete. A rendering difference is layout: horizontal overflow, clipped content, the records that stand side by side, contrast, and the focus ring of the path's controls (read after a programmatic focus; the order of the Tab key is not checked).
+- *A browser that did not run is `not verified`*, with its error, never `pass`; so is a path that Chromium did not complete, for want of anything to compare with. A problem that Chromium has as well is `fail (as chromium)`, not a difference. Exit 0: every path of every engine passed; 1: a difference or a failed check; 2: something was not verified and nothing differed or failed.
+- *Times* are printed with the machine, its load and the versions of the browsers, and are not judged: no budget exists for these paths in Firefox or WebKit.
+
 ## 13. The Pages workflow (Step 6)
 
 `.github/workflows/pages.yml`, triggered only by `workflow_dispatch` with a boolean input `deploy` (default false). Nothing is published by an executor: the file is written and never run by one; running it is the author's act, and the repository's Pages setting ("Build and deployment: GitHub Actions") and the secret `GUARDRAIL_TERMS` are the author's too. As built in S3h2:

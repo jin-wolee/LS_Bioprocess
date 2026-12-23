@@ -6,7 +6,7 @@ from __future__ import annotations
 from qa_checks import VIEWPORTS
 from qa_lab_browser import apply_state, go, open_lab, set_architectures, set_lang, wait_final, wait_run
 from qa_lab_helpers import ordering_words
-from qa_lab_oneflag import contrast_low
+from qa_lab_oneflag import REQUESTS_JS, contrast_low
 from qa_lab_oneflag_helpers import ordering_found
 from qa_lab_results_helpers import paired_problems, side_by_side_problems, table_problems, zero_note_problems
 
@@ -65,12 +65,13 @@ def comparison_problems(page, ids, pairs) -> list[str]:
     return problems
 
 
-def narrow_problems(browser, url) -> list[str]:
+def narrow_problems(browser, url, record: dict | None = None, probe=None) -> list[str]:
     """Given A, B, C and C without two_clocks at 390 px, Then each metric shows two values side by side, the first two of the run; When the reader picks C in the second list and changes the language,
-    Then A and C stay side by side with the same statuses, the folds stay open, nothing scrolls sideways, and no text is below AA contrast in the light and the dark theme."""
+    Then A and C stay side by side with the same statuses, the folds stay open, nothing scrolls sideways, and no text is below AA contrast in the light and the dark theme.
+    `record` and `probe(page, screen)` serve the periodic check of Firefox and WebKit (qa_lab_engines.py): `record` is filled with what each language read and the runs the page posted."""
     problems: list[str] = []
     size = VIEWPORTS["390"]
-    with open_lab(browser, url, size) as (page, errors, _):
+    with open_lab(browser, url, size, init_script=REQUESTS_JS if record is not None else None) as (page, errors, _):
         wait_final(page)
         go(page, "setup")
         page.wait_for_selector("#run:not([disabled])", timeout=30_000)
@@ -89,6 +90,8 @@ def narrow_problems(browser, url) -> list[str]:
         for lang in ("en", "ko"):
             set_lang(page, lang)
             seen[lang] = found = read_comparison(page)
+            if probe:
+                probe(page, f"compare_390_{lang}")
             if found["pick"] != ["a_manual", "c_context"]:
                 problems.append(f"{lang}: the pick reads {found['pick']} after A and C were picked")
             problems += [f"{lang}: {p}" for p in side_by_side_problems(found["top"]["rows"] + found["detail"], ["a_manual", "c_context"], size[0])]
@@ -102,6 +105,11 @@ def narrow_problems(browser, url) -> list[str]:
         statuses = {lang: [(r["metric"], c["id"], c["status"]) for r in f["top"]["rows"] + f["detail"] for c in r["cells"]] for lang, f in seen.items()}
         if statuses["en"] != statuses["ko"]:
             problems.append("the cells differ between the languages")
+        if record is not None:
+            for lang, f in seen.items():
+                record[f"cells_{lang}"] = [(r["metric"], c["id"], c["status"], c["value"]) for r in f["top"]["rows"] + f["detail"] for c in r["cells"]]
+                record[f"pick_{lang}"], record[f"paired_{lang}"] = f["pick"], f["paired"]
+            record["runs_posted"] = sum(r.get("type") == "run" for r in page.evaluate("window.__labRequests"))
         for theme in ("light", "dark"):
             problems += apply_state(page, theme, "en") + [f"contrast ({theme}): {p}" for p in contrast_low(page)]
         problems += [f"console: {e[:100]}" for e in errors if "HTTP 4" not in e]

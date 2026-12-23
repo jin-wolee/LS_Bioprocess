@@ -175,10 +175,12 @@ def follow_setup(page, selector: str) -> list[str]:
     return setup_problems(page.evaluate(SETUP_FORM_JS))
 
 
-def full_results_problems(page, en: dict, ko: dict) -> list[str]:
+def full_results_problems(page, en: dict, ko: dict, record: dict | None = None, probe=None) -> list[str]:
     """From the card's answer to its full results and back, with no run posted: the facts of the card in both languages, Back to the card with its answer, and Results in the navigation still Setup's."""
     before = len(page.evaluate("window.__labRequests"))
     problems = card_results_problems(open_results(page), en["facts"])
+    if probe:
+        probe(page, "card_results")
     loose = number_offenders(page.evaluate(NUMBERS_JS))
     if loose:
         problems.append(f"{len(loose)} numbers outside a marker on the card's results, first: {loose[0]}")
@@ -198,7 +200,10 @@ def full_results_problems(page, en: dict, ko: dict) -> list[str]:
     if setup_side["reports"] or not setup_side["empty"]:
         problems.append("Results in the navigation does not show Setup's own state (no run was made on Setup): the card's run took its place")
     go(page, "home")
-    return problems + rerun_problems(page.evaluate("window.__labRequests")[before:], "from the card's answer to its results and back")
+    posted = page.evaluate("window.__labRequests")[before:]
+    if record is not None:
+        record["runs_after_answer"] = sum(r.get("type") == "run" for r in posted)
+    return problems + rerun_problems(posted, "from the card's answer to its results and back")
 
 
 def reload_problems(page, setup_link: str) -> list[str]:
@@ -216,7 +221,8 @@ def reload_problems(page, setup_link: str) -> list[str]:
     return problems + (follow_setup(page, "#card-restore") if page.query_selector("#card-restore") else [])
 
 
-def check_one_flag(browser, url) -> Result:
+def check_one_flag(browser, url, record: dict | None = None, probe=None) -> Result:
+    """`record` and `probe(page, screen)` serve the periodic check of Firefox and WebKit (qa_lab_engines.py): `record` is filled with the figures, the facts and the runs posted after the answer."""
     problems: list[str] = []
     notes: list[str] = []
     with open_lab(browser, url, init_script=REQUESTS_JS) as (page, errors, _):
@@ -235,6 +241,8 @@ def check_one_flag(browser, url) -> Result:
         open_fold(page)
         en = read(page)
         problems += one_flag_problems(en, "en")
+        if probe:
+            probe(page, "card")
         loose = number_offenders(page.evaluate(NUMBERS_JS))
         if loose:
             problems.append(f"{len(loose)} numbers outside a marker on Home with the answer, first: {loose[0]}")
@@ -252,7 +260,9 @@ def check_one_flag(browser, url) -> Result:
             problems.append("ko: the questions are not in Korean")
         link = ko["link"]
         set_lang(page, "en")
-        problems += full_results_problems(page, en, ko)
+        if record is not None:
+            record.update(figures=signature(en), figures_ko=signature(ko), card_facts=en["facts"], card_facts_ko=ko["facts"])
+        problems += full_results_problems(page, en, ko, record, probe)
         if not link or not link.startswith("#/setup?"):
             problems.append(f"the link of the card that edits the settings is '{link}', not a link to Setup")
         else:
@@ -273,6 +283,8 @@ def check_one_flag(browser, url) -> Result:
             narrow = read(page)
             problems += [f"390 px / {p}" for p in one_flag_problems(narrow, lang)]
         facts = narrow["facts"]  # read in the last language of the loop, which is still on
+        if probe:
+            probe(page, "card_390")
         problems += [f"390 px / {p}" for p in card_results_problems(open_results(page), facts, "ko")]
 
     problems += public_problems(browser, signature(en))
