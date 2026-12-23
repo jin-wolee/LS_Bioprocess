@@ -838,6 +838,18 @@ stateDiagram-v2
 
 These rules read what the adapter stage knows, so they fire in every architecture whose capture path is `adapter_ingest` (B and C by default; on `manual_transcription` they read "not applicable"). Like every rule they change a state and never a value. Acceptance hooks follow section 13: K19 to K23 and the four rules are test queries that return no row on good data and at least one on a bad-data fixture (a file replayed with a changed row, a stamp read under the wrong order, a transition from `held` straight to `running`, a blank cell without a note).
 
+### 16.7 Reader behaviour inferred from the independent sample (inferred, not ruled)
+
+The sections above do not state these points. They are what `engine/src/ingest/` does with hand-written tables that have their own column names (`engine/tests/raw/independent_sample.test.ts`, 2026-12-23), written down so that a change is seen. The author has not ruled on them.
+
+| Point | Inferred reading |
+|---|---|
+| Header text | The space around a header cell is dropped; otherwise the cell must equal the label in the template map, case included. A header that differs only in case is an unknown column. |
+| Sample id | The space around it is dropped and case is kept, so `syn-01` and `SYN-01` are two keys. |
+| Local stamps (analyzer entries and the controller form `local_wall_clock`) | A date, a space and a time, with no offset, `Z` or `T`; a text with one of these is a malformed stamp (VR-023). |
+| Controller form `iso_utc_offset` | `Z` equals `+00:00`, a non-zero offset is applied to reach UTC, and the zone of the entry is not applied. |
+| Blank sample id | The line is rejected with `required_column_missing` on `sample_id`. |
+
 ## 17. Downstream items: harvest, Protein A cycles and pools (designed for S4)
 
 Read with `docs/design/simulation_spec.md` section 12. Everything here exists only when the scenario has a `downstream` block; with none, no table, column, event or edge below is present (absent, not null). ADR-0023 and ADR-0024 were accepted by the author in chat on 2026-11-09; the rulings of 2026-11-10 (spec section 12.6, D5 and D6, and the orchestrator's) are written into this section.

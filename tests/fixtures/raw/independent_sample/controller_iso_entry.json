@@ -1,0 +1,6 @@
+{
+  "adapter_id": "AD-independent-trend-utc", "adapter_version": 1, "profile_id": "independent_trend_utc", "device_class": "controller", "controller": "CTRL-X",
+  "stamp_form": "iso_utc_offset", "source_zone_s": 32400,
+  "logs": [{"log": "tag", "kind": "tag", "file_prefix": "site_trend", "columns": ["Time", "Vessel", "Point", "Reading", "Status"], "roles": ["stamp", "unit", "tag", "value", "quality"]}],
+  "modeled_on": [], "banner": "synthetic, hand-written independent sample; not a real instrument or controller file"
+}

@@ -1,0 +1,18 @@
+{
+  "adapter_id": "AD-independent-analyzer", "adapter_version": 1, "dialect_id": "independent_analyzer", "device_class": "analyzer", "instrument": "BENCH-X",
+  "date_order": "year_first", "date_separator": "-", "clock_style": "24h", "source_zone_s": 32400, "stamp_means": "end", "time_resolution_s": 1, "run_s": 0,
+  "separator": ",", "units_in_header": false,
+  "columns": [
+    {"role": "sample_id", "label": "Specimen", "kind": "text", "required": true},
+    {"role": "stamp", "label": "Read At", "kind": "stamp", "required": true},
+    {"role": "sample_time", "label": "Drawn At", "kind": "stamp", "required": false},
+    {"role": "analyte:glucose", "label": "Glc", "kind": "value", "required": false, "analyte": "glucose", "unit_text": "g/L", "physical": "non_negative"},
+    {"role": "analyte:lactate", "label": "Lac", "kind": "value", "required": false, "analyte": "lactate", "unit_text": "g/L", "physical": "non_negative"}
+  ],
+  "unit_map": {"g/L": {"ucum": "g/L", "dimension": "mass_concentration"}},
+  "expect": {
+    "glucose": {"unit_text": "g/L", "ucum": "g/L", "dimension": "mass_concentration", "physical": "non_negative"},
+    "lactate": {"unit_text": "g/L", "ucum": "g/L", "dimension": "mass_concentration", "physical": "non_negative"}
+  },
+  "required_analytes": ["glucose"], "range_words": null, "modeled_on": [], "banner": "synthetic, hand-written independent sample; not a real instrument or controller file"
+}

@@ -1,0 +1,162 @@
+{
+  "label": "synthetic; expected outcome of every row of the hand-written independent sample, typed from the design documents",
+  "anchor": "2030-01-07",
+  "received_at": 172800,
+  "outcomes": {
+    "accepted": "raw_record loaded, a canonical record",
+    "duplicate": "raw_record no_op (VR-008), no record",
+    "rejected": "raw_record rejected with one parse_error, no record",
+    "quarantined": "raw_record quarantined: stored or listed, kept out of released views",
+    "file_rejected": "raw_file rejected: no raw_record, the reason is a file-level parse_error"
+  },
+  "basis": {
+    "ROLE": "data_model 16.1 and 16.3, spec 2.4.3 RQ8: columns are mapped by role through the entry's template map, never by position; an unknown column is an information finding; a required role missing rejects the file (VR-023)",
+    "BLANK": "spec 2.4.3 RQ6: a blank cell also means an analyte not measured",
+    "KEY": "data_model 7 S2e1 'Idempotency and versions' and 16.3: the key is instrument, row stamp text, sample id and analyte; same key and content is a no-op (VR-008); same key and other value is quarantined (VR-008b) and the original stays",
+    "REPLAY": "data_model 7: replay of a whole file is a no-op row by row; same key and different content is quarantined",
+    "FLAGOFF": "data_model 7: with the flag off, duplicates double count",
+    "TRIM": "data_model 16.3: sample id text is trimmed and passed through unchanged",
+    "CASE": "inferred: no text says that the case of a sample id or of a header is ignored, so both are compared as written",
+    "ZONE": "spec 2.4.3 RQ1 and data_model 16.3: a local stamp is read with the entry's zone and stored as UTC; the zone is seconds ahead of UTC (data dictionary, source_zone_s)",
+    "NOZONE": "spec 2.4.3 RQ1: a missing zone in the entry makes the stamp unresolved (VR-024, quarantine)",
+    "NOOFFSET": "inferred: a local-stamp form is 'local wall-clock text, no offset' (RQ1); a text with an offset, Z or a T is not that form, so it is a malformed stamp (VR-023)",
+    "MALFORMED": "data_model 16.6 VR-023: a line that cannot be read into the canonical fields is rejected with a parse_error",
+    "LINE": "spec 2.4.5 and data_model K20: every data line becomes a raw_record; a rejected one has exactly one parse_error; a rejected line does not change its neighbours",
+    "RERUN": "spec 2.4.3 RQ5 and data_model 7 S2e1: a row whose sample time differs from its row time is version n+1 with the original instant, and supersedes version n; the row time is the event_time",
+    "NOPRIOR": "data_model 8 VR-019: version n+1 without version n is quarantined",
+    "LATE": "data_model 7: a late arrival becomes a new version with a later available_at. The same bullet says 'ordered by event_time', so the text is ambiguous for an older correction that arrives late; arrival order is taken here",
+    "APPENDOFF": "data_model 7 S2e1: with append_only_versions off a reanalysis keeps version 1 and supersedes nothing",
+    "SAMETIME": "data_model 7 S2e1: a reanalysis row is one whose sample time differs from its row time; one instant written two ways does not differ",
+    "UTC": "data_model 7 S2e2 'Stamps and names': ISO instant with its offset, stored as UTC; the entry's zone is for local stamps only",
+    "ZED": "inferred: Z is the ISO 8601 form of the offset +00:00, and a non-zero offset is applied to reach UTC; the design only shows +00:00",
+    "NAME": "data_model 7 S2e2: the tag is signal.role; a name the adapter's maps do not know is rejected, unknown_name (VR-023)",
+    "CKEY": "data_model 7 S2e2 'Idempotency': the key is controller, canonical tag and stamp text; same content is a no-op (VR-008), other content is quarantined (VR-008b)",
+    "BLANKID": "inferred: the code list has no 'blank cell' code; required_column_missing on the sample id is the closest"
+  },
+  "passes": [
+    {"id": "baseline", "entry": "analyzer_entry.json", "files": ["an_baseline.csv", "an_overlap.csv"], "unknown_columns": [1, 0], "rows": [
+      {"row": "a01", "parse": 0, "line": 3, "outcome": "accepted", "sample_id": "SYN-01", "values": {"glucose": 4.2, "lactate": 0.8}, "measured_at": 33000, "version": 1, "supersedes": null, "basis": ["ROLE", "ZONE"]},
+      {"row": "a02", "parse": 0, "line": 4, "outcome": "accepted", "sample_id": "SYN-02", "values": {"glucose": 3.9}, "measured_at": 33600, "version": 1, "supersedes": null, "basis": ["BLANK"]},
+      {"row": "a03", "parse": 0, "line": 5, "outcome": "accepted", "sample_id": "SYN-03", "values": {"glucose": 4.1, "lactate": 0.9}, "measured_at": 34200, "version": 1, "supersedes": null, "basis": ["ZONE"]},
+      {"row": "a04", "parse": 0, "line": 6, "outcome": "duplicate", "rule": "VR-008", "basis": ["KEY"]},
+      {"row": "a05", "parse": 0, "line": 7, "outcome": "quarantined", "rule": "VR-008b", "basis": ["KEY"]},
+      {"row": "a06", "parse": 1, "line": 3, "outcome": "duplicate", "rule": "VR-008", "basis": ["KEY"]},
+      {"row": "a07", "parse": 1, "line": 4, "outcome": "duplicate", "rule": "VR-008", "basis": ["KEY", "TRIM"]},
+      {"row": "a08", "parse": 1, "line": 5, "outcome": "accepted", "sample_id": "syn-01", "values": {"glucose": 4.2, "lactate": 0.8}, "measured_at": 33000, "version": 1, "supersedes": null, "basis": ["KEY", "CASE"]},
+      {"row": "a09", "parse": 1, "line": 6, "outcome": "accepted", "sample_id": "SYN-01", "values": {"glucose": 4.2, "lactate": 0.8}, "measured_at": 33000, "version": 1, "supersedes": null, "basis": ["KEY"]}
+    ]},
+    {"id": "replay", "entry": "analyzer_entry.json", "files": ["an_baseline.csv", "an_baseline.csv"], "rows": [
+      {"row": "a01", "parse": 1, "line": 3, "outcome": "duplicate", "rule": "VR-008", "basis": ["REPLAY"]},
+      {"row": "a02", "parse": 1, "line": 4, "outcome": "duplicate", "rule": "VR-008", "basis": ["REPLAY"]},
+      {"row": "a03", "parse": 1, "line": 5, "outcome": "duplicate", "rule": "VR-008", "basis": ["REPLAY"]},
+      {"row": "a04", "parse": 1, "line": 6, "outcome": "duplicate", "rule": "VR-008", "basis": ["REPLAY"]},
+      {"row": "a05", "parse": 1, "line": 7, "outcome": "quarantined", "rule": "VR-008b", "basis": ["REPLAY"]}
+    ]},
+    {"id": "idempotency_off", "entry": "analyzer_entry.json", "files": ["an_baseline.csv"], "flags": {"ingest_idempotency": false}, "rows": [
+      {"row": "a01", "parse": 0, "line": 3, "outcome": "accepted", "sample_id": "SYN-01", "values": {"glucose": 4.2, "lactate": 0.8}, "measured_at": 33000, "version": 1, "supersedes": null, "basis": ["FLAGOFF"]},
+      {"row": "a02", "parse": 0, "line": 4, "outcome": "accepted", "sample_id": "SYN-02", "values": {"glucose": 3.9}, "measured_at": 33600, "version": 1, "supersedes": null, "basis": ["FLAGOFF"]},
+      {"row": "a03", "parse": 0, "line": 5, "outcome": "accepted", "sample_id": "SYN-03", "values": {"glucose": 4.1, "lactate": 0.9}, "measured_at": 34200, "version": 1, "supersedes": null, "basis": ["FLAGOFF"]},
+      {"row": "a04", "parse": 0, "line": 6, "outcome": "accepted", "sample_id": "SYN-01", "values": {"glucose": 4.2, "lactate": 0.8}, "measured_at": 33000, "version": 1, "supersedes": null, "basis": ["FLAGOFF"]},
+      {"row": "a05", "parse": 0, "line": 7, "outcome": "accepted", "sample_id": "SYN-02", "values": {"glucose": 4.9}, "measured_at": 33600, "version": 1, "supersedes": null, "basis": ["FLAGOFF"]}
+    ]},
+    {"id": "zone_plus9", "entry": "analyzer_entry.json", "files": ["an_zone.csv"], "rows": [
+      {"row": "a10", "parse": 0, "line": 3, "outcome": "accepted", "sample_id": "SYN-20", "values": {"glucose": 4.0}, "measured_at": 84600, "version": 1, "supersedes": null, "basis": ["ZONE"]},
+      {"row": "a11", "parse": 0, "line": 4, "outcome": "accepted", "sample_id": "SYN-21", "values": {"glucose": 4.0}, "measured_at": 88200, "version": 1, "supersedes": null, "basis": ["ZONE"]},
+      {"row": "a12", "parse": 0, "line": 5, "outcome": "rejected", "rule": "VR-023", "code": "malformed_stamp", "column": "stamp", "basis": ["NOOFFSET", "MALFORMED"]},
+      {"row": "a13", "parse": 0, "line": 6, "outcome": "rejected", "rule": "VR-023", "code": "malformed_stamp", "column": "stamp", "basis": ["NOOFFSET", "MALFORMED"]},
+      {"row": "a14", "parse": 0, "line": 7, "outcome": "rejected", "rule": "VR-023", "code": "malformed_stamp", "column": "stamp", "basis": ["NOOFFSET", "MALFORMED"]}
+    ]},
+    {"id": "zone_minus5", "entry": "analyzer_entry.json", "entry_override": {"source_zone_s": -18000}, "files": ["an_zone_west.csv"], "rows": [
+      {"row": "a15", "parse": 0, "line": 3, "outcome": "accepted", "sample_id": "SYN-25", "values": {"glucose": 4.0}, "measured_at": 102600, "version": 1, "supersedes": null, "basis": ["ZONE"]}
+    ]},
+    {"id": "no_zone", "entry": "analyzer_entry.json", "entry_override": {"source_zone_s": null}, "files": ["an_zone.csv"], "rows": [
+      {"row": "a10", "parse": 0, "line": 3, "outcome": "quarantined", "rule": "VR-024", "sample_id": "SYN-20", "values": {"glucose": 4.0}, "measured_at": null, "version": 1, "supersedes": null, "basis": ["NOZONE"]},
+      {"row": "a11", "parse": 0, "line": 4, "outcome": "quarantined", "rule": "VR-024", "sample_id": "SYN-21", "values": {"glucose": 4.0}, "measured_at": null, "version": 1, "supersedes": null, "basis": ["NOZONE"]},
+      {"row": "a12", "parse": 0, "line": 5, "outcome": "rejected", "rule": "VR-023", "code": "malformed_stamp", "column": "stamp", "basis": ["NOOFFSET"]},
+      {"row": "a13", "parse": 0, "line": 6, "outcome": "rejected", "rule": "VR-023", "code": "malformed_stamp", "column": "stamp", "basis": ["NOOFFSET"]},
+      {"row": "a14", "parse": 0, "line": 7, "outcome": "rejected", "rule": "VR-023", "code": "malformed_stamp", "column": "stamp", "basis": ["NOOFFSET"]}
+    ]},
+    {"id": "first_row_blank", "entry": "analyzer_entry.json", "files": ["an_first_row_blank.csv"], "rows": [
+      {"row": "a16", "parse": 0, "line": 3, "outcome": "rejected", "rule": "VR-023", "basis": ["LINE"]},
+      {"row": "a17", "parse": 0, "line": 4, "outcome": "accepted", "sample_id": "SYN-30", "values": {"glucose": 4.2}, "measured_at": 33000, "version": 1, "supersedes": null, "basis": ["LINE"]}
+    ]},
+    {"id": "missing_stamp", "entry": "analyzer_entry.json", "files": ["an_missing_stamp.csv"], "rows": [
+      {"row": "a18", "parse": 0, "line": 3, "outcome": "accepted", "sample_id": "SYN-31", "values": {"glucose": 4.2}, "measured_at": 33000, "version": 1, "supersedes": null, "basis": ["LINE"]},
+      {"row": "a19", "parse": 0, "line": 4, "outcome": "rejected", "rule": "VR-023", "code": "malformed_stamp", "column": "stamp", "basis": ["MALFORMED"]},
+      {"row": "a20", "parse": 0, "line": 5, "outcome": "rejected", "rule": "VR-023", "code": "malformed_stamp", "column": "stamp", "basis": ["MALFORMED"]},
+      {"row": "a21", "parse": 0, "line": 6, "outcome": "rejected", "rule": "VR-023", "code": "required_column_missing", "column": "sample_id", "basis": ["MALFORMED", "BLANKID"]},
+      {"row": "a22", "parse": 0, "line": 7, "outcome": "accepted", "sample_id": "SYN-34", "values": {"glucose": 4.1}, "measured_at": 34200, "version": 1, "supersedes": null, "basis": ["ZONE"]}
+    ]},
+    {"id": "no_stamp_column", "entry": "analyzer_entry.json", "files": ["an_no_stamp_column.csv"], "rows": [
+      {"row": "a23", "parse": 0, "line": 3, "outcome": "file_rejected", "rule": "VR-023", "code": "required_column_missing", "column": "stamp", "basis": ["ROLE"]},
+      {"row": "a24", "parse": 0, "line": 4, "outcome": "file_rejected", "rule": "VR-023", "code": "required_column_missing", "column": "stamp", "basis": ["ROLE"]}
+    ]},
+    {"id": "case_required_column", "entry": "analyzer_entry.json", "files": ["an_case_required.csv"], "unknown_columns": [1], "rows": [
+      {"row": "a25", "parse": 0, "line": 3, "outcome": "file_rejected", "rule": "VR-023", "code": "required_column_missing", "column": "sample_id", "basis": ["ROLE", "CASE"]}
+    ]},
+    {"id": "case_optional_column", "entry": "analyzer_entry.json", "files": ["an_case_optional.csv"], "unknown_columns": [1], "rows": [
+      {"row": "a26", "parse": 0, "line": 3, "outcome": "accepted", "sample_id": "SYN-43", "values": {"glucose": 4.2}, "measured_at": 33000, "version": 1, "supersedes": null, "basis": ["ROLE", "CASE", "TRIM"]}
+    ]},
+    {"id": "correction", "entry": "analyzer_entry.json", "files": ["an_original.csv", "an_correction.csv", "an_correction_again.csv", "an_correction.csv"], "rows": [
+      {"row": "a27", "parse": 0, "line": 3, "outcome": "accepted", "sample_id": "SYN-10", "values": {"glucose": 4.2}, "measured_at": 33000, "version": 1, "supersedes": null, "basis": ["ZONE"]},
+      {"row": "a28", "parse": 0, "line": 4, "outcome": "accepted", "sample_id": "SYN-11", "values": {"glucose": 3.5}, "measured_at": 33600, "version": 1, "supersedes": null, "basis": ["ZONE"]},
+      {"row": "a29", "parse": 1, "line": 3, "outcome": "accepted", "sample_id": "SYN-10", "values": {"glucose": 4.6}, "measured_at": 33000, "version": 2, "supersedes": "a27", "event_time": "2030-01-07 20:00:00", "basis": ["RERUN"]},
+      {"row": "a30", "parse": 1, "line": 4, "outcome": "quarantined", "rule": "VR-008b", "basis": ["KEY"]},
+      {"row": "a31", "parse": 2, "line": 3, "outcome": "accepted", "sample_id": "SYN-10", "values": {"glucose": 4.8}, "measured_at": 33000, "version": 3, "supersedes": "a29", "event_time": "2030-01-07 21:00:00", "basis": ["RERUN"]},
+      {"row": "a29", "parse": 3, "line": 3, "outcome": "duplicate", "rule": "VR-008", "basis": ["REPLAY"]},
+      {"row": "a30", "parse": 3, "line": 4, "outcome": "quarantined", "rule": "VR-008b", "basis": ["REPLAY"]}
+    ]},
+    {"id": "correction_without_original", "entry": "analyzer_entry.json", "files": ["an_correction_again.csv"], "rows": [
+      {"row": "a31", "parse": 0, "line": 3, "outcome": "quarantined", "rule": "VR-019", "sample_id": "SYN-10", "values": {"glucose": 4.8}, "measured_at": 33000, "version": 2, "supersedes": null, "basis": ["NOPRIOR"]}
+    ]},
+    {"id": "correction_before_original", "entry": "analyzer_entry.json", "files": ["an_correction.csv", "an_original.csv"], "rows": [
+      {"row": "a29", "parse": 0, "line": 3, "outcome": "quarantined", "rule": "VR-019", "sample_id": "SYN-10", "values": {"glucose": 4.6}, "measured_at": 33000, "version": 2, "supersedes": null, "basis": ["NOPRIOR"]},
+      {"row": "a30", "parse": 0, "line": 4, "outcome": "accepted", "sample_id": "SYN-11", "values": {"glucose": 3.7}, "measured_at": 33600, "version": 1, "supersedes": null, "basis": ["KEY"]},
+      {"row": "a27", "parse": 1, "line": 3, "outcome": "accepted", "sample_id": "SYN-10", "values": {"glucose": 4.2}, "measured_at": 33000, "version": 1, "supersedes": null, "basis": ["NOPRIOR"]},
+      {"row": "a28", "parse": 1, "line": 4, "outcome": "quarantined", "rule": "VR-008b", "basis": ["KEY"]}
+    ]},
+    {"id": "older_correction_late", "entry": "analyzer_entry.json", "files": ["an_original.csv", "an_correction_again.csv", "an_correction.csv"], "rows": [
+      {"row": "a31", "parse": 1, "line": 3, "outcome": "accepted", "sample_id": "SYN-10", "values": {"glucose": 4.8}, "measured_at": 33000, "version": 2, "supersedes": "a27", "basis": ["RERUN"]},
+      {"row": "a29", "parse": 2, "line": 3, "outcome": "accepted", "sample_id": "SYN-10", "values": {"glucose": 4.6}, "measured_at": 33000, "version": 3, "supersedes": "a31", "basis": ["LATE"]},
+      {"row": "a30", "parse": 2, "line": 4, "outcome": "quarantined", "rule": "VR-008b", "basis": ["KEY"]}
+    ]},
+    {"id": "append_only_off", "entry": "analyzer_entry.json", "files": ["an_original.csv", "an_correction.csv"], "flags": {"append_only_versions": false}, "rows": [
+      {"row": "a29", "parse": 1, "line": 3, "outcome": "accepted", "sample_id": "SYN-10", "values": {"glucose": 4.6}, "measured_at": 33000, "version": 1, "supersedes": null, "basis": ["APPENDOFF"]}
+    ]},
+    {"id": "one_instant_two_formats", "entry": "analyzer_entry.json", "files": ["an_two_formats.csv"], "rows": [
+      {"row": "a32", "parse": 0, "line": 3, "outcome": "accepted", "sample_id": "SYN-50", "values": {"glucose": 4.1}, "measured_at": 34200, "version": 1, "supersedes": null, "basis": ["SAMETIME"]}
+    ]},
+    {"id": "controller_utc", "entry": "controller_iso_entry.json", "files": ["site_trend_zone.csv", "site_trend_dup.csv"], "unknown_columns": [1, 0], "rows": [
+      {"row": "c01", "parse": 0, "line": 3, "outcome": "accepted", "tag": "U01.pH.PV", "ts": 32400, "value": 7.0, "basis": ["UTC", "ROLE"]},
+      {"row": "c02", "parse": 0, "line": 4, "outcome": "accepted", "tag": "U01.pH.PV", "ts": 32460, "value": 7.01, "basis": ["ZED"]},
+      {"row": "c03", "parse": 0, "line": 5, "outcome": "accepted", "tag": "U01.pH.PV", "ts": 32520, "value": 7.02, "basis": ["ZED"]},
+      {"row": "c04", "parse": 0, "line": 6, "outcome": "accepted", "tag": "U01.pH.PV", "ts": 84600, "value": 7.03, "basis": ["ZED"]},
+      {"row": "c05", "parse": 0, "line": 7, "outcome": "rejected", "rule": "VR-023", "code": "malformed_stamp", "column": "stamp", "basis": ["UTC", "MALFORMED"]},
+      {"row": "c06", "parse": 1, "line": 3, "outcome": "duplicate", "rule": "VR-008", "basis": ["CKEY"]},
+      {"row": "c07", "parse": 1, "line": 4, "outcome": "quarantined", "rule": "VR-008b", "basis": ["CKEY"]},
+      {"row": "c08", "parse": 1, "line": 5, "outcome": "accepted", "tag": "U01.pH.PV", "ts": 32400, "value": 7.0, "basis": ["CKEY", "ZED"]},
+      {"row": "c09", "parse": 1, "line": 6, "outcome": "rejected", "rule": "VR-023", "code": "malformed_stamp", "column": "stamp", "basis": ["MALFORMED"]},
+      {"row": "c10", "parse": 1, "line": 7, "outcome": "rejected", "rule": "VR-023", "code": "unknown_name", "column": "tag", "basis": ["NAME"]}
+    ]},
+    {"id": "controller_replay", "entry": "controller_iso_entry.json", "files": ["site_trend_zone.csv", "site_trend_zone.csv"], "rows": [
+      {"row": "c01", "parse": 1, "line": 3, "outcome": "duplicate", "rule": "VR-008", "basis": ["REPLAY", "CKEY"]},
+      {"row": "c02", "parse": 1, "line": 4, "outcome": "duplicate", "rule": "VR-008", "basis": ["REPLAY", "CKEY"]},
+      {"row": "c03", "parse": 1, "line": 5, "outcome": "duplicate", "rule": "VR-008", "basis": ["REPLAY", "CKEY"]},
+      {"row": "c04", "parse": 1, "line": 6, "outcome": "duplicate", "rule": "VR-008", "basis": ["REPLAY", "CKEY"]},
+      {"row": "c05", "parse": 1, "line": 7, "outcome": "rejected", "rule": "VR-023", "code": "malformed_stamp", "column": "stamp", "basis": ["MALFORMED"]}
+    ]},
+    {"id": "controller_missing_column", "entry": "controller_iso_entry.json", "files": ["site_trend_no_value.csv"], "rows": [
+      {"row": "c11", "parse": 0, "line": 3, "outcome": "file_rejected", "rule": "VR-023", "code": "required_column_missing", "column": "value", "basis": ["ROLE"]}
+    ]},
+    {"id": "controller_local_plus9", "entry": "controller_local_entry.json", "files": ["local_trend_zone.csv"], "rows": [
+      {"row": "c12", "parse": 0, "line": 3, "outcome": "accepted", "tag": "U01.pH.PV", "ts": 84600, "value": 7.0, "basis": ["ZONE"]},
+      {"row": "c13", "parse": 0, "line": 4, "outcome": "rejected", "rule": "VR-023", "code": "malformed_stamp", "column": "stamp", "basis": ["MALFORMED"]},
+      {"row": "c14", "parse": 0, "line": 5, "outcome": "rejected", "rule": "VR-023", "code": "malformed_stamp", "column": "stamp", "basis": ["NOOFFSET"]}
+    ]},
+    {"id": "controller_local_no_zone", "entry": "controller_local_entry.json", "entry_override": {"source_zone_s": null}, "files": ["local_trend_zone.csv"], "rows": [
+      {"row": "c12", "parse": 0, "line": 3, "outcome": "quarantined", "rule": "VR-024", "basis": ["NOZONE"]},
+      {"row": "c13", "parse": 0, "line": 4, "outcome": "rejected", "rule": "VR-023", "code": "malformed_stamp", "column": "stamp", "basis": ["MALFORMED"]},
+      {"row": "c14", "parse": 0, "line": 5, "outcome": "rejected", "rule": "VR-023", "code": "malformed_stamp", "column": "stamp", "basis": ["NOOFFSET"]}
+    ]}
+  ]
+}

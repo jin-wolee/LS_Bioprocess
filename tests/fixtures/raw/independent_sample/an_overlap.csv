@@ -1,0 +1,6 @@
+synthetic, hand-written independent sample; not a real instrument or controller file
+Specimen,Read At,Drawn At,Glc,Lac
+SYN-01,2030-01-07 18:10:00,2030-01-07 18:10:00,4.2,0.8
+ SYN-03 ,2030-01-07 18:30:00,,4.1,0.9
+syn-01,2030-01-07 18:10:00,2030-01-07 18:10:00,4.2,0.8
+SYN-01,2030-01-07 18:10,2030-01-07 18:10,4.2,0.8

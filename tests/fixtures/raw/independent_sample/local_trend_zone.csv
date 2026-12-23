@@ -1,0 +1,5 @@
+synthetic, hand-written independent sample; not a real instrument or controller file
+Time,Vessel,Point,Reading,Status
+2030-01-08 08:30:00,U01,pH.PV,7.00,good
+,U01,pH.PV,7.01,good
+2030-01-07 18:10:00+09:00,U01,pH.PV,7.02,good
