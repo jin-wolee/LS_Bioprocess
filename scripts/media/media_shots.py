@@ -102,7 +102,7 @@ def results_shot(browser, url: str, path: Path, lang: str) -> None:
         page.click("#run")
         wait_run(page)
         page.wait_for_selector("[data-result][data-report]", timeout=10_000)
-        page.evaluate("() => { const h = document.querySelector('section.arch[data-architecture=c_context] [data-hold-limit]'); window.scrollTo(0, h.getBoundingClientRect().top + window.scrollY - 100); }")
+        page.evaluate("() => { const h = document.querySelector('[data-compare]'); window.scrollTo(0, h.getBoundingClientRect().top + window.scrollY - 100); }")
         page.wait_for_timeout(400)
         save(page, path)
         assert not errors, errors[:3]

@@ -28,9 +28,10 @@ export function ErrorTypeName({ type }: { type: string }) {
 
 /**
  * One figure of a report (lab_ui.md section 3): the median with the percentile range across seeds, the seeds that define it, its denominator, its status with the reason in words, and a
- * range bar. A row with no number says why instead (`status`), never a zero. All of it is an output, so the screen puts it inside a result block (invariant 3).
+ * range bar. A row with no number says why instead (`status`), never a zero. All of it is an output, so the screen puts it inside a result block (invariant 3). `note` is a sentence about
+ * this figure that belongs beside it (Results: a zero by construction, lab_ui.md section 29).
  */
-export function Figure({ name, row, max, label }: { name: ComponentChildren; row: ReportRow; max: number; label: string }) {
+export function Figure({ name, row, max, label, note }: { name: ComponentChildren; row: ReportRow; max: number; label: string; note?: ComponentChildren }) {
   return (
     <div class="figure" data-metric={row.metric} data-status={row.status}>
       <div class="figure-name">{name}</div>
@@ -49,6 +50,7 @@ export function Figure({ name, row, max, label }: { name: ComponentChildren; row
           )}
         </div>
       )}
+      {note}
       <RangeBar row={row} max={max} name={label} />
       <div class="figure-meta">
         <T k="results.fig.seeds" />: <T k="results.fig.seeds.of" parts={{ defined: <Label>{row.n_defined}</Label>, total: <Label>{row.n_seeds}</Label> }} />

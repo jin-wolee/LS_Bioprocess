@@ -1,14 +1,21 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { ExperimentReport } from "../../engine/src/generated/experiment_report.schema";
 import { en } from "../i18n/en.ts";
 import { ko } from "../i18n/ko.ts";
 import { READY } from "./fixture.ts";
-import { Architecture, Detection } from "./Results.tsx";
+import { ComparisonView } from "./Comparison.tsx";
+import { Detection, Report } from "./Results.tsx";
 import { groupRows } from "./results_view.ts";
 import type { ReportRow } from "./results_view.ts";
+import { initial } from "./state.ts";
+import type { State } from "./state.ts";
+import { all, expand, having, textOf } from "./vnode_tree.ts";
+import type { Tree, TreeNode } from "./vnode_tree.ts";
 
 // The Results screen as elements (no DOM): which figures a detection block shows and in what order, and when the label-error sentence appears (lab_ui.md sections 3 and 10; spec section 8,
 // rule 3: recall beside precision and the false-alarm rate). Function components that use no hook can be called, and their output walked; a child component stays an element with its props.
+
+vi.mock("preact/hooks", async (original) => ({ ...(await original<typeof import("preact/hooks")>()), useContext: () => "en" }));
 
 interface VNode {
   type: unknown;
@@ -33,8 +40,7 @@ const DETECTION_ROWS = ["label_error", "feed_in_gap"].flatMap((t) => ["realised"
 const block = (id: string, role: "preset" | "ablation" = "preset", ablated: string | null = null): Block => ({ id, role, ablated_flag: ablated, n_seeds: 20, not_modelled: [], not_evaluable: [], rows: [row("holding_time.median_s"), row("exact_reconstruction"), ...DETECTION_ROWS] });
 const BLOCKS = [block("a_manual"), block("b_lims_lite"), block("c_context"), block("c_context_minus_system_issued_id", "ablation", "system_issued_id"), block("c_context_minus_audit_trail", "ablation", "audit_trail")];
 
-const tree = (id: string) => walk(Architecture({ block: BLOCKS.find((b) => b.id === id) as Block, blocks: BLOCKS, ready: READY }));
-const noteShown = (id: string): boolean => tree(id).some((n) => n.props["data-note"] === "label-error");
+const viewOf = (blocks: Block[]): Tree => expand(ComparisonView({ report: { architectures: blocks, paired_differences: [] } as unknown as ExperimentReport, ids: blocks.map((b) => b.id), ready: READY, chosen: null, onChoose: () => undefined }));
 
 describe("Detection: recall always beside precision and the false-alarm rate (spec section 8, rule 3)", () => {
   const group = groupRows(DETECTION_ROWS).detection[0];
@@ -54,62 +60,77 @@ describe("Detection: recall always beside precision and the false-alarm rate (sp
   });
 });
 
-describe("Architecture: the hold-time rule's share of the result (lab_ui.md section 23, item 2; spec section 8)", () => {
-  const HOLD = ["rejected", "exact_reconstruction_limit_lifted", "availability_limit_lifted"].map((f) => row(`hold_limit.${f}`));
-  const withRows = (id: string, rows: ReportRow[]): VNode[] => walk(Architecture({ block: { ...(BLOCKS.find((b) => b.id === id) as Block), rows }, blocks: BLOCKS, ready: READY }));
-  const section = (nodes: VNode[]): VNode | undefined => nodes.find((n) => n.props["data-hold-limit"] !== undefined);
+describe("Report: what the result block of Results holds (lab_ui.md section 29)", () => {
+  const FOOTER = { kind: "simulation_result", scenario: "default", seeds: [1000], engine_version: "9.9.9", architectures: ["c_context", "a_manual"], inputs: [], check: "identical" };
+  const REPORT = { meets_min_seeds: true, min_seeds: 20, interval: "x", architectures: BLOCKS, paired_differences: [], ranks: [] } as unknown as ExperimentReport;
+  const state = { ...initial, check: { ...initial.check, state: "identical" }, results: { id: 7, footer: FOOTER, report: REPORT } } as unknown as State;
+  const nodes = walk(Report({ state, ready: READY }));
 
-  it("Given an architecture with the three rows Then a group shows them as ordinary figures, after the record and before detection, with its lead, the hold limit as an input (A046) and the rejection at review (A213)", () => {
-    const nodes = withRows("c_context", [row("exact_reconstruction"), ...HOLD, ...DETECTION_ROWS]);
-    const group = section(nodes);
-    expect(group).toBeDefined();
-    const inside = walk(group);
-    expect(named(inside, "Figure").map((f) => (f.props.row as ReportRow).metric)).toEqual(HOLD.map((r) => r.metric));
-    expect(inside.some((n) => n.props.k === "results.group.hold_limit")).toBe(true);
-    const lead = inside.find((n) => n.props.k === "results.hold_limit.lead");
-    expect(Object.keys(lead?.props.parts as object)).toEqual(["limit", "review"]); // the limit (A046) and the rejection at review (A213), each through Ref
-    expect(inside.some((n) => n.props["data-note"] === "hold-limit-cannot")).toBe(false);
-    const order = nodes.flatMap((n) => (n.props["data-hold-limit"] !== undefined ? ["hold"] : typeof n.type === "function" && (n.type as { name?: string }).name === "Detection" ? ["detection"] : []));
-    expect(order.slice(0, 2)).toEqual(["hold", "detection"]);
+  it("Given a result Then the line on the range, the comparison, the printed inputs and utilisation stand in this order, and no block per architecture", () => {
+    const children = (named(nodes, "ResultBlock")[0]?.props.children as unknown[]).flat().filter(isVNode).map((n) => (n.type as { name?: string }).name);
+    expect(children).toEqual(["Interval", "Comparison", "FooterInputs", "Utilisation"]);
+    expect(nodes.some((n) => n.props["data-architecture"] !== undefined)).toBe(false);
   });
 
-  it("Given an architecture whose rows read not evaluable Then the group says the rule cannot run on its record", () => {
-    const rows = HOLD.map((r): ReportRow => ({ ...r, status: "not_evaluable", median: null, lo: null, hi: null, denominator: null, den: null, reason: "sampled_at is not stored (two_clocks off)" }));
-    const inside = walk(section(withRows("a_manual", rows)));
-    expect(inside.some((n) => n.props["data-note"] === "hold-limit-cannot")).toBe(true);
-  });
-
-  it("Given a report with no such rows Then there is no group", () => {
-    expect(section(withRows("a_manual", [row("exact_reconstruction")]))).toBeUndefined();
+  it("Given the run's own order Then the comparison takes it from the footer and is a new one for each result, so a pick does not outlive its run", () => {
+    const comparison = named(nodes, "Comparison")[0] as VNode & { key?: unknown };
+    expect(comparison.props.ids).toEqual(["c_context", "a_manual"]);
+    expect(comparison.props.report).toBe(REPORT);
+    expect(comparison.key).toBe(7);
   });
 });
 
-describe("Architecture: the label-error sentence follows the flags, not the id (lab_ui.md section 10)", () => {
+describe("the hold-time rule's share of the result (lab_ui.md section 23, item 2, and section 29, item 3; spec section 8)", () => {
+  const HOLD = ["rejected", "exact_reconstruction_limit_lifted", "availability_limit_lifted"].map((f) => row(`hold_limit.${f}`));
+  const CANNOT = HOLD.map((r): ReportRow => ({ ...r, status: "not_evaluable", median: null, lo: null, hi: null, denominator: null, den: null, reason: "sampled_at is not stored (two_clocks off)" }));
+  const shown = (rows: Record<string, ReportRow[]>) => viewOf(Object.entries(rows).map(([id, list]) => ({ ...(BLOCKS.find((b) => b.id === id) as Block), rows: list })));
+  const group = (tree: Tree): TreeNode | undefined => having(tree, "data-hold-limit")[0];
+
+  it("Given the three rows Then a group of the detail shows them after the record and before detection, with its lead, the hold limit as an input (A046) and the rejection at review (A213)", () => {
+    const tree = shown({ c_context: [row("exact_reconstruction"), ...HOLD, ...DETECTION_ROWS] });
+    const inside = [group(tree) as TreeNode];
+    expect(having(inside, "data-metric").filter((n) => n.tag === "tr").map((n) => n.props["data-metric"])).toEqual(HOLD.map((r) => r.metric));
+    const lead = all(inside, (n) => n.props["data-i18n"] === "results.hold_limit.lead")[0] as TreeNode;
+    expect(having([lead], "data-ref").map((n) => n.props["data-ref"]).sort()).toEqual(["A046", "A213"]);
+    expect(all(inside, (n) => n.props["data-note"] === "hold-limit-cannot")).toEqual([]);
+    const order = all(tree, (n) => n.props["data-hold-limit"] !== undefined || n.props["data-error-type"] !== undefined).map((n) => (n.props["data-hold-limit"] !== undefined ? "hold" : "detection"));
+    expect(order.slice(0, 2)).toEqual(["hold", "detection"]);
+  });
+
+  it("Given a record whose three rows read not evaluable beside one whose rows have numbers Then the group says the rule cannot run on the first alone", () => {
+    const inside = [group(shown({ a_manual: CANNOT, c_context: HOLD })) as TreeNode];
+    expect(having(inside, "data-note-record").map((n) => n.props["data-note-record"])).toEqual(["a_manual"]);
+  });
+
+  it("Given a report with no such rows Then there is no group", () => {
+    expect(group(shown({ a_manual: [row("exact_reconstruction")] }))).toBeUndefined();
+  });
+});
+
+describe("the label-error sentence follows the flags, not the id (lab_ui.md section 10)", () => {
+  const records = (tree: Tree): unknown[] => having(tree, "data-note-record").filter((n) => having([n], "data-note").some((m) => m.props["data-note"] === "label-error")).map((n) => n.props["data-note-record"]);
+
   it.each([
     ["a_manual", false, "no flag on: without the idempotency check no conflict arises"],
     ["b_lims_lite", false, "system_issued_id is on"],
     ["c_context", false, "system_issued_id is on"],
     ["c_context_minus_system_issued_id", true, "system_issued_id off and ingest_idempotency on"],
     ["c_context_minus_audit_trail", false, "system_issued_id is on"],
-  ])("Given %s Then the sentence is shown: %s (%s)", (id, shown) => {
-    expect(noteShown(id)).toBe(shown);
+  ])("Given %s alone Then the sentence is shown: %s (%s)", (id, shown) => {
+    expect(records(viewOf(BLOCKS.filter((b) => b.id === id)))).toEqual(shown ? [id] : []);
   });
 
-  it("Given the sentence Then it fills its placeholders with labels (the flag, the two rule ids and the error type), so no identifier is a bare text", () => {
-    const note = tree("c_context_minus_system_issued_id").find((n) => n.props["data-note"] === "label-error");
-    expect(note?.props.k).toBe("results.note.label_error");
-    expect(Object.keys(note?.props.parts as object).sort()).toEqual(["double", "dup", "flag", "type"]);
+  it("Given every record at once Then the sentence stands once, names its record and fills its placeholders with labels, so no identifier is a bare text", () => {
+    const tree = viewOf(BLOCKS);
+    expect(records(tree)).toEqual(["c_context_minus_system_issued_id"]);
+    const sentence = all(tree, (n) => n.props["data-note"] === "label-error")[0] as TreeNode;
+    expect(sentence.props["data-i18n"]).toBe("results.note.label_error");
+    expect(having([sentence], "data-label").map(textOf)).toEqual(["system_issued_id", "VR-008b", "VR-009", "duplicate_replay"]);
   });
 
-  it("Given an ablation that is not the one of the sentence Then its heading names the ablated flag and the sentence is absent from every other block", () => {
-    expect(BLOCKS.filter((b) => noteShown(b.id)).map((b) => b.id)).toEqual(["c_context_minus_system_issued_id"]);
-  });
-
-  it("Given an architecture block Then it has a legend of the flags, the timing, the record and detection figures, and no rank, score or order of its own", () => {
-    const nodes = tree("a_manual");
-    expect(named(nodes, "FlagLegend")).toHaveLength(1);
-    expect(named(nodes, "Detection").map((d) => (d.props.group as { type: string }).type)).toEqual(["label_error", "feed_in_gap"]);
-    const keys = nodes.flatMap((n) => (typeof n.props.k === "string" ? [n.props.k] : []));
+  it("Given the comparison Then it reads no rank, score or order of its own", () => {
+    const keys = having(viewOf(BLOCKS), "data-i18n").map((n) => String(n.props["data-i18n"]));
+    expect(keys.length).toBeGreaterThan(20);
     expect(keys.filter((k) => /rank|score|order|best|winner/i.test(k))).toEqual([]);
   });
 });

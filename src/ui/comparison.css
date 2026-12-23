@@ -1,0 +1,33 @@
+/* The comparison by metric of Results (lab_ui.md section 29): a metric per row, a record per column. The wide screen is the base; under 48rem a row is a grid with the metric's name on a line of its own and
+   under it the two records the reader picked, so two values of one metric are read at once and nothing scrolls sideways. */
+.cmp { border-top: 3px solid var(--border); margin-top: 16px; }
+.cmp-table { width: 100%; table-layout: fixed; border-collapse: collapse; margin: 8px 0 12px; }
+.cmp-table th, .cmp-table td { text-align: left; vertical-align: top; padding: 6px 8px; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+.cmp-table thead th { border-bottom: 2px solid var(--border); }
+.cmp-table th .chip { font-weight: 400; font-size: 0.8rem; }
+.cmp-flag { display: block; font-weight: 400; font-size: 0.85rem; }
+.cmp-record { color: var(--muted); font-size: 0.85rem; overflow-wrap: anywhere; }
+.cmp-pick { display: none; }
+.cmp-note .cmp-record { margin: 8px 0 0; }
+.cmp-note .notice { margin-top: 2px; }
+.cmp-fold { border: 1px solid var(--border); border-radius: 8px; padding: 4px 12px; margin: 12px 0; }
+.cmp-fold > summary { cursor: pointer; font-weight: 600; padding: 8px 0; min-height: 36px; }
+.zero-note { border-left: 3px solid var(--accent); padding-left: 8px; font-size: 0.85rem; }
+.zero-note p { margin: 2px 0; }
+.zero-note ul { margin: 2px 0; padding-left: 1.1rem; }
+.paired-pair h4 { margin: 12px 0 4px; font-size: 1rem; overflow-wrap: anywhere; }
+.paired-rows { list-style: none; padding: 0; margin: 8px 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 8px; }
+.paired-rows > li { border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; background: var(--bg); min-width: 0; overflow-wrap: anywhere; }
+.paired-rows .cmp-metric { font-weight: 600; }
+.paired-rows ul { margin: 2px 0; padding-left: 1.1rem; }
+@media (max-width: 47.99rem) {
+  .cmp-pick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 8px 0; }
+  .cmp-pick label { display: block; font-size: 0.85rem; }
+  .cmp-pick select { width: 100%; }
+  .cmp-table, .cmp-table thead, .cmp-table tbody { display: block; }
+  .cmp-table tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-bottom: 1px solid var(--border); }
+  .cmp-table th, .cmp-table td, .cmp-table thead th { border-bottom: 0; padding: 4px 6px; }
+  .cmp-table th[scope="row"] { grid-column: 1 / -1; }
+  .cmp-table thead th:first-child { display: none; }
+  .cmp-table .cmp-out { display: none; }
+}

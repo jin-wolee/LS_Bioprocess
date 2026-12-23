@@ -1,10 +1,11 @@
-"""The `results` check for scripts/qa/qa_lab.py: Setup to Results, end to end (docs/design/lab_ui.md sections 3, 10 and 12)."""
+"""The `results` check for scripts/qa/qa_lab.py: Setup to Results, end to end (docs/design/lab_ui.md sections 3, 10, 12 and 29). What reads the comparison by metric is in qa_lab_compare.py."""
 from __future__ import annotations
 
 import re
 
 from qa_checks import Result, first_line
 from qa_lab_browser import NUMBERS_JS, go, open_lab, run_small, set_architectures, wait_final, wait_run
+from qa_lab_compare import comparison_problems, narrow_problems, open_folds
 from qa_lab_helpers import SMALL_RUN, detection_order_problems, label_sentence_ok, number_offenders, ordering_words, refs_off_their_line
 
 
@@ -13,16 +14,18 @@ RESULTS_JS = """() => {
   // the words of the page, not the engine strings (lang="en" data, such as "nearest rank" in the rule of the percentile)
   const pageText = e => { const copy = e.cloneNode(true); copy.querySelectorAll('[lang=en]').forEach(x => x.remove()); return copy.textContent; };
   const block = document.querySelector('[data-result][data-report]');
-  const arch = e => (e.closest('section.arch') || {dataset: {}}).dataset.architecture;
+  const of = e => (e.closest('[data-note-record]') || {dataset: {}}).dataset.noteRecord;
+  const columns = t => [...t.querySelectorAll('[data-column-id]')].map(c => c.dataset.columnId);
   return {
     present: !!block,
-    archs: [...document.querySelectorAll('section.arch')].map(a => a.dataset.architecture),
+    archs: block ? columns(block.querySelector('[data-compare] table')) : [],
     seeds: block ? clean(block.querySelector('dl.facts dd:nth-of-type(2)')) : '',
     minimum_notes: document.querySelectorAll('[data-note=min-seeds]').length,
     few: document.querySelectorAll('[data-warn=few-seeds]').length,
-    label_notes: [...document.querySelectorAll('[data-note=label-error]')].map(n => ({arch: arch(n), text: clean(n)})),
+    label_notes: [...document.querySelectorAll('[data-note=label-error]')].map(n => ({arch: of(n), text: clean(n)})),
     reported: [...document.querySelectorAll('.figure[data-status=reported]')].map(f => ({metric: f.dataset.metric, bar: !!f.querySelector('svg.range-bar[data-bar=range]'), seeds: f.querySelector('.figure-meta').innerText})),
-    detection: [...document.querySelectorAll('section.arch .detect-type')].map(d => ({type: d.dataset.errorType, arch: arch(d), figures: [...d.querySelectorAll('.figure')].map(f => f.dataset.metric.split('.').pop())})),
+    detection: [...document.querySelectorAll('[data-results-detail] .detect-type')].flatMap(d => columns(d).map(id => ({type: d.dataset.errorType, arch: id,
+      figures: [...d.querySelectorAll('tbody tr')].filter(r => r.querySelector(`[data-record-id="${id}"] .figure`)).map(r => r.dataset.metric.split('.').pop())}))),
     profiles: [...document.querySelectorAll('.util-profile')].map(p => p.dataset.profile),
     routing: !!document.querySelector('[data-utilisation] p.notice'),
     text: block ? pageText(block) : '',
@@ -90,8 +93,8 @@ def engine_error_problems(browser, url) -> list[str]:
 
 
 def check_results(browser, url) -> Result:
-    """Given the default scenario, two seeds and A and C, When the reader presses Run on Setup, Then the report reaches the page with every figure in a result block (a number in a marker),
-    a range bar for each figure with a value, recall beside precision and the false-alarm rate, the seed-count warning, utilisation once with its profile and no text that orders the
+    """Given the default scenario, two seeds and A and C, When the reader presses Run on Setup, Then the report reaches the page as a comparison by metric (section 29) with every figure in a result block
+    (a number in a marker), a range bar for each figure with a value, recall beside precision and the false-alarm rate, the seed-count warning, utilisation once with its profile and no text that orders the
     architectures. Then C with one flag off shows the label-error sentence once, a mixed fleet shows per-profile utilisation, a list the engine would refuse is refused by Setup in words with Run off (U2), an engine_error that the check did not see is shown verbatim, a cancel stops
     the run between seeds, and the link of the setup opens the same setup."""
     problems: list[str] = []
@@ -99,9 +102,10 @@ def check_results(browser, url) -> Result:
     with open_lab(browser, url) as (page, errors, _):
         wait_final(page)
         seeds = run_small(page)
-        r = read_results(page)
-        if not r["present"]:
+        if not read_results(page)["present"]:
             return Result("results", False, "the report did not reach the page", {})
+        problems += comparison_problems(page, SMALL_RUN["architectures"], [("c_context", "a_manual")])
+        r = read_results(page)
         if r["archs"] != SMALL_RUN["architectures"]:
             problems.append(f"architectures shown {r['archs']}")
         if r["seeds"] != seeds:
@@ -135,6 +139,7 @@ def check_results(browser, url) -> Result:
         page.click("#run")
         wait_run(page)
         page.wait_for_selector("[data-result][data-report]", timeout=10_000)
+        problems += open_folds(page)
         r = read_results(page)
         sentences = [(n["arch"], label_sentence_ok(n["text"])) for n in r["label_notes"]]
         if sentences != [("c_context_minus_system_issued_id", True)]:
@@ -191,6 +196,7 @@ def check_results(browser, url) -> Result:
         if "schema=1" not in link or "engine=" not in link or re.search(r"result|report|median", link):
             problems.append(f"the link does not hold the spec only: {link[:120]}")
         problems += [f"console: {e[:100]}" for e in errors if "HTTP 4" not in e]
+    problems += narrow_problems(browser, url)
     problems += engine_error_problems(browser, url)
     ctx = browser.new_context(viewport={"width": 1440, "height": 900})
     try:
