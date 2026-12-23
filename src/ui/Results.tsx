@@ -8,14 +8,16 @@ import { PoolRefused, PoolSection } from "./PoolReport.tsx";
 import { SharedHplcCard } from "./SharedHplc.tsx";
 import { RunStatus } from "./RunStatus.tsx";
 import { Utilisation } from "./Utilisation.tsx";
+import { oneFlagLink, showsCardRun } from "./one_flag.ts";
 import { axisMax } from "./results_view.ts";
 import type { DetectionGroup } from "./results_view.ts";
-import { HOME_ID, displayedCheck } from "./state.ts";
+import { HOME_ID, cardRunView, displayedCheck } from "./state.ts";
 import type { ReadyInfo, State } from "./state.ts";
 import { T } from "./T.tsx";
 
 // Results (lab_ui.md sections 3 and 29): the metrics of spec section 8 as the median over the seeds with the percentile range, a metric per row and a record per column (Comparison.tsx), then the inputs,
 // utilisation and the pool sections. No composite score, no rank column and no text that orders the architectures; the report's own `ranks` are data the engine keeps and this screen never reads.
+// The run shown is Setup's, or on `#/results?from=card` the run the card on Home holds (section 30); this screen asks for neither.
 
 type Block = ExperimentReport["architectures"][number];
 
@@ -72,31 +74,48 @@ export function Report({ state, ready }: { state: State; ready: ReadyInfo }) {
   );
 }
 
-export function Results({ state, ready, onCancel, onSharedHplc }: { state: State; ready: ReadyInfo; onCancel: () => void; onSharedHplc: () => void }) {
-  const problem = state.problem && state.problem.id !== HOME_ID && state.problem.code !== "worker" ? state.problem : null;
-  // S4 batch 6b (lab_ui.md section 27, item 8): the SC15 card comes under the report of a run of the scenario its cases run on, in a build that offers it
-  const shared = ready.pool !== null && state.results?.report !== undefined && state.results.footer.scenario === ready.pool.scenario;
+export function Results({ state, ready, query, onCancel, onCancelCard, onSharedHplc }: { state: State; ready: ReadyInfo; query: string; onCancel: () => void; onCancelCard: () => void; onSharedHplc: () => void }) {
+  const card = showsCardRun(query);
+  const run = card ? cardRunView(state) : state;
+  const problem = run.problem && run.problem.id !== HOME_ID && run.problem.code !== "worker" ? run.problem : null;
+  // S4 batch 6b (lab_ui.md section 27, item 8): the SC15 card comes under the report of a run of the scenario its cases run on, in a build that offers it; it asks with the seeds of Setup's run
+  const shared = !card && ready.pool !== null && state.results?.report !== undefined && state.results.footer.scenario === ready.pool.scenario;
+  const restore = card ? oneFlagLink(ready) : null;
   return (
     <>
       <section aria-labelledby="results-heading">
         <T as="h1" k="results.heading" id="results-heading" />
         <T as="p" k="results.lead" />
+        {card && run.results && <T as="p" k="results.card.note" class="notice" data-note="card-run" />}
         <PoolRefused ready={ready} />
       </section>
-      {state.running !== null && <RunStatus progress={state.progress} onCancel={onCancel} />}
+      {run.running !== null && <RunStatus progress={run.progress} onCancel={card ? onCancelCard : onCancel} />}
       {problem && <ErrorBlock problem={problem} />}
-      {state.results ? (
+      {run.results ? (
         <>
-          <Report state={state} ready={ready} />
-          {shared && <SharedHplcCard ready={ready} sharedHplc={state.sharedHplc} check={displayedCheck(state.results.footer.check, state.check.state)} interval={<Interval />} onRun={onSharedHplc} />}
+          <Report state={run} ready={ready} />
+          {shared && <SharedHplcCard ready={ready} sharedHplc={state.sharedHplc} check={displayedCheck(run.results.footer.check, state.check.state)} interval={<Interval />} onRun={onSharedHplc} />}
         </>
       ) : (
-        state.running === null &&
-        !problem && (
+        run.running === null &&
+        !problem &&
+        (card ? (
+          // the card's result is in memory only: a reload, or the address opened by itself, finds none (section 30, item 5)
+          <div class="empty">
+            <T as="p" k="results.card.gone" data-note="card-gone" />
+            {restore && (
+              <p>
+                <a id="card-restore" href={restore}>
+                  <T k="results.card.restore" />
+                </a>
+              </p>
+            )}
+          </div>
+        ) : (
           <p class="empty">
             <T k="results.empty" /> <a href="#/setup" id="to-setup"><T k="results.empty.link" /></a>
           </p>
-        )
+        ))
       )}
     </>
   );

@@ -11,4 +11,5 @@ export const enOneFlag = {
   "oneflag.q.cost": "How does applying the hold-time rule change availability within the deadline?",
   "oneflag.cost.note": "The hold-time rule needs both times. Record C is shown with the hold-time limit lifted and with the rule applied: a result that the rule rejects is not shown to the read, so its request is not available. Where the draw time is not stored the rule cannot be evaluated, and that record has its availability only as it is. From that figure to the lifted one is what storing the draw time changes; from the lifted one to the applied one is the rule alone.",
   "oneflag.link": "See all results for this run",
+  "oneflag.edit": "Edit these settings in Setup",
 } as const;

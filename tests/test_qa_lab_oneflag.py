@@ -230,3 +230,62 @@ def test_the_setup_the_link_fills_is_the_settings_of_the_run_and_started_nothing
 def test_a_setup_that_is_not_the_run_of_the_card_or_that_started_one_is_named(over, word):
     problems = of.setup_problems(_form(**over))
     assert len(problems) == 1 and word in problems[0], problems
+
+
+# ---------- the card's full results (docs/design/lab_ui.md section 30) ----------
+FACTS = {"scenario": "sc03_feed_in_gap", "seeds": "1009, 1103", "engine": "1.0.0", "architectures": "c_context, c_context_minus_two_clocks", "check": "identical"}
+SETUP_LINK = "#/setup?scenario=sc03_feed_in_gap"
+
+
+def _results(**over):
+    return {**{"hash": "#/results?from=card", "reports": 1, "facts": dict(FACTS), "note": "These are the results of the card.", "gone": None, "restore": None, "empty": False, "running": False, "overflow": 0}, **over}
+
+
+def test_a_click_that_posts_no_run_has_no_problem_and_a_run_of_any_kind_is_named():
+    assert of.rerun_problems([], "the link") == []
+    assert of.rerun_problems([{"type": "seed_check"}, {"type": "cancel"}], "the link") == []
+    problems = of.rerun_problems([{"type": "run", "architectures": ARCHS}, {"type": "run", "architectures": []}], "the link")
+    assert len(problems) == 2 and all(p.startswith("the link: the page posted a run") for p in problems), problems
+
+
+def test_the_results_of_the_card_show_the_facts_of_the_card():
+    assert of.card_results_problems(_results(), FACTS) == []
+    assert of.card_results_problems(_results(note="홈의 카드가 실행한 결과입니다."), FACTS, "ko") == []
+
+
+@pytest.mark.parametrize("key, value", [("seeds", "1009"), ("engine", "0.9.0"), ("scenario", "default"), ("architectures", "c_context"), ("check", "pending")])
+def test_a_fact_of_results_that_differs_from_the_cards_is_named(key, value):
+    problems = of.card_results_problems(_results(facts={**FACTS, key: value}), FACTS)
+    assert len(problems) == 1 and value in problems[0], problems
+
+
+@pytest.mark.parametrize("over, word", [({"hash": "#/results"}, "address"), ({"reports": 0, "facts": None}, "0 reports"), ({"note": None}, "card's run"), ({"running": True}, "in progress"), ({"overflow": 9}, "9 px")])
+def test_results_that_are_not_the_cards_are_named(over, word):
+    problems = of.card_results_problems(_results(**over), FACTS)
+    assert len(problems) == 1 and word in problems[0], problems
+
+
+def test_a_note_that_is_not_in_korean_on_the_korean_page_is_named():
+    problems = of.card_results_problems(_results(), FACTS, "ko")
+    assert len(problems) == 1 and "not in Korean" in problems[0], problems
+
+
+def _gone(**over):
+    return _results(**{**{"reports": 0, "facts": None, "note": None, "gone": "The result of the card's run is no longer held.", "restore": SETUP_LINK}, **over})
+
+
+def test_the_words_of_a_reload_with_the_link_that_restores_the_settings_have_no_problem():
+    assert of.card_gone_problems(_gone(), SETUP_LINK) == []
+    assert of.card_gone_problems(_gone(gone="카드가 실행한 결과는 더 이상 보관되어 있지 않습니다."), SETUP_LINK, "ko") == []
+
+
+@pytest.mark.parametrize("over, word", [({"reports": 1}, "a report"), ({"running": True}, "a run in progress"), ({"gone": None}, "no longer held"), ({"restore": None}, "restores"),
+                                        ({"restore": "#/setup"}, "restores"), ({"empty": True}, "never ran")])
+def test_a_reload_that_is_not_said_in_words_is_named(over, word):
+    problems = of.card_gone_problems(_gone(**over), SETUP_LINK)
+    assert len(problems) == 1 and word in problems[0], problems
+
+
+def test_the_words_of_a_reload_that_are_not_in_korean_on_the_korean_page_are_named():
+    problems = of.card_gone_problems(_gone(), SETUP_LINK, "ko")
+    assert len(problems) == 1 and "not in Korean" in problems[0], problems

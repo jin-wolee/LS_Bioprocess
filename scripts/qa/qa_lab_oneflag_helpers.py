@@ -139,6 +139,55 @@ def signature(found: dict) -> list[tuple[str, str, str, str, str]]:
     return [(q["id"], c["arch"], f["metric"], f["status"], f["value"]) for q in found.get("questions", []) for c in q["columns"] for f in c["figures"]]
 
 
+def rerun_problems(requests, where: str) -> list[str]:
+    """Given the requests the page posted while the card's answer was already held, then none of them is a run of any kind (docs/design/lab_ui.md section 30, item 3)."""
+    return [f"{where}: the page posted a run ({r.get('architectures')}, seeds {r.get('seeds')})" for r in requests if r.get("type") == "run"]
+
+
+CARD_RESULTS_HASH = "#/results?from=card"
+
+
+def card_results_problems(found: dict, card_facts: dict, lang: str = "en") -> list[str]:
+    """Results on the card's address is the card's run (section 30, items 2 and 3). `found` is what RESULTS_JS reads: {hash, reports, facts, note, gone, restore, empty, running, overflow};
+    `card_facts` are the facts of the card's result block in the same language: scenario, seeds, engine, architectures and check."""
+    problems = []
+    if found.get("hash") != CARD_RESULTS_HASH:
+        problems.append(f"the link led to the address '{found.get('hash')}', not {CARD_RESULTS_HASH}")
+    if found.get("reports") != 1:
+        problems.append(f"Results shows {found.get('reports')} reports of the card's run, not one")
+    else:
+        for key, want in card_facts.items():
+            if (found.get("facts") or {}).get(key) != want:
+                problems.append(f"Results says {key} '{(found.get('facts') or {}).get(key)}', the card said '{want}'")
+    if not found.get("note"):
+        problems.append("no line on Results says it is the card's run")
+    elif lang == "ko" and not re.search(r"[가-힣]", found["note"]):
+        problems.append(f"the line that says it is the card's run is not in Korean: '{found['note']}'")
+    if found.get("running"):
+        problems.append("Results shows a run in progress on the card's address after the card has its answer")
+    if found.get("overflow", 0) > 0:
+        problems.append(f"horizontal overflow {found['overflow']} px on the card's results")
+    return problems
+
+
+def card_gone_problems(found: dict, setup_link: str, lang: str = "en") -> list[str]:
+    """After a reload the card's address says in words that the result is no longer held, with the link that restores the settings in Setup, and shows no result (section 30, item 5)."""
+    problems = []
+    if found.get("reports"):
+        problems.append("after a reload the card's address shows a report")
+    if found.get("running"):
+        problems.append("after a reload the card's address shows a run in progress")
+    if not found.get("gone"):
+        problems.append("after a reload nothing says the card's result is no longer held")
+    elif lang == "ko" and not re.search(r"[가-힣]", found["gone"]):
+        problems.append(f"the words of a reload are not in Korean: '{found['gone']}'")
+    if found.get("restore") != setup_link:
+        problems.append(f"the link that restores the settings is '{found.get('restore')}', not the card's '{setup_link}'")
+    if found.get("empty"):
+        problems.append("after a reload the card's address shows the words of a page that never ran")
+    return problems
+
+
 def setup_problems(form: dict) -> list[str]:
     """The link of the card opens Setup with the settings of the run filled and starts nothing: `form` is {scenario, archs: {id: checked}, ablation, seeds, running}."""
     problems = []

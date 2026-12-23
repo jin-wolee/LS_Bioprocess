@@ -9,7 +9,7 @@ import { ResultBlock } from "./ResultBlock.tsx";
 import { Detection, Interval } from "./Results.tsx";
 import { RunStatus } from "./RunStatus.tsx";
 import { holdParts } from "./hold_parts.tsx";
-import { QUESTIONS, answerOf, oneFlagForm, oneFlagLink } from "./one_flag.ts";
+import { ONE_FLAG_RESULTS, QUESTIONS, answerOf, oneFlagForm, oneFlagLink } from "./one_flag.ts";
 import type { Answer, Column, QuestionId } from "./one_flag.ts";
 import { axisMax } from "./results_view.ts";
 import { displayedCheck } from "./state.ts";
@@ -100,7 +100,7 @@ export function OneFlagQuestion({ answer, blocks, ready }: { answer: Answer; blo
   );
 }
 
-/** The answer: one result block (scenario, seeds, engine, records, the browser check), the line that says what the range is, the three questions, and the link that opens Setup with this run's settings. */
+/** The answer: one result block (scenario, seeds, engine, records, the browser check), the line that says what the range is, the three questions, and two links: Results on this run (section 30) and Setup with its settings. */
 export function OneFlagAnswer({ result, ready, check }: { result: ResultInfo; ready: ReadyInfo; check: CheckState }) {
   const report = result.report as ExperimentReport;
   const minimum = ready.evaluation.find((e) => e.name === "min_seeds");
@@ -122,10 +122,15 @@ export function OneFlagAnswer({ result, ready, check }: { result: ResultInfo; re
           <OneFlagQuestion key={answer.id} answer={answer} blocks={report.architectures} ready={ready} />
         ))}
       </ResultBlock>
+      <p>
+        <a id="one-flag-results" href={ONE_FLAG_RESULTS}>
+          <T k="oneflag.link" />
+        </a>
+      </p>
       {link && (
         <p>
           <a id="one-flag-setup" href={link}>
-            <T k="oneflag.link" />
+            <T k="oneflag.edit" />
           </a>
         </p>
       )}

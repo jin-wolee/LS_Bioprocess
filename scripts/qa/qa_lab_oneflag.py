@@ -4,8 +4,9 @@ Given the built page, Then the card is on Home with its Run button and no answer
 first seed, the card says the run was cancelled, between two seeds, and Run is on again. When the reader presses Run and waits, the card shows three questions with the figures of both records, the
 records in the order of the run, each figure with its status and inside the one result block, no digit outside a marker and no word that ranks or compares; the request that was sent is the run of the
 design. The group of the second question is in a fold that is closed when the answer arrives (section 28): it is opened from the keyboard before it is read. The same is read in Korean (the same figures and statuses), at the narrow viewport (no sideways scroll), in the dark theme (no text below AA contrast) and in the public build, which gives the
-same answer. The link of the card opens Setup with the same settings filled and starts nothing. The time from the click to the answer is reported with its conditions and never judged: no budget exists for
-this run (docs/design/lab_ui.md section 26).
+same answer. The link "See all results for this run" opens Results on the card's own run (section 30): no run is posted, the facts are the card's, Back returns to the card with its answer, and Results in the navigation is still Setup's.
+Loaded again, that address says that the result is no longer held and posts no run. The other link opens Setup with the same settings filled and starts nothing. The time from the click to the answer is reported
+with its conditions and never judged: no budget exists for this run (docs/design/lab_ui.md section 26).
 """
 from __future__ import annotations
 
@@ -20,7 +21,7 @@ from qa_lab_breakout import build_public
 from qa_lab_browser import NUMBERS_JS, apply_state, go, open_lab, set_lang, wait_final
 from qa_lab_helpers import number_offenders
 from qa_lab_oneflag_helpers import (
-    fold_closed_problems, one_flag_load_problems, one_flag_problems, one_flag_request_problems, setup_problems, signature, statuses,
+    card_gone_problems, card_results_problems, fold_closed_problems, one_flag_load_problems, one_flag_problems, one_flag_request_problems, rerun_problems, setup_problems, signature, statuses,
 )
 
 FOLD = "#one-flag section[data-question=detection] details"
@@ -71,6 +72,26 @@ ONE_FLAG_JS = """() => {
     figures_outside: card ? [...card.querySelectorAll('.figure')].filter(f => !f.closest('[data-result]')).length : 0,
     link: answer && answer.querySelector('#one-flag-setup') ? answer.querySelector('#one-flag-setup').getAttribute('href') : null,
     text: card ? pageText(card) : '',
+    overflow: document.documentElement.scrollWidth - window.innerWidth,
+  };
+}"""
+
+# Results as a reader meets it on the card's address: the facts of its result block, the line that says whose run it is, or the words of a reload with their link
+RESULTS_JS = """() => {
+  const clean = e => e.innerText.replace(/\\s+/g, ' ').trim();
+  const said = s => { const e = document.querySelector(s); return e ? clean(e) : null; };
+  const block = document.querySelector('[data-result][data-report]');
+  const dd = block ? [...block.querySelectorAll(':scope > dl.facts > dd')].map(clean) : [];
+  const restore = document.querySelector('#card-restore');
+  return {
+    hash: location.hash,
+    reports: document.querySelectorAll('[data-result][data-report]').length,
+    facts: block ? {scenario: dd[0], seeds: dd[1], engine: dd[2], architectures: dd[3], check: dd[4]} : null,
+    note: said('[data-note=card-run]'),
+    gone: said('[data-note=card-gone]'),
+    restore: restore ? restore.getAttribute('href') : null,
+    empty: !!document.querySelector('#to-setup'),
+    running: !!document.querySelector('#run-status'),
     overflow: document.documentElement.scrollWidth - window.innerWidth,
   };
 }"""
@@ -133,6 +154,68 @@ def cancel_problems(page) -> tuple[list[str], str]:
     return problems, found["cancelled_text"]
 
 
+def open_results(page) -> dict:
+    """Follow the card's link to Results, give an effect of the page the time to post a run if it had one, and read the screen."""
+    page.click("#one-flag-results")
+    page.wait_for_selector("#main[data-screen=results]", timeout=10_000)
+    page.wait_for_selector("[data-result][data-report], [data-note=card-gone], #to-setup, #run-status", timeout=10_000)
+    page.wait_for_timeout(500)
+    return page.evaluate(RESULTS_JS)
+
+
+def follow_setup(page, selector: str) -> list[str]:
+    """Follow a link to Setup and judge the form it fills: the settings of the card's run, and nothing started."""
+    page.click(selector)
+    page.wait_for_selector("#main[data-screen=setup]", timeout=10_000)
+    try:  # the link fills the form in an effect after the first frame of Setup: wait for the scenario of the link (setup_problems names what Setup holds if it never comes)
+        page.wait_for_function("() => { const s = document.querySelector('#scenario'); return !!s && s.value === 'sc03_feed_in_gap'; }", timeout=10_000)
+    except Exception:
+        pass
+    page.wait_for_selector("#run:not([disabled])", timeout=30_000)
+    return setup_problems(page.evaluate(SETUP_FORM_JS))
+
+
+def full_results_problems(page, en: dict, ko: dict) -> list[str]:
+    """From the card's answer to its full results and back, with no run posted: the facts of the card in both languages, Back to the card with its answer, and Results in the navigation still Setup's."""
+    before = len(page.evaluate("window.__labRequests"))
+    problems = card_results_problems(open_results(page), en["facts"])
+    loose = number_offenders(page.evaluate(NUMBERS_JS))
+    if loose:
+        problems.append(f"{len(loose)} numbers outside a marker on the card's results, first: {loose[0]}")
+    set_lang(page, "ko")
+    problems += card_results_problems(page.evaluate(RESULTS_JS), ko["facts"], "ko")
+    set_lang(page, "en")
+    page.go_back()
+    page.wait_for_selector("#main[data-screen=home]", timeout=10_000)
+    if not read(page)["answer"]:
+        problems.append("back from the card's results the card has no answer")
+    else:
+        open_fold(page)
+        if signature(read(page)) != signature(en):
+            problems.append("back from the card's results the figures of the card differ")
+    go(page, "results")
+    setup_side = page.evaluate(RESULTS_JS)
+    if setup_side["reports"] or not setup_side["empty"]:
+        problems.append("Results in the navigation does not show Setup's own state (no run was made on Setup): the card's run took its place")
+    go(page, "home")
+    return problems + rerun_problems(page.evaluate("window.__labRequests")[before:], "from the card's answer to its results and back")
+
+
+def reload_problems(page, setup_link: str) -> list[str]:
+    """The card's address loaded again: the words and the link in both languages, no run of the page's own, and the link fills Setup."""
+    open_results(page)
+    page.reload(wait_until="load")
+    page.wait_for_selector("#main[data-ready=true][data-screen=results]", timeout=120_000)
+    page.wait_for_selector("[data-note=card-gone], [data-result][data-report], #to-setup", timeout=10_000)
+    page.wait_for_timeout(1_000)
+    problems = card_gone_problems(page.evaluate(RESULTS_JS), setup_link)
+    set_lang(page, "ko")
+    problems += card_gone_problems(page.evaluate(RESULTS_JS), setup_link, "ko")
+    set_lang(page, "en")
+    problems += [f"after a reload: {p}" for p in one_flag_load_problems(page.evaluate("window.__labRequests"))]
+    return problems + (follow_setup(page, "#card-restore") if page.query_selector("#card-restore") else [])
+
+
 def check_one_flag(browser, url) -> Result:
     problems: list[str] = []
     notes: list[str] = []
@@ -169,20 +252,16 @@ def check_one_flag(browser, url) -> Result:
             problems.append("ko: the questions are not in Korean")
         link = ko["link"]
         set_lang(page, "en")
+        problems += full_results_problems(page, en, ko)
         if not link or not link.startswith("#/setup?"):
-            problems.append(f"the link of the card is '{link}', not a link to Setup")
+            problems.append(f"the link of the card that edits the settings is '{link}', not a link to Setup")
         else:
-            page.click("#one-flag-setup")
-            page.wait_for_selector("#main[data-screen=setup]", timeout=10_000)
-            try:  # the link fills the form in an effect after the first frame of Setup: wait for the scenario of the link (setup_problems names what Setup holds if it never comes)
-                page.wait_for_function("() => { const s = document.querySelector('#scenario'); return !!s && s.value === 'sc03_feed_in_gap'; }", timeout=10_000)
-            except Exception:
-                pass
-            page.wait_for_selector("#run:not([disabled])", timeout=30_000)
-            problems += setup_problems(page.evaluate(SETUP_FORM_JS))
+            problems += follow_setup(page, "#one-flag-setup")
             go(page, "home")
             if not read(page)["answer"]:
                 problems.append("the answer of the card is gone after a visit to Setup")
+            else:
+                problems += reload_problems(page, link)
         problems += [f"console: {e[:100]}" for e in errors if "HTTP 4" not in e]
 
     with open_lab(browser, url, VIEWPORTS["390"], init_script=REQUESTS_JS) as (page, _, _):  # the narrow viewport: the answer does not scroll sideways, in either language
@@ -193,10 +272,13 @@ def check_one_flag(browser, url) -> Result:
             open_fold(page)
             narrow = read(page)
             problems += [f"390 px / {p}" for p in one_flag_problems(narrow, lang)]
+        facts = narrow["facts"]  # read in the last language of the loop, which is still on
+        problems += [f"390 px / {p}" for p in card_results_problems(open_results(page), facts, "ko")]
 
     problems += public_problems(browser, signature(en))
     detail = (f"cancel '{said}'; run of 20 seeds and two records: {seconds:.1f} s from the click to the answer in headless Chromium (reported, not judged: no budget exists); "
-              f"{len(en['questions'])} questions, {sum(len(c['figures']) for q in en['questions'] for c in q['columns'])} figures, statuses {sorted({s[3] for s in statuses(en)})}")
+              f"{len(en['questions'])} questions, {sum(len(c['figures']) for q in en['questions'] for c in q['columns'])} figures, statuses {sorted({s[3] for s in statuses(en)})}; "
+              "the card's results, Back and a reload: judged by the run requests the page posted")
     return Result("one_flag", not problems, detail + (f" | {problems[0]}" if problems else ""), {"problems": problems, "seconds": round(seconds, 1)})
 
 

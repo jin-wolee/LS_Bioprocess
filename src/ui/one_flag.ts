@@ -8,8 +8,8 @@ import { hashOf } from "./route.ts";
 import type { OneFlagState } from "./one_flag_state.ts";
 import type { ReadyInfo } from "./state.ts";
 
-// The card "What one stored timestamp changes" on Home (docs/design/lab_ui.md section 26; A3). Pure functions, no DOM: the one run the card asks the Worker for, the link that opens Setup with the
-// same settings, and the rows of the report that answer the three questions. Nothing here computes a number or orders anything: a row is taken from the report as it is, and the records stand in the
+// The card "What one stored timestamp changes" on Home (docs/design/lab_ui.md section 26; A3). Pure functions, no DOM: the one run the card asks the Worker for, the two addresses it links to (Results
+// on its own run, section 30; Setup with the same settings), and the rows of the report that answer the three questions. Nothing here computes a number or orders anything: a row is taken from the report as it is, and the records stand in the
 // order of the run spec.
 
 /** The run: the scenario where a feed lands between a draw and its measurement, C, and C with exactly one flag off (ADR-0005). The seeds are the first of the list (A103), as Setup's default. */
@@ -29,6 +29,10 @@ export const oneFlagRequest = (ready: ReadyInfo, id: number): Extract<Request, {
   const form = oneFlagForm(ready);
   return form ? runRequest(form, ready, id) : null;
 };
+
+/** Results on the card's own run (lab_ui.md section 30): the address names which of the runs held by the page is shown; it holds no setting and no result. */
+export const ONE_FLAG_RESULTS = hashOf("results", "from=card");
+export const showsCardRun = (query: string): boolean => new URLSearchParams(query).get("from") === "card";
 
 /** The link that opens Setup with the settings of this run filled in. It fills the form and does not run (lab_ui.md section 21, item 2). */
 export const oneFlagLink = (ready: ReadyInfo): string | null => {

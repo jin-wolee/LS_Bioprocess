@@ -36,7 +36,7 @@ const stateOf = (scenario: string, pool?: PoolGenealogyResult): State => ({
     ...(pool && { pool_genealogy: pool }),
   },
 });
-const screen = (state: State, ready = READY_POOL) => walk(Results({ state, ready, onCancel: () => undefined, onSharedHplc: () => undefined }));
+const screen = (state: State, ready = READY_POOL) => walk(Results({ state, ready, query: "", onCancel: () => undefined, onCancelCard: () => undefined, onSharedHplc: () => undefined }));
 
 describe("the SC10 section on Results", () => {
   it("Given a result that carries the SC10 report Then the section is inside the result block, after the utilisation", () => {

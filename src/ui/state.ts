@@ -186,6 +186,9 @@ export const reduce = (state: State, action: Action): State => {
 export const globalProblem = (state: State, screen: string): Problem | null =>
   screen !== "home" && state.problem && (!state.ready || state.problem.code === "worker") ? state.problem : null;
 
+/** The state as Results reads it on the card's address (lab_ui.md section 30, item 2): the card's run in the four places of Setup's run. A view: nothing is written, and Setup's run stays where it is. */
+export const cardRunView = (state: State): State => ({ ...state, results: state.oneFlag.result, running: state.oneFlag.running, progress: state.oneFlag.progress, problem: state.oneFlag.problem });
+
 /** The state a result block shows: a result made while the check was pending is never dropped, and takes the check's state when that arrives (lab_ui.md section 7). */
 export const displayedCheck = (atResult: CheckState, now: CheckState): CheckState => (atResult === "pending" ? now : atResult);
 

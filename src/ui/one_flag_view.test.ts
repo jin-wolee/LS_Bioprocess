@@ -60,8 +60,8 @@ describe("the texts of the card, in both languages", () => {
   const ENGLISH_ORDERING = /\b(rank(s|ed|ing)?|best|better|worse|worst|win(s|ner|ning)?|outperform(s|ed)?|superior|inferior|leaderboard|beats?|ahead|higher|lower|more|less|fewer|greater|larger|smaller|most|least)\b/i;
   const KOREAN_ORDERING = ["더 낫", "더 좋", "우수", "최고", "최악", "승자", "이긴", "앞선", "뛰어난", "우월", "열등", "우승", "순위", "더 높", "더 낮", "더 많", "더 적", "가장", "제일"];
 
-  it("Given the keys of the card Then there are nine, each in both languages", () => {
-    expect(keys).toHaveLength(9);
+  it("Given the keys of the card Then there are ten, each in both languages", () => {
+    expect(keys).toHaveLength(10);
     for (const k of keys) expect([typeof en[k], typeof ko[k]], k).toEqual(["string", "string"]);
   });
 
@@ -224,11 +224,11 @@ describe("the answer (a run of two seeds through the real Worker; the seeds do n
     expect(flagNames).toEqual([[], ["two_clocks"]]);
   });
 
-  it("Given the link Then it is the setup of this run, in the page's own words, after the answer", () => {
-    const link = card().find((n) => n.props.id === "one-flag-setup") as VNode;
-    expect(link.type).toBe("a");
-    expect(link.props.href).toBe(oneFlagLink(READY));
-    expect(keysOf(walk(link))).toEqual(["oneflag.link"]);
+  it("Given the two links Then one opens Results on this run and one Setup with its settings, each in the page's own words, after the answer", () => {
+    const links = ["one-flag-results", "one-flag-setup"].map((id) => card().find((n) => n.props.id === id) as VNode);
+    expect(links.map((l) => l.type)).toEqual(["a", "a"]);
+    expect(links.map((l) => l.props.href)).toEqual(["#/results?from=card", oneFlagLink(READY)]);
+    expect(links.map((l) => keysOf(walk(l)))).toEqual([["oneflag.link"], ["oneflag.edit"]]);
   });
 
   it("Given a run of fewer seeds than the minimum Then the note of the minimum is shown; given enough Then it is not", () => {
@@ -272,5 +272,10 @@ describe("the page never asks for the card's run by itself", () => {
     expect(effects(runs)).toEqual([]);
     expect(`${source}${runs}`.match(/oneFlagRequest\(/g)).toHaveLength(1);
     expect(runs).toMatch(/runOneFlag: \(\)[^]*?oneFlagRequest\(/);
+  });
+
+  it("Given the source of the App Then no effect builds or starts a run of Setup either, so a change of the address (the card's full results, section 30) runs nothing", () => {
+    const source = readFileSync(new URL("./App.tsx", import.meta.url), "utf8");
+    for (const body of effects(source)) expect(body).not.toMatch(/runRequest\(|\brun\(/);
   });
 });

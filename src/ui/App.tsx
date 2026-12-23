@@ -315,7 +315,7 @@ export function App({ worker }: { worker: Worker }) {
           ) : (
             <T as="p" k="app.loading" />
           ))}
-        {route.screen === "results" && (ready ? <Results state={state} ready={ready} onCancel={cancel} onSharedHplc={runSharedHplc} /> : <T as="p" k="app.loading" />)}
+        {route.screen === "results" && (ready ? <Results state={state} ready={ready} query={route.query} onCancel={cancel} onCancelCard={cancelOneFlag} onSharedHplc={runSharedHplc} /> : <T as="p" k="app.loading" />)}
         {route.screen === "lineage" &&
           (ready && lineageNow ? <Lineage ready={ready} state={state} waiting={waiting} form={lineageNow} setForm={setLineageForm} onShow={showLineage} /> : <T as="p" k="app.loading" />)}
         {route.screen === "challenge" &&
