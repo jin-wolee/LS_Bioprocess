@@ -11,6 +11,10 @@ Stage combination for this file: PDD + DRY + KISS. These prompts are versioned a
 
 Highest first: ADRs → `docs/design/*` → `data/schemas/*` → `docs/prompts/*`. Prompts carry process, gates, ownership and pointers; they never restate design content. If a prompt and a design file disagree, the design wins: the executor records the conflict under "Open questions" in `docs/progress.md` and the orchestrator fixes the prompt. If a design file and an `Accepted` ADR disagree, the ADR wins.
 
+## Checks on the documents
+
+The tests of the READMEs, the model card and the case write-up have two strengths. Accuracy blocks the gate: result figures, source and ADR ids, links, commands and paths, the synthetic-data and authorship statements, the limits of the public build, the agreement of the English and Korean files, and the pinned claims. Style is advisory, marked `@advisory` (`tests/helpers.py`): dashes, bold, capitals in headings, stock words, the order of sections and paragraphs, the shape of a page. An advisory check reports a warning and passes. `uv run --frozen pytest -q -m advisory` runs the style checks alone and prints what they find.
+
 ## Map
 
 | File | Used when | By | Produces |

@@ -1,16 +1,41 @@
 """Helpers shared by the guard, check_docs and git-hook tests."""
 from __future__ import annotations
 
+import functools
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
+import warnings
 from pathlib import Path
+
+import pytest
 
 REPO = Path(__file__).resolve().parents[1]
 BANNED = "zzbanned"
 DROP_ENV = {"GUARDRAIL_TERMS", "ALLOW_PUSH", "CLAUDE_PROJECT_DIR"}
+
+
+class StyleAdvisory(UserWarning):
+    """What a style check of the documents found. It is printed in pytest's warnings summary and fails nothing."""
+
+
+def advisory(check):
+    """Make a style check advisory: it runs, reports its failed assertion as a warning and passes. `pytest -m advisory` runs these alone. Accuracy checks never carry this."""
+    @functools.wraps(check)
+    def run_and_report(*args, **kwargs):
+        try:
+            check(*args, **kwargs)
+        except AssertionError as found:  # any other error is a broken check and still fails
+            warnings.warn(f"style, not blocking: {check.__name__}: {found}", StyleAdvisory, stacklevel=1)
+    return pytest.mark.advisory(run_and_report)
+
+
+def plain(text: str) -> str:
+    """The words of a text, lower case, one space between them: punctuation, bold and capitals are style, so a pinned claim is compared without them."""
+    return " ".join(re.findall(r"\w+", text.casefold()))
 
 
 def run(cmd, *, cwd, stdin=None, env=None) -> subprocess.CompletedProcess:

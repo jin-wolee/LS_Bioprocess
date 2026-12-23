@@ -2,7 +2,13 @@
 from pathlib import Path
 import pytest
 
+from helpers import plain
+
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def read(path):
+    return (ROOT / path).read_text(encoding='utf-8')
 
 @pytest.mark.parametrize(('path', 'phrase'), [
     ('README.md', 'recorded verbatim in `docs/adr/review_*.json`'),
@@ -43,7 +49,7 @@ ROOT = Path(__file__).resolve().parents[1]
     ('README.ko.md', '로컬 빌드에서만 있으며 공개 빌드에는 없습니다'),
 ])
 def test_approved_wording(path, phrase):
-    assert phrase in (ROOT / path).read_text(encoding='utf-8')
+    assert plain(phrase) in plain(read(path))  # the claim blocks; punctuation, bold and capitals do not
 
 
 def test_spec_parks_unverified_run_interpretation():
@@ -53,14 +59,14 @@ def test_spec_parks_unverified_run_interpretation():
 
 
 def test_readmes_do_not_restore_the_overstated_claims():
-    english = (ROOT / 'README.md').read_text(encoding='utf-8')
-    korean = (ROOT / 'README.ko.md').read_text(encoding='utf-8')
+    english = plain(read('README.md'))
+    korean = plain(read('README.ko.md'))
     for old in ('Every number on the pages carries', 'Only main-reread sources back a figure',
                 'Each increment passes `scripts/check_all.sh`', 'all of its tests pass'):
-        assert old not in english
+        assert plain(old) not in english
     for old in ('페이지의 모든 수치에는', '공개 페이지의 수치는 main-reread 출처만',
                 '각 증분은 커밋 전에', '테스트는 모두 통과합니다'):
-        assert old not in korean
+        assert plain(old) not in korean
 
 
 def test_the_adr_readme_does_not_claim_the_trailer_separates_every_ai_commit():

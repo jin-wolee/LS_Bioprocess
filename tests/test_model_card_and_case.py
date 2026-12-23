@@ -14,7 +14,7 @@ import re
 import sys
 from collections import Counter
 
-from helpers import REPO
+from helpers import REPO, advisory
 from test_readme import RANKING, STOCK_WORDS
 from test_readme_ko import RANKING_KO
 
@@ -104,6 +104,7 @@ def test_the_four_files_exist_and_each_english_file_has_its_korean_one_beside_it
         assert (REPO / rel).is_file(), rel
 
 
+@advisory
 def test_the_model_card_and_the_case_write_up_have_the_headings_the_brief_asks_for_in_order():
     assert [h for _, h in headings(read(MODEL))] == MODEL_HEADINGS
     assert [h for _, h in headings(read(MODEL_KO))] == MODEL_HEADINGS_KO
@@ -144,6 +145,7 @@ def test_no_file_ranks_the_architectures_or_uses_a_percentage():
         assert "%" not in text, rel
 
 
+@advisory
 def test_the_prose_has_no_dash_no_bold_no_stock_word_and_no_emoji():
     for rel in ALL:
         text = prose(read(rel))

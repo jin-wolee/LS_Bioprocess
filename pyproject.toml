@@ -19,5 +19,6 @@ dev = [
 # The acceptance tests of the second implementation (tests/user_track/; written by AI clean-room under ADR-0022) are non-blocking: run them with `uv run pytest -m user_track`.
 markers = [
     "user_track: acceptance tests for the second implementation (reference/simpy/sim_core.py, reference/sql/), written by AI clean-room under ADR-0022; skipped while those files are absent",
+    "advisory: style checks of the documents; they report as warnings and fail nothing: uv run --frozen pytest -q -m advisory",
 ]
 addopts = "-m 'not user_track'"
