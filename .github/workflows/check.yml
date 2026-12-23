@@ -1,0 +1,49 @@
+# The quick check of every pull request and of every push to main: lint, types, the regression of a request's representative row, the evaluator and page tests, and the Python tests that need no
+# browser. It only reads the repository, holds no secret and publishes nothing, so it runs unchanged on a pull request from a fork. The lock files are installed as they are (`npm ci`,
+# `uv sync --frozen`); the actions and the Node and uv versions are those of pages.yml (tests/test_check_workflow.py holds all of this).
+# Left to the manual Pages workflow (pages.yml), which runs before anything is published:
+# - the banned-token check: it needs the list in the secret GUARDRAIL_TERMS, which a pull request from a fork does not get;
+# - everything that needs a browser or ffmpeg. The tests that can tell skip themselves and a skip for any other reason fails the check; every test of tests/test_lab_reflow.py and
+#   tests/test_r7_scene_css.py drives Chromium, so those two are left out by name; the browser QA scripts are not run;
+# - the rest of the Vitest suite and its time budget (perf).
+name: check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20  # A bound against a hung job; the walltime on a runner is not yet measured.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: package.json
+          package-manager-cache: false
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+        with:
+          version: "0.9.28"
+          enable-cache: false
+      - name: Install the Node packages
+        run: npm ci
+      - name: Install the Python packages
+        run: uv sync --frozen
+      - name: Lint
+        run: npm run lint
+      - name: Types
+        run: npm run typecheck
+      - name: Vitest (the representative row, the evaluator, the records, the lab's Worker side and the page)
+        run: npm run test -- engine/tests/evaluate/request_items.test.ts engine/tests/evaluate engine/tests/record engine/tests/lab engine/tests/plant/halls.test.ts src
+      - name: Python tests without a browser or ffmpeg, the acceptance tests of tests/user_track/ included
+        run: uv run --frozen pytest -q -o addopts= -rs --junitxml=qa_out/pytest-results.xml --ignore=tests/test_lab_reflow.py --ignore=tests/test_r7_scene_css.py
+      - name: Reject a test skipped for any other reason
+        run: >-
+          uv run --frozen python -c "import sys, xml.etree.ElementTree as ET; skipped = ET.parse('qa_out/pytest-results.xml').getroot().findall('.//testcase/skipped'); other = [s.get('message', '') for s in skipped if not s.get('message', '').startswith(('headless chromium', 'ffmpeg is not on the PATH'))]; print(f'{len(skipped)} skipped tests, {len(other)} for a reason other than a browser or ffmpeg', *other, sep='\n'); sys.exit(bool(other))"

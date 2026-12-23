@@ -4,6 +4,8 @@
 # The build job runs the browser QA (headless Chromium, installed through uv) before it uploads anything, and the deploy job needs the build job, so a failed check blocks the deploy. A CI runner's
 # software renderer is not the machine the time budgets were measured on, so the QA runs with `--timing report`: the times (frames, the action round trip, the engine run) are printed with their
 # conditions and do not fail; every other check fails the job. The lab QA leaves out Firefox and WebKit (`--no-engines`): only Chromium is installed.
+# The acceptance tests of the second implementation (tests/user_track/; reference/ was written by AI from the specification) must pass before anything is uploaded, and none may be skipped
+# (docs/prompts/README.md). They hold that implementation to the specification's fixtures and the engine's traces and say nothing about any real plant.
 # Secret GUARDRAIL_TERMS: the banned-token list, one term per line (what .guardrails.local.txt holds, without its # comment lines).
 name: pages
 
@@ -51,9 +53,11 @@ jobs:
       - name: Reject skipped blocking tests
         run: >-
           uv run --frozen python -c "import sys, xml.etree.ElementTree as ET; root = ET.parse('pytest-results.xml'); skipped = root.findall('.//testcase/skipped'); print(f'{len(skipped)} skipped blocking tests'); sys.exit(bool(skipped))"
-      - name: User track acceptance tests (nonblocking)
-        continue-on-error: true
-        run: uv run --frozen pytest -q -o addopts= -m user_track
+      - name: Acceptance tests of the second implementation (reference/, written by AI from the specification)
+        run: uv run --frozen pytest -q -o addopts= -m user_track --junitxml=user-track-results.xml -rs
+      - name: Reject skipped acceptance tests
+        run: >-
+          uv run --frozen python -c "import sys, xml.etree.ElementTree as ET; root = ET.parse('user-track-results.xml'); skipped = root.findall('.//testcase/skipped'); print(f'{len(skipped)} skipped acceptance tests'); sys.exit(bool(skipped))"
       - name: Node checks (lint, types, Vitest; the Vitest workers carry the flag of ADR-0016)
         run: npm run check
       - name: Lab QA in Chromium (the times are reported, not judged; no Firefox or WebKit)

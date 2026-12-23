@@ -94,6 +94,19 @@ Blocked: <none or list>
 
 Executors leave changes uncommitted. The orchestrator commits locally after PASS, one `git add <paths>` per kind (structure-only first, then behaviour; Tidy First). Commits that carry an AI trailer are AI-assisted; ADR `Accepted` flips and decider notes are the author's own commits without it. Push, remote creation, visibility change and Pages are the author's, run by the author with `!`; the hooks and git hooks refuse everything else.
 
+## Acceptance tests of the second implementation in the Pages run
+
+`tests/user_track/` (marker `user_track`) must pass, with no case skipped, before the Pages workflow uploads anything (item 14 of the 2026-12-15 review). The default `uv run pytest -q` still leaves them out. They hold `reference/` to the fixtures and to the engine's traces; both implementations follow one specification, so a pass says nothing about how realistic the model is.
+
+| File | Cases on 2026-12-23 | Needs | Before a deploy |
+|---|---|---|---|
+| `test_schema_sql.py` | 28 passed | DuckDB | blocking |
+| `test_queries.py` | 14 passed | DuckDB; Node for the two checks on the engine's tables | blocking |
+| `test_pool_genealogy.py` | 33 passed | DuckDB | blocking |
+| `test_sim_core_parity.py` | 47 passed | SimPy, jsonschema, `uv` | blocking |
+
+No case is left non-blocking: none failed or was skipped, the expected values are fixed files or typed in the tests, no case draws a random number and the job installs everything they need. If a case stops being reliable (its result differs between runs, or it needs something the runner cannot have), list it here with the reason and the condition for looking again before it leaves the blocking step.
+
 ## Tool verdicts
 
 What this project uses and does not use around the build, so that nobody adds a layer by habit. A verdict changes only through a Proposed ADR.

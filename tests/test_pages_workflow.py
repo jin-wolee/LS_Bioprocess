@@ -204,10 +204,7 @@ def test_each_browser_qa_runs_in_the_timing_mode_report_and_the_lab_qa_skips_the
 def test_no_step_of_the_build_job_may_fail_without_failing_the_job(wf):
     # the deploy job needs the build job, so a failed QA step blocks the deploy only if it fails the job: no continue-on-error, no `|| true`, no `; true`, no condition on a step
     for step in steps(wf, "build"):
-        if "-m user_track" in step.get("run", ""):
-            assert step.get("continue-on-error") is True
-        else:
-            assert "continue-on-error" not in step, step.get("name")
+        assert "continue-on-error" not in step, step.get("name")
         assert "if" not in step, step.get("name")
         assert not re.search(r"\|\|\s*(true|:|exit\s+0)|;\s*true\b|&\s*$", step.get("run", "")), step.get("name")
     assert "continue-on-error" not in wf["jobs"]["build"] and "continue-on-error" not in wf["jobs"]["deploy"]
@@ -225,12 +222,12 @@ def test_the_qa_steps_do_not_see_the_banned_token_secret(wf):
 
 
 def blocking_pytest_at(commands: list[str]) -> int:
-    """The index of the command that runs the blocking Python tests (the user_track run is the other pytest command)."""
+    """The index of the command that runs the default Python tests (the user_track run is the other pytest command)."""
     return next(i for i, c in enumerate(commands) if "pytest -q" in c and "user_track" not in c)
 
 
 def tools_a_blocking_module_skips_without() -> set[str]:
-    """The tools that a test module at the top of tests/ skips without, found by reading the files (tests/user_track/ is not blocking)."""
+    """The tools that a test module at the top of tests/ skips without, found by reading the files (tests/user_track/ needs node and uv only, which the two setup actions install)."""
     found: set[str] = set()
     for module in sorted((REPO / "tests").glob("test_*.py")):
         found |= set(re.findall(r'skipif\(\s*shutil\.which\(\s*"([\w.-]+)"\s*\)\s+is\s+None', module.read_text(encoding="utf-8")))
@@ -275,10 +272,15 @@ def test_browser_install_precedes_blocking_python_tests_and_skips_fail(wf):
     assert test < guard
 
 
-def test_user_track_is_explicitly_nonblocking(wf):
+def test_the_acceptance_tests_of_the_second_implementation_block_the_deploy(wf):
+    # item 14 of the 2026-12-15 review: every case passes, is deterministic and needs only what the job installs (docs/prompts/README.md), so a failure and a skip both fail the build job
     step = step_running(wf, "-m user_track")
-    assert step.get("continue-on-error") is True
-    assert "-o addopts=" in step["run"]
+    assert "continue-on-error" not in step
+    assert step["run"].split() == ["uv", "run", "--frozen", "pytest", "-q", "-o", "addopts=", "-m", "user_track", "--junitxml=user-track-results.xml", "-rs"]
+    every = steps(wf, "build")
+    guard = every[every.index(step) + 1]["run"]
+    assert "skipped" in guard and "user-track-results.xml" in guard
+    assert every.index(step) > next(i for i, s in enumerate(every) if s.get("run") == "npm ci")  # the SQL checks dump the engine's tables with node
 
 
 def test_assembled_site_token_scan_blocks_upload(wf):
@@ -293,13 +295,14 @@ def test_assembled_site_token_scan_blocks_upload(wf):
     assert not step.get("continue-on-error", False)
 
 
-def test_skip_guard_rejects_skipped_test_cases(wf, tmp_path):
+@pytest.mark.parametrize("results", ["pytest-results.xml", "user-track-results.xml"])
+def test_skip_guard_rejects_skipped_test_cases(wf, tmp_path, results):
     import subprocess
     import sys
 
-    guard = next(c for c in runs(wf, "build") if "skipped" in c and "pytest-results.xml" in c)
+    guard = next(c for c in runs(wf, "build") if "skipped" in c and results in c)
     guard = guard.replace("uv run --frozen python", sys.executable, 1)
-    junit = tmp_path / "pytest-results.xml"
+    junit = tmp_path / results
     junit.write_text('<testsuite><testcase name="ok"/></testsuite>', encoding="utf-8")
     assert subprocess.run(guard, shell=True, cwd=tmp_path, capture_output=True).returncode == 0
     junit.write_text('<testsuite><testcase name="skip"><skipped/></testcase></testsuite>', encoding="utf-8")
