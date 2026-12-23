@@ -14,6 +14,7 @@ from helpers import REPO
 
 sys.path.insert(0, str(REPO / "scripts" / "qa"))
 import qa_checks as qc  # noqa: E402
+import qa_explainer as qx  # noqa: E402
 import qa_infographic as qa  # noqa: E402
 
 
@@ -235,3 +236,28 @@ def test_a_picture_that_did_not_load_is_a_problem_and_a_page_without_one_has_non
 def test_a_family_that_did_not_load_is_a_problem_even_when_no_origin_was_asked():
     assert qa.origin_problems([BASE], ["Archivo"], BASE) == ["IBM Plex Mono did not load from the page's own files"]
     assert qa.origin_problems([BASE], [], BASE) == ["Archivo did not load from the page's own files", "IBM Plex Mono did not load from the page's own files"]
+
+
+# ---- the checks of the reworked page (scripts/qa/qa_explainer.py; docs/design/explainer_ui.md section 1) ----------------------------------
+
+
+def test_stacked_names_each_part_that_starts_before_the_one_above_it_ends():
+    assert qx.stacked([("h1", 10, 60), ("figure", 60, 300), ("readings", 320, 380)]) == []
+    assert qx.stacked([("h1", 10, 60), ("figure", 58, 300), ("readings", 250, 380)]) == ["figure starts at 58, above the end of h1 (60)", "readings starts at 250, above the end of figure (300)"]
+    assert qx.stacked([("h1", 10, 60), ("figure", 59.4, 300)]) == []  # less than a pixel is rounding
+
+
+def test_thumb_centre_runs_from_half_a_thumb_inside_the_left_end_to_half_a_thumb_inside_the_right_end():
+    # a control 220 px wide that starts at 100, with a thumb of 20: its centre goes from 110 to 310
+    assert qx.thumb_centre(100, 220, 20, 0, 0, 10) == 110
+    assert qx.thumb_centre(100, 220, 20, 10, 0, 10) == 310
+    assert qx.thumb_centre(100, 220, 20, 5, 0, 10) == 210
+
+
+def test_door_problems_names_a_door_that_is_missing_hidden_or_leads_elsewhere():
+    good = {"door-sample": {"href": "http://h/lab/#/lineage?x=1", "shown": True, "line": "a line"}, "door-records": {"href": "http://h/lab/#/home", "shown": True, "line": "b"},
+            "door-plant": {"href": "http://h/lab/#/plant", "shown": True, "line": "Without WebGL, a text version"}}
+    assert qx.door_problems(good, "http://h/") == []
+    bad = {"door-sample": {**good["door-sample"], "href": "http://h/lab/"}, "door-records": {**good["door-records"], "shown": False}}
+    assert qx.door_problems(bad, "http://h/") == ["door-sample leads to lab/, not lab/#/lineage", "door-records is not on screen", "door-plant is missing"]
+    assert qx.door_problems({**good, "door-plant": {**good["door-plant"], "line": "Walk"}}, "http://h/") == ["the line of door-plant does not say what happens without WebGL"]

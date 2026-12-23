@@ -1,8 +1,8 @@
 """The infographic's status line says what holds now (S3h3, reworded in P10): all data is synthetic, the page states no simulation result and predicts no real laboratory, and the Break-out screen is held
 back in the public build (docs/design/lab_ui.md sections 6 and 20; ADR-0013).
 
-P10 moved the line from a large notice that opened the page to a quiet note under the lede and the picture of the plant, and cut it to those promises: what the lab is and what it runs is said by the
-lede, the call to action and the picture (tests/test_explainer_first_screen.py). The texts are typed by hand from that state and compared with the page's sources and with the committed page. The Korean
+P10 moved the line from a large notice that opened the page to a quiet note and cut it to those promises; since the rework of 2026-12-23 it stands under the timeline and its two readings, above the doors, and the
+eyebrow above the headline is gone (docs/design/explainer_ui.md section 1). The texts are typed by hand from that state and compared with the page's sources and with the committed page. The Korean
 text introduces no number, claim or source that the English lacks (ADR-0006). The headless page QA (scripts/qa/qa_infographic.py) reads the built page in both languages.
 """
 from __future__ import annotations
@@ -13,12 +13,10 @@ from helpers import REPO
 
 INFOGRAPHIC = REPO / "site" / "infographic"
 
-EYEBROW_EN = "Interactive explainer"
 NOTICE_EN = (
     "All data is synthetic, and nothing on this page predicts a real laboratory or states a simulation result. "
     "The Break-out screen and the plant's Break-out cases are held back in the public build until the sources behind them are re-read."
 )
-EYEBROW_KO = "인터랙티브 해설"
 NOTICE_KO = (
     "모든 데이터는 합성 데이터이고, 이 페이지는 시뮬레이션 결과를 제시하지 않으며 실제 실험실을 예측하지 않습니다. "
     "오염 이벤트 역추적 화면과 플랜트 안의 이탈 사례는 그 근거 출처를 다시 읽을 때까지 공개 빌드에서 보류 중입니다."
@@ -40,21 +38,17 @@ def korean(js: str, key: str) -> str:
 
 def test_the_source_page_states_the_lab_and_the_held_back_screen_in_english():
     body = (INFOGRAPHIC / "src" / "body.html").read_text(encoding="utf-8")
-    assert element(body, "p.eyebrow", "p") == EYEBROW_EN
     assert element(body, "p.notice", "p") == NOTICE_EN
 
 
 def test_the_dictionary_states_the_same_in_korean():
     ko = (INFOGRAPHIC / "src" / "i18n.js").read_text(encoding="utf-8")
-    assert korean(ko, "p.eyebrow") == EYEBROW_KO
     assert korean(ko, "p.notice") == NOTICE_KO
 
 
-def test_the_committed_page_carries_both_texts():
+def test_the_committed_page_carries_the_line_in_both_languages():
     page = (INFOGRAPHIC / "index.html").read_text(encoding="utf-8")
-    assert element(page, "p.eyebrow", "p") == EYEBROW_EN
     assert element(page, "p.notice", "p") == NOTICE_EN
-    assert f'"p.eyebrow": "{EYEBROW_KO}"' in page
     assert f'"p.notice": "{NOTICE_KO}"' in page
 
 
@@ -66,8 +60,8 @@ def test_the_design_phase_wording_is_gone_from_the_sources_the_page_and_its_desc
 
 def test_the_status_line_adds_no_number_and_no_ledger_id_in_either_language():
     # the page's numbers carry ledger ids (invariant 3); the status line has none, so it must hold no digit
-    for text in (EYEBROW_EN, NOTICE_EN, EYEBROW_KO, NOTICE_KO):
-        assert not re.search(r"\d", text.replace("&middot;", "")), text
+    for text in (NOTICE_EN, NOTICE_KO):
+        assert not re.search(r"\d", text), text
 
 
 def test_the_status_line_keeps_the_two_promises_of_the_old_notice():
@@ -83,10 +77,8 @@ def test_the_status_line_still_says_no_simulation_result_and_that_the_break_out_
     assert "오염 이벤트 역추적 화면" in NOTICE_KO and "그 근거 출처를 다시 읽을 때까지 공개 빌드에서 보류 중입니다" in NOTICE_KO
 
 
-def test_the_status_line_is_one_or_two_short_sentences_and_the_eyebrow_names_no_build_state():
+def test_the_status_line_is_one_or_two_short_sentences():
     assert len(re.findall(r"[.] |[.]$", NOTICE_EN)) == 2 and len(re.findall(r"[.] |[.]$", NOTICE_KO)) == 2
-    for text in (EYEBROW_EN, EYEBROW_KO):
-        assert "built" not in text.lower() and "구현" not in text, text
 
 
 # ---- what exists, said in the footer of the explainer (P9, 2026-11-03) ----------------------------------------------------------

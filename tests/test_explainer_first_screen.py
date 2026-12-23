@@ -1,10 +1,10 @@
-"""The first screen of the explainer (P10, the author's request of 2026-11-04): a headline that asks a concrete question, a plain eyebrow, a quiet status note, a picture of the plant with a call to action,
-and a header that fits in fewer rows on a phone.
+"""The first screen of the explainer: a headline that asks a concrete question (P10, the author's request of 2026-11-04) and, since the rework of 2026-12-23 (docs/design/explainer_ui.md section 1), the timeline of the
+two clocks with its slider directly under it; the picture of the plant stands beside the doors below, and the header is the name and two controls in one row.
 
 The expected texts are typed by hand from the brief, not read from the page. What the status note must still promise is pinned in tests/test_status_line.py, the numbers rule in
-tests/test_explainer_numbers.py (the alt text of the picture counts as prose there), the link to the lab in tests/test_site_links.py, the folder in tests/test_assemble_site.py and the file's limits in
-tests/test_media.py. This file holds the rest: the headline in both languages, the picture (present, sized, described, the file the page names), the call to action beside it, the fragment for the Artifact
-viewer, and, in a headless browser where one is installed, what a reader sees at 1280 and at 390 px.
+tests/test_explainer_numbers.py (the alt text of the picture counts as prose there), the links to the lab in tests/test_site_links.py, the doors in tests/test_explainer_visit.py, the folder in
+tests/test_assemble_site.py and the file's limits in tests/test_media.py. This file holds the rest: the headline in both languages, the picture (present, sized, described, the file the page names), the fragment
+for the Artifact viewer, and, in a headless browser where one is installed, what a reader sees at 1280 and at 390 px.
 """
 from __future__ import annotations
 
@@ -100,7 +100,7 @@ def test_the_picture_is_one_img_of_the_pages_own_folder_with_its_size_and_a_desc
         assert pic["data-i18n-alt"] == "p.hero.alt"
         assert pic["alt"] and len(pic["alt"]) >= 40 and not re.search(r"\d", pic["alt"]), pic["alt"]  # a sentence a reader can follow, with no number (it would need its ledger id)
         assert not re.search(r"\.jpg|image of|picture of|screenshot of", pic["alt"], re.I), pic["alt"]  # it describes the plant, not the file or the medium
-        assert pic.get("loading") != "lazy"  # it is on the first screen
+        assert pic.get("loading") != "lazy"  # it stands just under the first screen, and the origin check of the QA wants every picture loaded
 
 
 def test_the_korean_description_is_its_own_sentence_with_no_digit_and_is_in_the_committed_page():
@@ -122,13 +122,14 @@ def test_the_file_the_page_names_exists_is_a_jpeg_and_is_under_the_size_limit():
     assert f.stat().st_size <= HERO_MAX_BYTES, f.stat().st_size
 
 
-def test_the_picture_sits_in_the_first_section_with_the_call_to_action_beside_it_and_the_status_note_after_the_figure():
-    # P11 moved the status note below the figure of the three moments and put the case sentence between the hero and that figure (tests/test_explainer_visit.py)
+def test_the_picture_sits_in_the_first_section_beside_the_doors_below_the_timeline_and_the_status_note():
+    # the rework took the picture out of the opening: the timeline of the two clocks stands there, and the picture shows where the third door leads
     body = source()
     first = body[body.index('<section id="premise"'):body.index("</section>", body.index('<section id="premise"'))]
-    hero = first[first.index('<div class="hero">'):first.index('<p class="case"')]
-    assert "<img" in hero and 'id="hero-follow"' in hero, "the picture and the call to action share the hero block"
-    assert first.index("<h1") < first.index('<div class="hero">') < first.index('<figure class="fig"') < first.index('<div class="notice quiet"')
+    doors = first[first.index('id="doors"'):]
+    assert "<img" in doors and doors.index('id="door-plant"') < doors.index('<figure class="door-pic">') < doors.index("<img")
+    order = [first.index(t) for t in ("<h1", '<figure id="timeline"', 'data-i18n="p.notice"', 'id="doors"')]
+    assert order == sorted(order)
 
 
 # ---- the build ---------------------------------------------------------------------------------------
@@ -167,10 +168,10 @@ def browser():
 
 GEOMETRY = """() => {
   const box = s => { const r = document.querySelector(s).getBoundingClientRect(); return {top: r.top, bottom: r.bottom, left: r.left, right: r.right}; };
-  const tops = ['.brand', '#lang-toggle', '#lab-link', '#theme-select', '#story-toggle'].map(s => document.querySelector(s).getBoundingClientRect().top).sort((a, b) => a - b);
+  const tops = ['.brand', '#lab-link', '#lang-toggle'].map(s => document.querySelector(s).getBoundingClientRect()).map(r => (r.top + r.bottom) / 2).sort((a, b) => a - b);
   let rows = 1; for (let i = 1; i < tops.length; i++) if (tops[i] - tops[i - 1] > 20) rows++;
-  const pic = document.querySelector('.hero-pic img');
-  return {rows, cta: box('#hero-follow'), pic: box('.hero-pic img'), h1: box('h1'), loaded: pic.complete && pic.naturalWidth > 0, alt: pic.getAttribute('alt'),
+  const pic = document.querySelector('.door-pic img');
+  return {rows, slider: box('#timeline-slider'), timeline: box('#timeline .tl-body'), pic: box('.door-pic img'), plant: box('#door-plant'), h1: box('h1'), loaded: pic.complete && pic.naturalWidth > 0, alt: pic.getAttribute('alt'),
           scrollW: document.documentElement.scrollWidth, innerW: window.innerWidth, innerH: window.innerHeight};
 }"""
 
@@ -192,21 +193,23 @@ def look(browser, size, lang):
 
 
 @pytest.mark.parametrize("lang, headline", [("en", HEADLINE_EN), ("ko", HEADLINE_KO)])
-def test_at_390_px_the_header_controls_sit_in_two_rows_and_the_call_to_action_is_on_the_first_screen(browser, lang, headline):
+def test_at_390_px_the_header_is_one_row_and_the_question_and_the_timeline_with_its_slider_are_on_the_first_screen(browser, lang, headline):
     g, text = look(browser, (390, 844), lang)
     assert text == headline
-    assert g["rows"] <= 2, g["rows"]  # the brand with the language button, then the link, the theme and story mode (it was three rows)
+    assert g["rows"] == 1, g["rows"]  # the name, the link and the language; theme and story mode moved to the end of the page (it was two rows, and three before P10)
     assert g["scrollW"] <= g["innerW"], "horizontal scroll"
-    assert g["cta"]["bottom"] <= g["innerH"], g["cta"]
+    assert g["h1"]["bottom"] <= g["timeline"]["top"] and g["slider"]["bottom"] <= g["innerH"], (g["h1"], g["slider"])
+    assert g["timeline"]["left"] >= 0 and g["timeline"]["right"] <= g["innerW"], "the timeline fits the phone without a sideways scroll"
     assert g["loaded"]
 
 
 @pytest.mark.parametrize("lang", ["en", "ko"])
-def test_at_1280_px_the_header_is_one_row_and_the_headline_the_call_to_action_and_the_picture_are_on_the_first_screen(browser, lang):
+def test_at_1280_px_the_header_is_one_row_and_the_question_and_the_timeline_with_its_slider_are_on_the_first_screen(browser, lang):
     g, _ = look(browser, (1280, 800), lang)
     assert g["rows"] == 1, g["rows"]
-    assert g["cta"]["bottom"] <= g["innerH"] and g["pic"]["top"] < g["innerH"] - 200, (g["cta"], g["pic"])  # the picture is beside the text, not under the fold
-    assert g["pic"]["left"] > g["cta"]["right"] - 1, "the picture sits beside the call to action"
+    assert g["h1"]["bottom"] <= g["timeline"]["top"] and g["slider"]["bottom"] <= g["innerH"], (g["h1"], g["slider"])
+    assert g["timeline"]["right"] - g["timeline"]["left"] > 1100, "the timeline takes the width of the content"
+    assert g["pic"]["left"] > g["plant"]["right"] and g["pic"]["top"] < g["plant"]["bottom"] < g["pic"]["bottom"], "the picture stands beside the door to the plant"
     assert g["loaded"] and g["scrollW"] <= g["innerW"]
 
 

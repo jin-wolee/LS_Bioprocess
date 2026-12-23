@@ -92,6 +92,7 @@ def test_each_focusable_scroll_region_has_a_localized_accessible_name(browser, h
         page.set_content(html, wait_until="load")
         if lang == "ko":
             page.locator("#lang-toggle").click()
+        page.evaluate("document.querySelectorAll('details').forEach(d => { d.open = true; })")  # most regions stand in a fold, and a caption that is not drawn has no text to read
         regions = page.locator('.fig-scroll[tabindex="0"], .tablewrap[tabindex="0"]')
         assert regions.count() > 0
         for region in regions.all():
@@ -102,7 +103,7 @@ def test_each_focusable_scroll_region_has_a_localized_accessible_name(browser, h
             assert text
             snapshot = region.aria_snapshot()
             assert 'region "' in snapshot and text in snapshot, snapshot
-        assert page.locator('.toc a').first.inner_text() == ("premise" if lang == "en" else "문제")
+        assert page.locator('.toc a').first.inner_text() == ("Why the gap exists" if lang == "en" else "공백은 왜 생기는가")
     finally:
         context.close()
 

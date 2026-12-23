@@ -22,6 +22,7 @@ def test_infographic_fieldset_fits(browser, width):
         body = (ROOT / "site/infographic/src/body.html").read_text()
         page.set_content(body)
         page.add_style_tag(path=str(ROOT / "site/infographic/src/style.css"))
+        page.evaluate("document.querySelectorAll('details').forEach(d => { d.open = true; })")  # the fieldset stands in a fold; a closed fold would pass without being laid out
         assert page.locator("#flag-toggles").evaluate("e => e.getBoundingClientRect().right <= innerWidth")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     finally:
@@ -62,13 +63,12 @@ def test_short_plant_wrap_keeps_bottom_controls_inside(browser, width, height):
         page.close()
 
 
-def test_mobile_hero_picture_is_visible_in_first_screen(browser):
+def test_mobile_timeline_with_its_slider_is_visible_in_first_screen(browser):
     page = browser.new_page(viewport={"width": 390, "height": 844})
     try:
         page.set_content((ROOT / "site/infographic/src/body.html").read_text())
         page.add_style_tag(path=str(ROOT / "site/infographic/src/style.css"))
-        picture = page.locator(".hero-pic img")
-        assert picture.evaluate("e => e.getBoundingClientRect().top < innerHeight - 100")
-        assert page.locator("#hero-follow").evaluate("e => e.getBoundingClientRect().bottom <= innerHeight")
+        assert page.locator("#timeline svg.narrow-only").is_visible() and not page.locator("#tl-svg").is_visible()
+        assert page.locator("#timeline-slider").evaluate("e => e.getBoundingClientRect().bottom <= innerHeight")
     finally:
         page.close()

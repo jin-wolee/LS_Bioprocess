@@ -8,7 +8,7 @@
 
 The page names its fonts and its pictures by relative address (fonts/ and media/, which scripts/assemble_site.py copies to the published site). The fragment cannot reach local files, so it carries the same files as data addresses.
 
-While assembling, the ledgers are read so that every `data-src` element gets its grade chip and any
+While assembling, the ledgers are read so that every `data-src` element gets the words of its reference (the grade, "provisional") and any
 citation of a source below `main-reread` without `data-status="provisional"` fails the build.
 """
 from __future__ import annotations
@@ -107,7 +107,7 @@ def unverified(ref: str, assumptions: dict, sources: dict) -> list[str]:
 
 
 def annotate(body: str, assumptions: dict, sources: dict, errors: list[str]) -> str:
-    """Add data-grade and chip labels to every data-src element; enforce the provisional rule per element."""
+    """Add the grade and its words, and the word "provisional", to every data-src element (app.js and style.css print them); enforce the provisional rule per element."""
     def one(m: re.Match) -> str:
         start = body.rfind("<", 0, m.start())
         tag = body[start:body.find(">", m.end())]
@@ -125,12 +125,9 @@ def annotate(body: str, assumptions: dict, sources: dict, errors: list[str]) -> 
             errors.append(f"body.html:{line_no}: marked provisional but {ids} are all main-reread")
         grades = [assumptions[i]["grade"] for i in ids if i.startswith("A")]
         grade = max(grades, key=RANK.get) if grades else ""
-        en = [LABELS[grade][0]] if grade else []
-        ko = [LABELS[grade][1]] if grade else []
+        extra = f' data-grade="{grade}" data-gl="{LABELS[grade][0]}" data-gl-ko="{LABELS[grade][1]}"' if grade else ""
         if prov:
-            en.append(PROVISIONAL[0]); ko.append(PROVISIONAL[1])
-        gl = lambda parts: "".join(f" · {p}" for p in parts)
-        extra = (f' data-grade="{grade}"' if grade else "") + f' data-gl="{gl(en)}" data-gl-ko="{gl(ko)}"'
+            extra += f' data-pv="{PROVISIONAL[0]}" data-pv-ko="{PROVISIONAL[1]}"'
         return m.group(0) + extra
     return re.sub(r'data-src="([^"]+)"', one, body)
 

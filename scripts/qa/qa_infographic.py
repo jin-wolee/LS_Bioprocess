@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Headless QA for the infographic (`site/infographic/index.html`): nine checks, exit 1 if any fails.
+"""Headless QA for the infographic (`site/infographic/index.html`): thirteen checks, exit 1 if any fails.
 
     uv run python scripts/qa/qa_infographic.py [--root site/infographic] [--out qa_out]
 
@@ -7,7 +7,8 @@ Serves --root over http.server on a free localhost port, drives headless Chromiu
 writes results.json, summary.md and shots/*.png to --out. This file is the CLI, the server, the checks that sweep
 the theme matrix (1 matrix, 5 contrast), the origin check (9: a cold load asks no other origin for anything, the
 page's two font families load from its own files and every picture it names loads) and the report; the other checks and the unit-tested pure helpers
-live in qa_checks.py. The element contract is in the S0b brief.
+live in qa_checks.py, and those of the reworked page (10 opening, 11 folds, 12 doors, 13 motion) in qa_explainer.py. The element contract is in the
+S0b brief, and the structure in docs/design/explainer_ui.md. The sweeps that read text or drawings (5 contrast, 8 clipping) open every fold first.
 """
 from __future__ import annotations
 
@@ -18,8 +19,9 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 from qa_build import Quiet, serve  # re-exported for existing QA and media callers
 from qa_checks import (THEMES, VIEWPORTS, WHITE, Result, apply_state, check_clipping, check_flags, check_keyboard, check_ko,
-                       check_size, check_timeline, contrast_ratio, effective_background, first_line, fmt_ratio, open_page, over,
+                       check_size, check_timeline, contrast_ratio, effective_background, first_line, fmt_ratio, open_folds, open_page, over,
                        required_ratio)
+from qa_explainer import check_doors, check_folds, check_motion, check_opening
 from qa_lab_browser import open_lab
 from qa_lab_helpers import cross_origin
 from qa_report import guarded, report as write_report
@@ -31,13 +33,15 @@ FAMILIES = ("Archivo", "IBM Plex Mono")  # the two families of the page (site/in
 # ---- checks that sweep the theme matrix ------------------------------------------------------------------
 
 
-def run_cell(browser, url, out: Path, vp, label, theme, scheme, lang, story=False) -> dict:
-    name = f"{vp}_{label}_{lang}" + ("_story" if story else "")
+def run_cell(browser, url, out: Path, vp, label, theme, scheme, lang, story=False, folds=False) -> dict:
+    name = f"{vp}_{label}_{lang}" + ("_story" if story else "") + ("_open" if folds else "")
     problems: list[str] = []
     bg = ""
     try:
         with open_page(browser, url, VIEWPORTS[vp], scheme) as (page, errors):
             problems += apply_state(page, theme, lang, story)
+            if folds:
+                open_folds(page)
             m = page.evaluate("({sw: document.documentElement.scrollWidth, iw: window.innerWidth,"
                               " bg: getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()})")
             bg = m["bg"]
@@ -55,6 +59,7 @@ def check_matrix(browser, url, out: Path) -> Result:
     cells = [run_cell(browser, url, out, vp, label, theme, scheme, lang)
              for vp in VIEWPORTS for label, theme, scheme in THEMES for lang in ("en", "ko")]
     cells += [run_cell(browser, url, out, vp, "light", "light", "light", "en", story=True) for vp in VIEWPORTS]
+    cells += [run_cell(browser, url, out, vp, label, theme, scheme, lang, folds=True) for vp in VIEWPORTS for label, theme, scheme in THEMES[:3] for lang in ("en", "ko")]
     for vp in VIEWPORTS:  # `auto` must follow the emulated system scheme
         for lang in ("en", "ko"):
             bgs = {c["label"]: c["bg"] for c in cells if c["vp"] == vp and c["lang"] == lang and c["label"].startswith("auto")}
@@ -116,6 +121,7 @@ def check_contrast(browser, url) -> Result:
     for label, theme, scheme in THEMES[:3]:
         with open_page(browser, url, scheme=scheme) as (page, _):
             apply_state(page, theme, "en")
+            open_folds(page)
             data = page.evaluate(CONTRAST_JS)
         token_ratio, _, rows = contrast_rows(data)
         low = sorted((r for r in rows if r["ratio"] < r["need"]), key=lambda r: r["ratio"])
@@ -188,7 +194,11 @@ def main(argv=None) -> int:
                        guarded("size", lambda: check_size(page_file)),
                        guarded("ko", lambda: check_ko(browser, url)),
                        guarded("clipping", lambda: check_clipping(browser, url)),
-                       guarded("origin", lambda: check_origin(browser, url))]
+                       guarded("origin", lambda: check_origin(browser, url)),
+                       guarded("opening", lambda: check_opening(browser, url)),
+                       guarded("folds", lambda: check_folds(browser, url)),
+                       guarded("doors", lambda: check_doors(browser, url)),
+                       guarded("motion", lambda: check_motion(browser, url))]
         finally:
             browser.close()
     print(report(results, args.out))

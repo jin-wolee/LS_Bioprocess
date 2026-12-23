@@ -1,13 +1,11 @@
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
 <defs>
-<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></symbol>
 <symbol id="i-ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></symbol>
 <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.01"/></symbol>
 <symbol id="i-dev" viewBox="0 0 24 24"><path d="M7 3h10l4 4v10l-4 4H7l-4-4V7z"/><path d="M9 9l6 6M15 9l-6 6"/></symbol>
 <symbol id="i-prev" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 5-5"/></symbol>
 <symbol id="i-det" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
 <symbol id="i-inv" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><path d="M4 4l16 16"/></symbol>
-<symbol id="i-hyp" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/></symbol>
 <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path class="hatch-line" d="M0 0V6"/></pattern>
 </defs>
 </svg>
@@ -15,39 +13,105 @@
 <div class="page">
 <header class="top">
 <p class="brand" lang="en"><!--MARK-->Sample Lineage Lab</p>
-<div class="controls" role="group" aria-label="Display options" data-i18n-aria="ui.opts">
-<a class="btn" id="lab-link" href="lab/" data-i18n="ui.lab">Open the lab</a>
-<label><span data-i18n="ui.theme">Theme</span> <select id="theme-select"><option value="auto" data-i18n="ui.t.auto">Auto</option><option value="light" data-i18n="ui.t.light">Light</option><option value="dark" data-i18n="ui.t.dark">Dark</option><option value="neon" data-i18n="ui.t.neon">Neon</option></select></label>
-<button id="lang-toggle" type="button" aria-label="Switch language" data-i18n-aria="ui.lang"><span class="lg-en">EN</span> &#8644; <span class="lg-ko">KO</span></button>
-<button id="story-toggle" type="button" aria-pressed="false" aria-describedby="story-note"><span data-i18n="ui.story">Story mode</span>: <span class="st-off" data-i18n="ui.off">off</span><span class="st-on" data-i18n="ui.on">on</span></button>
+<div class="controls">
+<a class="btn solid" id="lab-link" href="lab/" data-i18n="ui.lab">Open the lab</a>
+<button class="btn plain" id="lang-toggle" type="button" aria-label="Switch language" data-i18n-aria="ui.lang"><span class="lg-en">EN</span> / <span class="lg-ko">KO</span></button>
 </div>
-<p id="story-note" data-i18n="ui.story.note" hidden>Story mode is unavailable while reduced motion is on.</p>
-<nav class="toc" aria-label="Sections" data-i18n-aria="ui.nav"><ol>
-<li><a href="#premise" data-i18n="nav.premise">premise</a></li><li><a href="#capacity" data-i18n="nav.capacity">capacity</a></li><li><a href="#timeline" data-i18n="nav.timeline">timeline</a></li><li><a href="#architectures" data-i18n="nav.architectures">architectures</a></li><li><a href="#lineage" data-i18n="nav.lineage">lineage</a></li><li><a href="#systems" data-i18n="nav.systems">systems</a></li><li><a href="#method" data-i18n="nav.method">method</a></li>
-</ol></nav>
+<nav class="toc" aria-label="Sections" data-i18n-aria="ui.nav"><ul>
+<li><a href="#capacity" data-i18n="nav.capacity">Why the gap exists</a></li><li><a href="#cost" data-i18n="nav.cost">What the gap costs</a></li><li><a href="#architectures" data-i18n="nav.architectures">Three ways to record it</a></li><li><a href="#lineage" data-i18n="nav.lineage">When samples merge</a></li><li><a href="#reference" data-i18n="nav.reference">Reference</a></li>
+</ul></nav>
 </header>
 <main>
 
-<section id="premise" class="sec" aria-labelledby="h-premise">
-<p class="rail" aria-hidden="true" data-i18n="nav.premise">premise</p>
-<div>
-<p class="eyebrow" data-i18n="p.eyebrow">Interactive explainer</p>
+<section id="premise" aria-labelledby="h-premise">
 <h1 id="h-premise" data-i18n="p.h1">When reactors share analyzers, which reactor and which moment does a result belong to?</h1>
-<div class="ruler" aria-hidden="true"></div>
-<div class="hero">
-<div class="hero-text">
-<p class="lede" data-i18n="p.thesis">A process-development lab runs many small bioreactors but only a couple of at-line analyzers. Every sample travels from a vessel to an instrument, and the problem is the context a bare number can lose on the way: which reactor, which moment, which instrument state.</p>
-<p class="cta-row"><a class="btn cta" id="hero-follow" href="lab/#/plant" data-i18n="p.cta.follow">Follow one sample</a><a class="cta-alt" id="hero-lab" href="lab/" data-i18n="p.cta.lab">or open the lab</a></p>
-<p class="cta-note" data-i18n="p.cta">Walk through the synthetic plant in your browser. Without WebGL, a text version takes its place.</p>
+<div data-story-root="tl">
+<figure id="timeline" class="fig story-fig" data-src="A102" data-state="gap">
+<div class="tl-body">
+<svg id="tl-svg" class="tl wide-only" data-x0="120" data-k="7" viewBox="0 0 984 276" role="img" aria-labelledby="tl-t" aria-describedby="tl-d">
+<title id="tl-t" lang="en">Timeline of one sample against a feed</title>
+<desc id="tl-d" lang="en">Three lanes on a time axis from 08:30 to 10:30. Process lane: pre-feed state until the 09:00 feed, post-feed state after. Sample lane: draw at 08:40, wait, a 4.5 minute run ending at the measurement time you choose. Join lane: the sampled_at join always lands in the pre-feed state; the measured_at join lands where the measurement lies.</desc>
+<path class="ax" d="M120 246H960M120 241v10M330 241v10M540 241v10M750 241v10M960 241v10"/>
+<g class="m sm"><text class="t2" x="120" y="269" text-anchor="middle">08:30</text><text class="t2" x="330" y="269" text-anchor="middle">09:00</text><text class="t2" x="540" y="269" text-anchor="middle">09:30</text><text class="t2" x="750" y="269" text-anchor="middle">10:00</text><text class="t2" x="960" y="269" text-anchor="middle">10:30</text></g>
+<text class="b" x="0" y="53" data-i18n="t.s.proc">Process U03</text>
+<text class="t2 sm" x="0" y="70" data-i18n="fig.u03feed">U03.pH, feed</text>
+<rect class="reg1" x="120" y="32" width="210" height="48"/>
+<rect class="reg2" x="330" y="32" width="630" height="48"/>
+<text class="t2 sm" x="128" y="51" data-i18n="p.f.pre">pre-feed state</text>
+<text class="t2 sm" x="340" y="51" data-i18n="p.f.post">post-feed state</text>
+<text class="b" x="0" y="144" data-i18n="t.s.samp">Sample</text>
+<text class="t2 m sm" x="0" y="161" lang="en">hold_time</text>
+<rect class="track" x="120" y="124" width="840" height="44"/>
+<g data-step="2"><path class="edge dash" d="M330 29V246"/><path class="edge" d="M330 9l8 9-8 9-8-9z"/><text class="b sm" x="345" y="22" data-i18n="fig.feedtime">feed 09:00</text></g>
+<path class="edge dash" d="M750 118V246"/>
+<text class="b" x="0" y="215" data-i18n="t.s.join">Joins</text>
+<g data-step="4"><path class="p1" d="M190 207V94"/><path class="p1f" d="M184 95l6-13 6 13z"/>
+<g class="tl-move"><path class="p2" d="M505 231V94"/><path class="p2f" d="M499 95l6-13 6 13z"/></g>
+<text class="p1t sm halo-w" x="201" y="206" data-i18n="t.j1">join on sampled_at: always pre-feed</text>
+<g class="tl-move"><text class="p2t sm halo-w j2 j2-gap" x="516" y="230" data-at="740" data-before="494" data-after="516" data-i18n="t.j2a">join on measured_at: post-feed</text><text class="p2t sm halo-w j2 j2-ok" x="516" y="230" data-at="740" data-before="494" data-after="516" data-i18n="t.j2b">join on measured_at: pre-feed</text></g></g>
+<text class="t2 sm halo-w" x="759" y="188" data-i18n="fig.due">decision due 10:00</text>
+<rect class="tl-wait" x="190" y="142" width="283.5" height="8" fill="url(#hatch)"/>
+<g data-step="1"><circle class="p1f" cx="190" cy="146" r="7"/><text class="p1t m sm halo" x="181" y="101" text-anchor="end">sampled_at<tspan x="181" dy="14">08:40</tspan></text></g>
+<g data-step="3" class="tl-move"><rect class="p2f" x="473.5" y="135" width="31.5" height="22"/><circle class="p2f" cx="505" cy="146" r="7"/><text class="p2t m sm halo-w" x="514" y="101">measured_at<tspan class="tl-clock" x="514" dy="14">09:25</tspan></text></g>
+</svg>
+<svg class="tl narrow-only" data-x0="10" data-k="2.83333" viewBox="0 0 360 202" role="img" aria-labelledby="tl-t2" aria-describedby="tl-d2">
+<title id="tl-t2" lang="en">Timeline of one sample against a feed</title>
+<desc id="tl-d2" lang="en">Two lanes on a time axis from 08:30 to 10:30. Process lane: pre-feed state until the 09:00 feed, post-feed state after. Sample lane: draw at 08:40, wait, a 4.5 minute run ending at the measurement time you choose. An arrow from the draw always points at the pre-feed state; an arrow from the measurement points at the state at that time.</desc>
+<path class="ax" d="M10 178H350M10 173v10M95 173v10M180 173v10M265 173v10M350 173v10"/>
+<g class="m sm"><text class="t2" x="0" y="197">08:30</text><text class="t2" x="95" y="197" text-anchor="middle">09:00</text><text class="t2" x="180" y="197" text-anchor="middle">09:30</text><text class="t2" x="265" y="197" text-anchor="middle">10:00</text><text class="t2" x="360" y="197" text-anchor="end">10:30</text></g>
+<text class="b" x="360" y="14" text-anchor="end" data-i18n="t.s.proc">Process U03</text>
+<rect class="reg1" x="10" y="22" width="85" height="32"/>
+<rect class="reg2" x="95" y="22" width="255" height="32"/>
+<text class="t2 sm" x="15" y="42" data-i18n="p.f.pre">pre-feed state</text>
+<text class="t2 sm" x="102" y="42" data-i18n="p.f.post">post-feed state</text>
+<text class="t2 sm" x="344" y="42" text-anchor="end" data-i18n="fig.u03feed">U03.pH, feed</text>
+<text class="b" x="360" y="84" text-anchor="end" data-i18n="t.s.samp">Sample</text>
+<rect class="track" x="10" y="92" width="340" height="32"/>
+<g data-step="2"><path class="edge dash" d="M95 20V178"/><path class="edge" d="M95 3l6 7-6 7-6-7z"/><text class="b sm" x="106" y="14" data-i18n="fig.feedtime">feed 09:00</text></g>
+<path class="edge dash" d="M265 86V178"/>
+<text class="t2 sm halo-w" x="259" y="142" text-anchor="end" data-i18n="fig.due">decision due 10:00</text>
+<rect class="tl-wait" x="38.3" y="105" width="114.8" height="6" fill="url(#hatch)"/>
+<g data-step="4"><path class="p1" d="M38.3 108V66"/><path class="p1f" d="M32.8 67l5.5-11 5.5 11z"/><g class="tl-move"><path class="p2" d="M165.8 108V66"/><path class="p2f" d="M160.3 67l5.5-11 5.5 11z"/></g></g>
+<g data-step="1"><circle class="p1f" cx="38.3" cy="108" r="6"/><text class="p1t m sm halo-w" x="32" y="142">sampled_at 08:40</text></g>
+<g data-step="3" class="tl-move"><rect class="p2f" x="153.1" y="99" width="12.7" height="18"/><circle class="p2f" cx="165.8" cy="108" r="6"/><text class="p2t m sm halo-w" x="160" y="160" data-at="225" data-before="172" data-after="160">measured_at <tspan class="tl-clock">09:25</tspan></text></g>
+</svg>
+<div class="tl-control">
+<label for="timeline-slider" data-i18n="t.slider">Measurement time (measured_at)</label>
+<input id="timeline-slider" type="range" min="525" max="615" step="1" value="565" aria-valuetext="09:25">
+<output id="tl-out" for="timeline-slider" class="mono nochip" data-src="A102">09:25</output>
 </div>
-<figure class="hero-pic">
-<img src="media/plant.jpg" width="1024" height="474" alt="The lab's synthetic plant seen from the front: rows of small reactors, the analyzers on their bench, the staff on the floor and the record halls along the back wall." data-i18n-alt="p.hero.alt" fetchpriority="high" decoding="async">
-<figcaption data-i18n="p.hero.cap">A screenshot of the lab's plant, drawn from a synthetic run.</figcaption>
+</div>
+<figcaption><b data-i18n="t.h2">Feed in the gap: which timestamp does the join use?</b> <span data-i18n="t.cap">Blue follows the draw time, vermilion follows the measurement time. A result measured after 09:00 joined by <code>measured_at</code> lands in a state the sample never saw.</span></figcaption>
 </figure>
+<div id="join-result" class="readings" data-state="gap" aria-live="polite">
+<p class="r1" data-i18n="r.draw"><b>Joined by the draw time</b>, the result gets the pre-feed state, the one the sample came from.</p>
+<p class="r2" data-show="gap" data-i18n="r.gap"><b>Joined by the measurement time</b>, it gets the post-feed state, which the sample never saw.</p>
+<p class="r2" data-show="agree" data-i18n="r.agree"><b>Joined by the measurement time</b>, it gets the pre-feed state as well, because the feed comes after the measurement.</p>
 </div>
-<p class="case" data-i18n="p.case">Join a result to the process by the time it was measured, and a sample drawn before a feed lands on the post-feed state it never saw.</p>
+<details id="steps">
+<summary><span data-i18n="f.steps">The same example, step by step</span></summary>
+<p data-i18n="t.lead" data-src="A102 A050">A sample is drawn at 08:40 (<code>sampled_at</code>). A bolus feed follows at 09:00. The analyzer finishes the measurement at 09:25 (<code>measured_at</code>). The times are an illustrative example. Move the measurement time and watch which process state each join attaches.</p>
+<ol class="steps" aria-label="Story steps" data-i18n-aria="t.steps">
+<li data-step-li="1" data-i18n="t.st1" data-src="A102">Draw at 08:40. <code>sampled_at</code> is the instant the sample leaves the process.</li>
+<li data-step-li="2" data-i18n="t.st2" data-src="A102">Bolus feed at 09:00. The reactor's state changes while the sample waits.</li>
+<li data-step-li="3" data-i18n="t.st3" data-src="A102">Measurement at 09:25. <code>measured_at</code> is the instant the run ends.</li>
+<li data-step-li="4" data-i18n="t.st4">Two joins. One keeps the draw time and sees the state the sample came from; the other keeps the measurement time and may not.</li>
+</ol>
+<div id="readings" data-state="gap" data-hold="over30" data-src="A102 A097 S001">
+<dl class="readout">
+<div><dt class="mono" lang="en">measured_at</dt><dd class="mono" id="r-meas">09:25</dd></div>
+<div><dt class="mono" lang="en">run_started_at</dt><dd class="mono" id="r-run">09:20:30</dd></div>
+<div><dt data-i18n="t.r.span">draw to measurement</dt><dd id="r-span">45 min</dd></div>
+<div><dt class="mono" lang="en">hold_time</dt><dd id="r-hold">40.5 min</dd></div>
+</dl>
+<div class="state ok" data-show="agree"><svg class="ico" aria-hidden="true"><use href="#i-ok"/></svg><p><b data-i18n="t.v.okh">Joins agree.</b> <span data-i18n="t.v.ok">Both joins attach the pre-feed state, so no context mismatch arises at this measurement time.</span></p></div>
+<div class="state dev" data-show="gap"><svg class="ico" aria-hidden="true"><use href="#i-dev"/></svg><p><b data-i18n="t.v.devh">Feed in the gap.</b> <span data-i18n="t.v.dev">The measured_at join attaches post-feed state to a sample that was drawn before the feed. The sampled_at join still attaches the pre-feed state.</span></p></div>
+<div class="state ok" data-show="within"><svg class="ico" aria-hidden="true"><use href="#i-ok"/></svg><p><b data-i18n="t.h.okh">Hold within threshold.</b> <span data-i18n="t.h.ok">hold_time does not exceed the 30 min SLA threshold (assumed).</span></p></div>
+<div class="state warn" data-show="over30"><svg class="ico" aria-hidden="true"><use href="#i-warn"/></svg><p><b data-i18n="t.h.w1h">Hold above 30 min.</b> <span data-i18n="t.h.w1">hold_time exceeds the 30 min SLA threshold (assumed). A rule on hold_time can flag it, but only when both clocks are stored.</span></p></div>
+<div class="state warn" data-show="over55"><svg class="ico" aria-hidden="true"><use href="#i-warn"/></svg><p><b data-i18n="t.h.w2h">Hold beyond 55 min.</b> <span data-i18n="t.h.w2">The viability study behind the sample-stability numbers tested holds only up to 55 min, so anything longer is extrapolation.</span></p></div>
+</div>
 <figure class="fig" data-src="A102">
-<div tabindex="0" class="fig-scroll" role="region" aria-labelledby="cap-p-f-cap"><svg class="wide-only" viewBox="0 0 760 130" role="img" aria-labelledby="hero-t" aria-describedby="hero-d">
+<div tabindex="0" class="fig-scroll" role="region" aria-labelledby="cap-p-f-cap"><svg class="wide-only" viewBox="13 6 720 128" role="img" aria-labelledby="hero-t" aria-describedby="hero-d">
 <title id="hero-t" lang="en">One sample, three moments</title>
 <desc id="hero-d" lang="en">A ruler from 08:30 to 09:40. The sample is drawn at 08:40, a bolus feed happens at 09:00, and the analyzer measures the sample at 09:25, 45 minutes after the draw.</desc>
 <rect class="reg1" x="30" y="56" width="300" height="28"/>
@@ -63,13 +127,13 @@
 <text class="p1t m" x="130" y="40" text-anchor="middle" lang="en">sampled_at</text>
 <text class="p1t m" x="130" y="54" text-anchor="middle">08:40</text>
 <path class="edge" d="M330 60l9 10-9 10-9-10z"/>
-<text class="m b" x="330" y="40" text-anchor="middle" data-i18n="fig.feed">feed</text>
+<text class="b" x="330" y="40" text-anchor="middle" data-i18n="fig.feed">feed</text>
 <text class="m b" x="330" y="54" text-anchor="middle">09:00</text>
 <circle class="p2f" cx="580" cy="70" r="7"/>
 <text class="p2t m" x="580" y="40" text-anchor="middle" lang="en">measured_at</text>
 <text class="p2t m" x="580" y="54" text-anchor="middle">09:25</text>
 <path class="edge" d="M130 116H580M130 111v10M580 111v10"/>
-<text class="m b halo" x="355" y="126" text-anchor="middle">45 min</text>
+<text class="b halo" x="355" y="129" text-anchor="middle">45 min</text>
 </svg>
 <svg class="narrow-only" viewBox="0 0 400 164" role="img" aria-labelledby="hero-t2" aria-describedby="hero-d2">
 <title id="hero-t2" lang="en">One sample, three moments</title>
@@ -86,32 +150,67 @@
 <text class="p1t m" x="77.1" y="44" text-anchor="middle" lang="en">sampled_at</text>
 <text class="p1t m" x="77.1" y="60" text-anchor="middle">08:40</text>
 <path class="edge" d="M175.4 78l9 10-9 10-9-10z"/>
-<text class="m b" x="175.4" y="44" text-anchor="middle" data-i18n="fig.feed">feed</text>
+<text class="b" x="175.4" y="44" text-anchor="middle" data-i18n="fig.feed">feed</text>
 <text class="m b" x="175.4" y="60" text-anchor="middle">09:00</text>
 <circle class="p2f" cx="298.3" cy="88" r="7"/>
 <text class="p2t m" x="298.3" y="44" text-anchor="middle" lang="en">measured_at</text>
 <text class="p2t m" x="298.3" y="60" text-anchor="middle">09:25</text>
 <path class="edge" d="M77.1 138H298.3M77.1 132v12M298.3 132v12"/>
-<text class="m b halo" x="187.7" y="158" text-anchor="middle">45 min</text>
+<text class="b halo" x="187.7" y="158" text-anchor="middle">45 min</text>
 </svg>
 </div>
 <figcaption id="cap-p-f-cap" data-i18n="p.f.cap">A result measured at 09:25 describes a sample drawn at 08:40, before the 09:00 feed. The times are invented for illustration.</figcaption>
 </figure>
-<div class="notice quiet" role="note"><svg class="ico" aria-hidden="true"><use href="#i-info"/></svg><p data-i18n="p.notice">All data is synthetic, and nothing on this page predicts a real laboratory or states a simulation result. The Break-out screen and the plant's Break-out cases are held back in the public build until the sources behind them are re-read.</p></div>
+</details>
+</div>
+<p class="notice" role="note" data-i18n="p.notice">All data is synthetic, and nothing on this page predicts a real laboratory or states a simulation result. The Break-out screen and the plant's Break-out cases are held back in the public build until the sources behind them are re-read.</p>
+<div class="doors" id="doors">
+<ul>
+<li><a id="door-sample" href="lab/#/lineage?from=plant&amp;sample=U03-D10-2&amp;plant=scenario%3Dsc03_feed_in_gap%26arch%3Da_manual%2Cb_lims_lite%2Cc_context%26seed%3D1" data-i18n="p.cta.follow">Follow one sample</a>
+<p data-i18n="d.sample.line">One sample drawn before a feed and measured after it, as each record kept it.</p></li>
+<li><a id="door-records" href="lab/#/home" data-i18n="d.records">Compare the records</a>
+<p data-i18n="d.records.line">Run one synthetic case under two records on the lab's home screen, and put the same questions to both.</p></li>
+<li><a id="door-plant" href="lab/#/plant" data-i18n="d.plant">Walk the plant</a>
+<p data-i18n="p.cta">Walk through the synthetic plant in your browser. Without WebGL, a text version takes its place.</p></li>
+</ul>
+<figure class="door-pic">
+<img src="media/plant.jpg" width="1024" height="474" alt="The lab's synthetic plant seen from the front: rows of small reactors, the analyzers on their bench, the staff on the floor and the record halls along the back wall." data-i18n-alt="p.hero.alt" decoding="async">
+<figcaption data-i18n="p.hero.cap">A screenshot of the lab's plant, drawn from a synthetic run.</figcaption>
+</figure>
+</div>
+</section>
+
+<section id="capacity" aria-labelledby="h-capacity">
+<h2 id="h-capacity" data-i18n="nav.capacity">Why the gap exists</h2>
+<p data-i18n="p.thesis">A process-development lab runs many small bioreactors but only a couple of at-line analyzers. Every sample travels from a vessel to an instrument, and the problem is the context a bare number can lose on the way: which reactor, which moment, which instrument state.</p>
+<p data-i18n="c.lead">An all-in-one at-line analyzer is fast, and two of them keep the average load light. The question is whether samples can still wait.</p>
+<figure class="fig" data-src="A074 A098">
+<div tabindex="0" class="fig-scroll" role="region" aria-labelledby="cap-c-cap"><svg class="fit" viewBox="19 6 482 152" role="img" aria-labelledby="cap-t" aria-describedby="cap-d">
+<title id="cap-t" lang="en">Analyzer utilisation of the default lab, two windows</title>
+<desc id="cap-d" lang="en">Two horizontal bars on a 0 to 100 percent scale. The assumed average load is 14.4 percent of the time over a 10 hour staffed window and 6.0 percent over a 24 hour clock.</desc>
+<g class="sm"><path class="gr" d="M20 8V132M140 8V132M260 8V132M380 8V132M500 8V132"/>
+<text class="t2" x="20" y="152">0 %</text><text class="t2" x="140" y="152" text-anchor="middle">25 %</text><text class="t2" x="260" y="152" text-anchor="middle">50 %</text><text class="t2" x="380" y="152" text-anchor="middle">75 %</text><text class="t2" x="500" y="152" text-anchor="end">100 %</text></g>
+<text class="b lg" x="20" y="24" data-i18n="c.b1">Per 10 h staffed window</text>
+<text class="t2 sm" x="500" y="24" text-anchor="end" data-i18n="c.b1s">2 analyzers = 1200 analyzer-min</text>
+<rect class="track" x="20" y="32" width="480" height="26" rx="2"/>
+<rect class="bar" x="20" y="32" width="69.12" height="26" rx="2"/>
+<text class="b lg" x="98" y="50">14.4 %</text>
+<text class="b lg" x="20" y="88" data-i18n="c.b2">Per 24 h clock</text>
+<text class="t2 sm" x="500" y="88" text-anchor="end" data-i18n="c.b2s">2 analyzers = 2880 analyzer-min</text>
+<rect class="track" x="20" y="96" width="480" height="26" rx="2"/>
+<rect class="bar" x="20" y="96" width="28.8" height="26" rx="2"/>
+<text class="b lg" x="58" y="114">6.0 %</text>
+</svg></div>
+<figcaption><b id="cap-c-cap" data-i18n="c.h2">The capacity paradox: a light average load, and still a queue?</b> <span data-i18n="c.cap">The same assumed average load, shown with two denominators. Always state the window next to a utilisation figure.</span></figcaption>
+</figure>
+<div class="hyp"><p data-i18n="c.hyp" data-src="A016"><b>Hypothesis, not a result.</b> If 65 % of samples are drawn around 08:30 with a spread of 18 min (an assumed shift-start burst), arrivals may outrun what two analyzers can start in that hour even though the daily average stays low. The simulator tests this in scenario SC2.</p></div>
+<details id="load">
+<summary><span data-i18n="f.load">The numbers behind the bars</span></summary>
 <div data-src="A001 A022"><dl class="facts">
 <div><dt data-i18n="p.k.def">Reactors</dt><dd>24 <small data-i18n="p.k.defd">in two bays of 12</small></dd></div>
 <div><dt data-i18n="p.k.an">Analyzers</dt><dd>2 <small data-i18n="p.k.and">shared at-line instruments</small></dd></div>
 <div><dt data-i18n="p.k.range">Scenario range</dt><dd>N 5&ndash;100, M 1&ndash;6 <small data-i18n="p.k.ranged">reactors N and analyzers M; both are scenario settings</small></dd></div>
-<div><dt data-i18n="p.k.read">How to read a figure</dt><dd class="mono" style="font-size:.95rem"><span data-i18n="fig.grade">id &middot; grade</span> <small data-i18n="p.k.readd">every figure carries a ledger id and a grade: sourced, proxy, derived or assumed. A dashed amber chip marks a provisional figure.</small></dd></div>
 </dl></div>
-</div>
-</section>
-
-<section id="capacity" class="sec" aria-labelledby="h-capacity">
-<p class="rail" aria-hidden="true" data-i18n="nav.capacity">capacity</p>
-<div>
-<h2 id="h-capacity" data-i18n="c.h2">The capacity paradox: a light average load, and still a queue?</h2>
-<p data-i18n="c.lead">An all-in-one at-line analyzer is fast, and two of them keep the average load light. The question is whether samples can still wait.</p>
 <div data-src="S001"><dl class="facts">
 <div><dt data-i18n="c.k.panel">Panel</dt><dd>16 <small data-i18n="c.k.paneld">analytes in one run</small></dd></div>
 <div><dt data-i18n="c.k.cycle">Cycle</dt><dd>4.5 min <small data-i18n="c.k.cycled">270 s for the full panel</small></dd></div>
@@ -119,25 +218,6 @@
 </dl></div>
 <p data-i18n="c.ceiling" data-src="S001">Derived ceiling based on the distributor specification: 60 min &divide; 4.5 min is about 13.3 samples per hour per analyzer, before QC, calibration and maintenance.</p>
 <p data-i18n="c.load" data-src="A074 A001 A014 A015" data-provisional-refs="A014" data-status="provisional">The default lab assumes 24 reactors and an average of 1.6 samples per reactor-day, or 38.4 samples a day. At 4.5 min each that is 172.8 min of analyzer time. The sample counts and the window are assumptions.</p>
-<figure class="fig" data-src="A074 A098">
-<div tabindex="0" class="fig-scroll" role="region" aria-labelledby="cap-c-cap"><svg class="fit" viewBox="0 0 520 170" role="img" aria-labelledby="cap-t" aria-describedby="cap-d">
-<title id="cap-t" lang="en">Analyzer utilisation of the default lab, two windows</title>
-<desc id="cap-d" lang="en">Two horizontal bars on a 0 to 100 percent scale. The assumed average load is 14.4 percent of the time over a 10 hour staffed window and 6.0 percent over a 24 hour clock.</desc>
-<g class="m sm"><path class="gr" d="M20 8V132M140 8V132M260 8V132M380 8V132M500 8V132"/>
-<text class="t2" x="20" y="152" text-anchor="middle">0 %</text><text class="t2" x="140" y="152" text-anchor="middle">25 %</text><text class="t2" x="260" y="152" text-anchor="middle">50 %</text><text class="t2" x="380" y="152" text-anchor="middle">75 %</text><text class="t2" x="500" y="152" text-anchor="middle">100 %</text></g>
-<text class="b lg" x="20" y="24" data-i18n="c.b1">Per 10 h staffed window</text>
-<text class="t2 sm" x="500" y="24" text-anchor="end" data-i18n="c.b1s">2 analyzers = 1200 analyzer-min</text>
-<rect class="track" x="20" y="32" width="480" height="26" rx="2"/>
-<rect class="p1f" x="20" y="32" width="69.12" height="26" rx="2"/>
-<text class="m b lg" x="98" y="50">14.4 %</text>
-<text class="b lg" x="20" y="88" data-i18n="c.b2">Per 24 h clock</text>
-<text class="t2 sm" x="500" y="88" text-anchor="end" data-i18n="c.b2s">2 analyzers = 2880 analyzer-min</text>
-<rect class="track" x="20" y="96" width="480" height="26" rx="2"/>
-<rect class="p1f" x="20" y="96" width="28.8" height="26" rx="2"/>
-<text class="m b lg" x="58" y="114">6.0 %</text>
-</svg></div>
-<figcaption id="cap-c-cap" data-i18n="c.cap">The same assumed average load, shown with two denominators. Always state the window next to a utilisation figure.</figcaption>
-</figure>
 <div tabindex="0" class="tablewrap" role="region" aria-labelledby="cap-c-t-cap" data-src="A074 A098"><table>
 <caption id="cap-c-t-cap" data-i18n="c.t.cap">The arithmetic behind the bars (table view)</caption>
 <thead><tr><th data-i18n="c.t.w">Window</th><th data-i18n="c.t.a">Analyzer-minutes available</th><th data-i18n="c.t.l">Load per day</th><th data-i18n="c.t.u">Utilisation</th></tr></thead>
@@ -145,72 +225,16 @@
 <tr><th scope="row" data-i18n="c.t.r1">10 h staffed window, 2 analyzers</th><td>1200 min</td><td>172.8 min</td><td>14.4 %</td></tr>
 <tr><th scope="row" data-i18n="c.t.r2">24 h clock, 2 analyzers</th><td>2880 min</td><td>172.8 min</td><td>6.0 %</td></tr>
 </tbody></table></div>
-<div class="hyp"><svg class="ico" aria-hidden="true"><use href="#i-hyp"/></svg><p data-i18n="c.hyp" data-src="A016"><b>Hypothesis, not a result.</b> If 65 % of samples are drawn around 08:30 with a spread of 18 min (an assumed shift-start burst), arrivals may outrun what two analyzers can start in that hour even though the daily average stays low. The simulator tests this in scenario SC2.</p></div>
-</div>
+</details>
 </section>
 
-<section id="timeline" class="sec" aria-labelledby="h-timeline">
-<p class="rail" aria-hidden="true" data-i18n="nav.timeline">timeline</p>
-<div data-story-root="tl">
-<h2 id="h-timeline" data-i18n="t.h2">Feed in the gap: which timestamp does the join use?</h2>
-<p data-i18n="t.lead" data-src="A102 A050">A sample is drawn at 08:40 (<code>sampled_at</code>). A bolus feed follows at 09:00. The analyzer finishes the measurement at 09:25 (<code>measured_at</code>). The times are an illustrative example. Move the measurement time and watch which process state each join attaches.</p>
-<figure class="fig story-fig" data-src="A102">
-<p class="scroll-hint" aria-hidden="true" data-i18n="ui.scroll">scroll sideways &rarr;</p>
-<div tabindex="0" class="fig-scroll" role="region" aria-labelledby="cap-t-cap"><svg id="tl-svg" data-state="gap" viewBox="0 0 780 270" role="img" aria-labelledby="tl-t" aria-describedby="tl-d">
-<title id="tl-t" lang="en">Timeline of one sample against a feed</title>
-<desc id="tl-d" lang="en">Three lanes on a time axis from 08:30 to 10:30. Process lane: pre-feed state until the 09:00 feed, post-feed state after. Sample lane: draw at 08:40, wait, a 4.5 minute run ending at the measurement time you choose. Join lane: the sampled_at join always lands in the pre-feed state; the measured_at join lands where the measurement lies.</desc>
-<g class="m sm" id="tl-axis"><path class="ax" d="M150 246H750"/>
-<path class="ax" d="M150 241v10M300 241v10M450 241v10M600 241v10M750 241v10"/>
-<text class="t2" x="150" y="264" text-anchor="middle">08:30</text><text class="t2" x="300" y="264" text-anchor="middle">09:00</text><text class="t2" x="450" y="264" text-anchor="middle">09:30</text><text class="t2" x="600" y="264" text-anchor="middle">10:00</text><text class="t2" x="750" y="264" text-anchor="middle">10:30</text></g>
-<text class="b" x="4" y="58" data-i18n="t.s.proc">Process U03</text>
-<text class="t2 m sm" x="4" y="74" data-i18n="fig.u03feed">U03.pH, feed</text>
-<rect class="reg1" x="150" y="36" width="150" height="48"/>
-<rect class="reg2" x="300" y="36" width="450" height="48"/>
-<text class="t2 sm" x="156" y="52" data-i18n="p.f.pre">pre-feed state</text>
-<text class="t2 sm" x="306" y="52" data-i18n="p.f.post">post-feed state</text>
-<g data-step="2"><path class="edge dash" d="M300 30V230"/><path class="edge" d="M300 20l8 10-8 10-8-10z"/><text class="m b sm" x="316" y="28" data-i18n="fig.feedtime">feed 09:00</text></g>
-<text class="b" x="4" y="128" data-i18n="t.s.samp">Sample</text>
-<text class="t2 m sm" x="4" y="144" lang="en">hold_time</text>
-<rect class="track" x="150" y="108" width="600" height="46"/>
-<g data-step="4"><path class="p1" d="M200 216V92"/><path class="p1f" d="M194 96l6-12 6 12z"/>
-<text class="p1t sm halo-w" x="208" y="212" data-i18n="t.j1">join on sampled_at: always pre-feed</text>
-<g id="tl-join2"><path id="tl-j2line" class="p2" d="M425 236V92"/><path class="p2f" d="M419 96l6-12 6 12z"/><text class="p2t sm halo-w j2 j2-gap" x="431" y="232" data-i18n="t.j2a">join on measured_at: post-feed</text><text class="p2t sm halo-w j2 j2-ok" x="431" y="232" data-i18n="t.j2b">join on measured_at: pre-feed</text></g></g>
-<g data-step="1"><circle class="p1f" cx="200" cy="131" r="7"/><text class="p1t m sm halo" x="192" y="94" text-anchor="end">sampled_at<tspan x="192" dy="11">08:40</tspan></text></g>
-<rect id="tl-wait" x="200" y="127" width="202.5" height="8" fill="url(#hatch)"/>
-<path class="edge dash" d="M600 100V230"/><text class="t2 m sm" x="604" y="176" data-i18n="fig.due">decision due 10:00</text>
-<g data-step="3"><rect id="tl-run" class="p2f" x="402.5" y="120" width="22.5" height="22"/><g id="tl-meas" transform="translate(0 0)"><circle class="p2f" cx="425" cy="131" r="7"/><text id="tl-meas-lbl" class="p2t m sm halo" x="433" y="94" text-anchor="start">measured_at<tspan id="tl-meas-t" x="433" dy="11">09:25</tspan></text></g></g>
-<text class="b" x="4" y="198" data-i18n="t.s.join">Joins</text>
-</svg></div>
-<figcaption id="cap-t-cap" data-i18n="t.cap">Blue follows the draw time, vermilion follows the measurement time. A result measured after 09:00 joined by <code>measured_at</code> lands in a state the sample never saw.</figcaption>
-</figure>
-<div class="tl-control">
-<label for="timeline-slider" data-i18n="t.slider">Measurement time (measured_at)</label>
-<input id="timeline-slider" type="range" min="525" max="615" step="1" value="565" aria-valuetext="09:25">
-<output id="tl-out" for="timeline-slider" class="nochip" data-src="A102">09:25</output>
-</div>
-<div id="join-result" data-state="gap" data-hold="over30" aria-live="polite" data-src="A102 A097 S001">
-<dl class="readout">
-<div><dt lang="en">measured_at</dt><dd id="r-meas">09:25</dd></div>
-<div><dt lang="en">run_started_at</dt><dd id="r-run">09:20:30</dd></div>
-<div><dt data-i18n="t.r.span">draw to measurement</dt><dd id="r-span">45 min</dd></div>
-<div><dt lang="en">hold_time</dt><dd id="r-hold">40.5 min</dd></div>
-</dl>
-<div class="state ok" data-show="agree"><svg class="ico" aria-hidden="true"><use href="#i-ok"/></svg><p><b data-i18n="t.v.okh">Joins agree.</b> <span data-i18n="t.v.ok">Both joins attach the pre-feed state, so no context mismatch arises at this measurement time.</span></p></div>
-<div class="state dev" data-show="gap"><svg class="ico" aria-hidden="true"><use href="#i-dev"/></svg><p><b data-i18n="t.v.devh">Feed in the gap.</b> <span data-i18n="t.v.dev">The measured_at join attaches post-feed state to a sample that was drawn before the feed. The sampled_at join still attaches the pre-feed state.</span></p></div>
-<div class="state ok" data-show="within"><svg class="ico" aria-hidden="true"><use href="#i-ok"/></svg><p><b data-i18n="t.h.okh">Hold within threshold.</b> <span data-i18n="t.h.ok">hold_time does not exceed the 30 min SLA threshold (assumed).</span></p></div>
-<div class="state warn" data-show="over30"><svg class="ico" aria-hidden="true"><use href="#i-warn"/></svg><p><b data-i18n="t.h.w1h">Hold above 30 min.</b> <span data-i18n="t.h.w1">hold_time exceeds the 30 min SLA threshold (assumed). A rule on hold_time can flag it, but only when both clocks are stored.</span></p></div>
-<div class="state warn" data-show="over55"><svg class="ico" aria-hidden="true"><use href="#i-warn"/></svg><p><b data-i18n="t.h.w2h">Hold beyond 55 min.</b> <span data-i18n="t.h.w2">The viability study behind the sample-stability numbers tested holds only up to 55 min, so anything longer is extrapolation.</span></p></div>
-</div>
-<ol class="steps" aria-label="Story steps" data-i18n-aria="t.steps">
-<li data-step-li="1" data-i18n="t.st1" data-src="A102">Draw at 08:40. <code>sampled_at</code> is the instant the sample leaves the process.</li>
-<li data-step-li="2" data-i18n="t.st2" data-src="A102">Bolus feed at 09:00. The reactor's state changes while the sample waits.</li>
-<li data-step-li="3" data-i18n="t.st3" data-src="A102">Measurement at 09:25. <code>measured_at</code> is the instant the run ends.</li>
-<li data-step-li="4" data-i18n="t.st4">Two joins. One keeps the draw time and sees the state the sample came from; the other keeps the measurement time and may not.</li>
-</ol>
+<section id="cost" aria-labelledby="h-cost">
+<h2 id="h-cost" data-i18n="nav.cost">What the gap costs</h2>
+<p data-i18n="p.case">Join a result to the process by the time it was measured, and a sample drawn before a feed lands on the post-feed state it never saw.</p>
 <div class="defs">
-<div><h4 lang="en">hold_time</h4><p data-i18n="t.d1" data-src="A102 S001"><code>run_started_at</code> minus <code>sampled_at</code>, truth stamps. It ends when the run starts, so it is the 45 min span minus the 4.5 min run: 40.5 min. The queue wait is only part of it.</p></div>
-<div><h4 lang="en">turnaround</h4><p data-i18n="t.d2"><code>available_at</code> minus <code>sampled_at</code>. It includes measurement, ingestion and review, and tells whether a result could inform a decision.</p></div>
-<div><h4 data-i18n="t.d3h">Why two clocks</h4><p data-i18n="t.d3">With one stored time (the measured time) the draw time cannot be reconstructed, and neither rule above can run.</p></div>
+<div><h3 class="mono" lang="en">hold_time</h3><p data-i18n="t.d1" data-src="A102 S001"><code>run_started_at</code> minus <code>sampled_at</code>, truth stamps. It ends when the run starts, so it is the 45 min span minus the 4.5 min run: 40.5 min. The queue wait is only part of it.</p></div>
+<div><h3 class="mono" lang="en">turnaround</h3><p data-i18n="t.d2"><code>available_at</code> minus <code>sampled_at</code>. It includes measurement, ingestion and review, and tells whether a result could inform a decision.</p></div>
+<div><h3 data-i18n="t.d3h">Why two clocks</h3><p data-i18n="t.d3">With one stored time (the measured time) the draw time cannot be reconstructed, and neither rule above can run.</p></div>
 </div>
 <h3 data-i18n="t.h3a">What held time does to the sample</h3>
 <p data-i18n="t.stab" data-src="S012 A038 A039 A040">In the cited study, CHO samples held neat for up to 55 min at room temperature showed no decrease in viability according to the authors; they attribute the decline they measured to the diluent. The neat slope of &minus;0.03 percentage points per minute (the unit is inferred in the ledger) carries no significance test and is valid to 55 min. The simulator applies a slope of 0 to neat samples, and a diluent or handling slope (down to &minus;7.2 percentage points per hour) is a scenario knob.</p>
@@ -219,7 +243,7 @@
 <p data-i18n="t.ph" data-src="S013">A common practice treats the offline pH value as the source of truth and readjusts the online probe onto it when the two differ by more than a set criterion. Sampling procedure, equipment, hold time, temperature shift and CO2 degassing all add offsets to the offline value, and at higher cell density pH should not be considered stable after sampling. An offset that is wrong in the record can therefore propagate into the controller.</p>
 <figure class="fig">
 <p class="scroll-hint" aria-hidden="true" data-i18n="ui.scroll">scroll sideways &rarr;</p>
-<div tabindex="0" class="fig-scroll" role="region" aria-labelledby="cap-ph-cap"><svg viewBox="0 0 760 300" role="img" aria-labelledby="ph-t" aria-describedby="ph-d">
+<div tabindex="0" class="fig-scroll" role="region" aria-labelledby="cap-ph-cap"><svg viewBox="19 6 703 280" role="img" aria-labelledby="ph-t" aria-describedby="ph-d">
 <title id="ph-t" lang="en">How a sampling offset reaches pH control</title>
 <desc id="ph-d" lang="en">Process pH is sampled into an open or closed container, producing an offline pH value that includes offsets. The offline value is treated as truth and the online probe is readjusted onto it. The pH controller acts on the probe reading and changes the process pH. A dashed alternative keeps the sampling context and raises a delta-probe alarm or excludes the value instead.</desc>
 <defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0l10 5-10 5z"/></marker></defs>
@@ -229,7 +253,7 @@
 <path class="edge" d="M170 48H268" marker-end="url(#ar)"/><text class="t2 sm" x="219" y="20" text-anchor="middle" data-i18n="ph.e1">hold, CO2, technique</text>
 <path class="edge" d="M420 48H518" marker-end="url(#ar)"/>
 <rect class="node" x="520" y="130" width="150" height="48" rx="2"/><text class="b" x="595" y="151" text-anchor="middle" data-i18n="ph.probe">Online probe offset</text><text class="t2 sm" x="595" y="167" text-anchor="middle" data-i18n="ph.probes">readjusted</text>
-<path class="edge" d="M595 72V128" marker-end="url(#ar)"/><text class="p2t sm halo" x="603" y="106" data-i18n="ph.e2">treated as truth</text>
+<path class="edge" d="M595 72V128" marker-end="url(#ar)"/><text class="b sm halo" x="603" y="106" data-i18n="ph.e2">treated as truth</text>
 <rect class="node" x="270" y="130" width="150" height="48" rx="2"/><text class="b" x="345" y="151" text-anchor="middle" data-i18n="ph.ctrl">pH controller</text><text class="t2 sm" x="345" y="167" text-anchor="middle" data-i18n="ph.ctrls">acts on the probe</text>
 <path class="edge" d="M520 154H422" marker-end="url(#ar)"/>
 <path class="edge" d="M270 154H95V74" marker-end="url(#ar)"/><text class="t2 sm" x="103" y="118" data-i18n="ph.e3">changes the process</text>
@@ -238,6 +262,8 @@
 </svg></div>
 <figcaption id="cap-ph-cap" data-i18n="ph.cap" data-src="S013">Solid path: the offline value becomes the reference. Dashed path: the record keeps how the sample was taken and held, so the offset can be modelled or the value excluded.</figcaption>
 </figure>
+<details id="offsets">
+<summary><span data-i18n="f.offsets">Measured offsets of the offline pH</span></summary>
 <div tabindex="0" class="tablewrap" role="region" aria-labelledby="cap-ph-t-cap" data-src="S013 A041"><table>
 <caption id="cap-ph-t-cap" data-i18n="ph.t.cap">Offline minus vessel pH, measured on cell-free medium before inoculation (proxy: no cell respiration)</caption>
 <thead><tr><th data-i18n="ph.t.h1">Setup</th><th data-i18n="ph.t.h2">Offset (pH units)</th></tr></thead>
@@ -247,19 +273,38 @@
 <tr><th scope="row" data-i18n="ph.t.r3">250 L single-use vessels, syringe sampling</th><td data-i18n="ph.mean.exact">mean 0.021</td></tr>
 </tbody></table></div>
 <p data-i18n="ph.note">The size of the offset depends on equipment and local procedure, so the simulator sweeps this range and reports sensitivity. No single offset is presented as general. The effect on control is a result inside the model, under stated assumptions, and predicts nothing about a real plant.</p>
-</div>
+</details>
 </section>
 
-<section id="architectures" class="sec" aria-labelledby="h-arch">
-<p class="rail" aria-hidden="true" data-i18n="nav.architectures">architectures</p>
-<div>
+<section id="architectures" aria-labelledby="h-arch">
 <h2 id="h-arch" data-i18n="a.h2">One sample, three ways to record it</h2>
 <p data-i18n="a.lead">Three hard-coded architectures would hide which mechanism makes the difference. The design uses eleven independent feature flags instead. A, B and C are presets of those flags (ADR-0005, ADR-0017, ADR-0020, ADR-0024), and the ablation is C with exactly one flag switched off. B is built from features that simple laboratory systems really have: barcodes, automatic capture and an audit trail.</p>
+<h3 data-i18n="a.h3a">The same sample under each preset</h3>
+<p data-i18n="a.recintro">Synthetic example record for the sample of the timeline above. A dash means the architecture cannot store that field.</p>
 <div class="presets" id="flag-presets" role="group" aria-label="Presets" data-i18n-aria="a.presets">
 <button type="button" class="btn" data-preset="A" aria-pressed="false"><span data-i18n="a.pA">A manual / Excel</span></button>
 <button type="button" class="btn" data-preset="B" aria-pressed="false"><span data-i18n="a.pB">B LIMS-lite</span></button>
 <button type="button" class="btn" data-preset="C" aria-pressed="true"><span data-i18n="a.pC">C context-preserving</span></button>
 </div>
+<p class="scroll-hint" aria-hidden="true" data-i18n="ui.scroll">scroll sideways &rarr;</p>
+<div tabindex="0" class="tablewrap" role="region" aria-labelledby="cap-a-rec-cap" data-src="A102 A016 S001"><table class="rec" id="rec-table" data-now="C">
+<caption id="cap-a-rec-cap" data-i18n="a.rec.cap">One sample, recorded three ways (synthetic example)</caption>
+<thead><tr><th data-i18n="a.rec.field">Field</th><th>A</th><th>B</th><th>C</th></tr></thead>
+<tbody>
+<tr><th scope="row" data-i18n="rec.sampleid">sample id</th><td><span class="mono">"U3 d4 am"</span>, <span data-i18n="a.rec.idA">handwritten</span></td><td><span class="mono">SMP-0412</span>, <span data-i18n="a.rec.idB">pre-printed barcode</span></td><td><span class="mono">SMP-0412</span>, <span data-i18n="a.rec.idC">issued at draw</span></td></tr>
+<tr><th scope="row" class="mono" lang="en">sampled_at</th><td>&mdash;</td><td data-i18n="rec.planned">&mdash; (planned_at 08:30)</td><td class="mono">2026-03-12T08:40</td></tr>
+<tr><th scope="row" class="mono" lang="en">measured_at</th><td class="mono">09:25</td><td class="mono">2026-03-12T09:25</td><td class="mono">2026-03-12T09:25</td></tr>
+<tr><th scope="row" data-i18n="a.rec.path">capture path</th><td data-i18n="a.rec.pA">typed by hand from the instrument printout</td><td data-i18n="a.rec.pP">parsed by an adapter from the instrument file (a synthetic file here)</td><td data-i18n="a.rec.pP">parsed by an adapter from the instrument file (a synthetic file here)</td></tr>
+<tr><th scope="row" data-i18n="rec.unitbatch">unit, batch</th><td><span class="mono">"U3"</span>, <span data-i18n="a.rec.uA">batch attached later by a time join</span></td><td data-i18n="a.rec.uB">attached later by a time join on 09:25</td><td data-i18n="a.rec.uC">U03, B-2603-03, fixed at write time</td></tr>
+<tr><th scope="row" class="mono" lang="en">hold_time</th><td>&mdash;</td><td>&mdash;</td><td data-i18n="a.rec.hC">40.5 min, flagged by the hold rule</td></tr>
+<tr><th scope="row" data-i18n="a.rec.inst">instrument</th><td data-i18n="a.rec.iA">"FLEX", free text</td><td data-i18n="a.rec.iB">"AN-1", free text; lot and calibration not linked</td><td data-i18n="a.rec.iC">IS-AN1-0117: calibration and reagent lot</td></tr>
+<tr><th scope="row" data-i18n="a.rec.ver">result versions</th><td data-i18n="a.rec.vA">overwritten in place</td><td data-i18n="a.rec.vB">overwritten; the change is logged</td><td data-i18n="a.rec.vC">v1 kept, v2 supersedes it</td></tr>
+<tr><th scope="row" data-i18n="a.rec.who">operator</th><td data-i18n="a.rec.wA">initials, free text</td><td data-i18n="a.rec.wB">OP-07, audit trail</td><td data-i18n="a.rec.wC">OP-07 with the qualification in force</td></tr>
+<tr><th scope="row" data-i18n="a.rec.join">context joined by</th><td class="cell-dev"><svg class="ico ico-inline" aria-hidden="true"><use href="#i-dev"/></svg><code>measured_at</code>: <span data-i18n="a.rec.jp">post-feed state, mismatch</span></td><td class="cell-dev"><svg class="ico ico-inline" aria-hidden="true"><use href="#i-dev"/></svg><code>measured_at</code>: <span data-i18n="a.rec.jp">post-feed state, mismatch</span></td><td class="cell-ok"><svg class="ico ico-inline" aria-hidden="true"><use href="#i-ok"/></svg><code>sampled_at</code>: <span data-i18n="a.rec.jc">pre-feed state, correct</span></td></tr>
+</tbody></table></div>
+<p data-i18n="a.read">How to read the comparison: A and B do not store what exact reconstruction asks for, so their exact reconstruction is zero by construction. The comparison is a constructive example of what a record keeps and so of which question it can answer; it is not a measure of the quality, the efficiency or the return of real spreadsheets or laboratory systems. The spread across seeds is the variation of operations and measurement that the inputs allow, not the uncertainty of the model.</p>
+<details id="flags">
+<summary><h3 data-i18n="a.h3b">What the flags prevent, detect or leave invisible</h3></summary>
 <fieldset id="flag-toggles" class="flags"><legend data-i18n="a.flags">Feature flags</legend>
 <label class="flag"><input type="checkbox" id="flag-system_issued_id" checked><span class="fn">system_issued_id</span><span class="fd" data-i18n="a.f1">key issued by the system at label creation</span></label>
 <label class="flag"><input type="checkbox" id="flag-two_clocks" checked><span class="fn">two_clocks</span><span class="fd" data-i18n="a.f2">sampled_at and measured_at stored separately</span></label>
@@ -275,27 +320,8 @@
 </fieldset>
 <p id="preset-readout" aria-live="polite" data-now="C"><span data-pr="A" data-i18n="a.rA">Flags match preset A.</span><span data-pr="B" data-i18n="a.rB">Flags match preset B.</span><span data-pr="C" data-i18n="a.rC">Flags match preset C.</span><span data-pr="custom" data-i18n="a.rX">Custom flag set: not one of the presets.</span></p>
 <p data-i18n="a.fnote"><code>material_lot_links</code> and <code>equipment_links</code> matter only when a contamination event is scripted: they decide whether an investigation can reach the other batches that shared a lot or an item. The matrix below has no row for that, so ticking them changes none of its cells. <code>derivation_links</code> matters only when the scenario pools harvests, and the matrix has no row for it either.</p>
-<h3 data-i18n="a.h3a">The same sample under each preset</h3>
-<p data-i18n="a.recintro">Synthetic example record for the sample of the timeline above. A dash means the architecture cannot store that field.</p>
-<p class="scroll-hint" aria-hidden="true" data-i18n="ui.scroll">scroll sideways &rarr;</p>
-<div tabindex="0" class="tablewrap" role="region" aria-labelledby="cap-a-rec-cap" data-src="A102 A016 S001"><table class="rec">
-<caption id="cap-a-rec-cap" data-i18n="a.rec.cap">One sample, recorded three ways (synthetic example)</caption>
-<thead><tr><th data-i18n="a.rec.field">Field</th><th>A</th><th>B</th><th>C</th></tr></thead>
-<tbody>
-<tr><th scope="row" data-i18n="rec.sampleid">sample id</th><td>"U3 d4 am", <span data-i18n="a.rec.idA">handwritten</span></td><td>SMP-0412, <span data-i18n="a.rec.idB">pre-printed barcode</span></td><td>SMP-0412, <span data-i18n="a.rec.idC">issued at draw</span></td></tr>
-<tr><th scope="row" lang="en">sampled_at</th><td>&mdash;</td><td data-i18n="rec.planned">&mdash; (planned_at 08:30)</td><td>2026-03-12T08:40</td></tr>
-<tr><th scope="row" lang="en">measured_at</th><td>09:25</td><td>2026-03-12T09:25</td><td>2026-03-12T09:25</td></tr>
-<tr><th scope="row" data-i18n="a.rec.path">capture path</th><td data-i18n="a.rec.pA">typed by hand from the instrument printout</td><td data-i18n="a.rec.pP">parsed by an adapter from the instrument file (a synthetic file here)</td><td data-i18n="a.rec.pP">parsed by an adapter from the instrument file (a synthetic file here)</td></tr>
-<tr><th scope="row" data-i18n="rec.unitbatch">unit, batch</th><td>"U3", <span data-i18n="a.rec.uA">batch attached later by a time join</span></td><td data-i18n="a.rec.uB">attached later by a time join on 09:25</td><td data-i18n="a.rec.uC">U03, B-2603-03, fixed at write time</td></tr>
-<tr><th scope="row" lang="en">hold_time</th><td>&mdash;</td><td>&mdash;</td><td data-i18n="a.rec.hC">40.5 min, flagged by the hold rule</td></tr>
-<tr><th scope="row" data-i18n="a.rec.inst">instrument</th><td data-i18n="a.rec.iA">"FLEX", free text</td><td data-i18n="a.rec.iB">"AN-1", free text; lot and calibration not linked</td><td data-i18n="a.rec.iC">IS-AN1-0117: calibration and reagent lot</td></tr>
-<tr><th scope="row" data-i18n="a.rec.ver">result versions</th><td data-i18n="a.rec.vA">overwritten in place</td><td data-i18n="a.rec.vB">overwritten; the change is logged</td><td data-i18n="a.rec.vC">v1 kept, v2 supersedes it</td></tr>
-<tr><th scope="row" data-i18n="a.rec.who">operator</th><td data-i18n="a.rec.wA">initials, free text</td><td data-i18n="a.rec.wB">OP-07, audit trail</td><td data-i18n="a.rec.wC">OP-07 with the qualification in force</td></tr>
-<tr><th scope="row" data-i18n="a.rec.join">context joined by</th><td class="cell-dev"><svg class="ico ico-inline" aria-hidden="true"><use href="#i-dev"/></svg><code>measured_at</code>: <span data-i18n="a.rec.jp">post-feed state, mismatch</span></td><td class="cell-dev"><svg class="ico ico-inline" aria-hidden="true"><use href="#i-dev"/></svg><code>measured_at</code>: <span data-i18n="a.rec.jp">post-feed state, mismatch</span></td><td class="cell-ok"><svg class="ico ico-inline" aria-hidden="true"><use href="#i-ok"/></svg><code>sampled_at</code>: <span data-i18n="a.rec.jc">pre-feed state, correct</span></td></tr>
-</tbody></table></div>
 <p data-i18n="a.recpath">The capture path is a separate setting, not a flag, and any preset can switch it, so automatic linkage can be tested on its own (for example preset A with parsed instrument files).</p>
-<h3 data-i18n="a.h3b">What the flags prevent, detect or leave invisible</h3>
-<div class="hyp"><svg class="ico" aria-hidden="true"><use href="#i-hyp"/></svg><p data-i18n="a.hyp"><b>Design hypothesis, to be tested by the simulator.</b> The matrix below is the expected outcome from the design documents, not a result. The simulator checks each cell with a hand-built forced-error fixture before any stochastic run.</p></div>
+<div class="hyp"><p data-i18n="a.hyp"><b>Design hypothesis, to be tested by the simulator.</b> The matrix below is the expected outcome from the design documents, not a result. The simulator checks each cell with a hand-built forced-error fixture before any stochastic run.</p></div>
 <div class="legend" aria-label="Legend" data-i18n-aria="a.legend"><span class="ok-t"><svg class="ico ico-inline" aria-hidden="true"><use href="#i-prev"/></svg><b data-i18n="a.lg1">prevented</b></span><span class="warn-t"><svg class="ico ico-inline" aria-hidden="true"><use href="#i-det"/></svg><b data-i18n="a.lg2">detected</b></span><span class="dev-t"><svg class="ico ico-inline" aria-hidden="true"><use href="#i-inv"/></svg><b data-i18n="a.lg3">invisible</b></span></div>
 <p class="scroll-hint" aria-hidden="true" data-i18n="ui.scroll">scroll sideways &rarr;</p>
 <div tabindex="0" class="tablewrap" role="region" aria-labelledby="cap-a-m-cap"><table id="outcome-matrix">
@@ -344,41 +370,39 @@
 <td data-col="invisible"><span class="txt" data-i18n="a.e10i">context not recorded</span><span class="now"><svg class="ico ico-inline" aria-hidden="true"><use href="#i-inv"/></svg><span data-i18n="a.nowi">current: invisible</span></span></td></tr>
 </tbody></table></div>
 <p data-i18n="a.mnote">Where the design names a rule rather than a flag, the matrix assumes the flag that rule needs (for example, the hold-time rule needs two_clocks). What the flags cannot remove is still reported, for example the results that the hold-time rule rejects. A correct barcode stuck on the wrong tube is not modelled: the label error here is an id typed or written by hand, which a system-issued id prevents.</p>
-<p data-i18n="a.read">How to read the comparison: A and B do not store what exact reconstruction asks for, so their exact reconstruction is zero by construction. The comparison is a constructive example of what a record keeps and so of which question it can answer; it is not a measure of the quality, the efficiency or the return of real spreadsheets or laboratory systems. The spread across seeds is the variation of operations and measurement that the inputs allow, not the uncertainty of the model.</p>
-</div>
+</details>
 </section>
 
-<section id="lineage" class="sec" aria-labelledby="h-lineage">
-<p class="rail" aria-hidden="true" data-i18n="nav.lineage">lineage</p>
-<div data-story-root="ln">
-<h2 id="h-lineage" data-i18n="l.h2">Lineage is a graph, and the hard part is the merge</h2>
+<section id="lineage" aria-labelledby="h-lineage">
+<h2 id="h-lineage" data-i18n="nav.lineage">When samples merge</h2>
 <p data-i18n="l.lead">Each step from a reactor to a result is an edge. Following the edges backwards from any result finds its origin batches. One batch gives a tree; a pool built from several batches makes the relation many-to-many.</p>
+<div data-story-root="ln">
 <figure class="fig story-fig" data-src="A102">
 <p class="scroll-hint" aria-hidden="true" data-i18n="ui.scroll">scroll sideways &rarr;</p>
-<div tabindex="0" class="fig-scroll wide" role="region" aria-labelledby="cap-l-cap"><svg viewBox="0 0 1120 510" role="img" aria-labelledby="ln-t" aria-describedby="ln-d">
+<div tabindex="0" class="fig-scroll wide" role="region" aria-labelledby="cap-l-cap"><svg viewBox="9 4 1098 478" role="img" aria-labelledby="ln-t" aria-describedby="ln-d">
 <title id="ln-t" lang="en">Lineage graph: one in-process sample, and a cross-batch pool</title>
 <desc id="ln-d" lang="en">Top: batch B-2603-03 yields sample SMP-0412, which is split into an aliquot. The aliquot is measured in a run whose QC failed; a rerun produces a second run linked to an instrument state snapshot. Result version 1 is superseded by version 2. Bottom: two batches are harvested and split into Protein A cycles that are pooled into pool P1, from which a sample and an aliquot are drawn.</desc>
 <defs><marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0l10 5-10 5z"/></marker></defs>
-<text class="t2 b sm m" x="10" y="16" data-i18n="l.p1">ONE IN-PROCESS SAMPLE</text>
-<g data-step="1"><rect class="node" x="10" y="64" width="130" height="52" rx="2"/><text class="b" x="75" y="86" text-anchor="middle" data-i18n="graph.batch1">Batch B-2603-03</text><text class="t2 sm m" x="75" y="102" text-anchor="middle" data-i18n="graph.unit03">unit U03</text>
+<text class="t2 b sm" x="10" y="16" data-i18n="l.p1">One in-process sample</text>
+<g data-step="1"><rect class="node" x="10" y="64" width="130" height="52" rx="2"/><text class="b" x="75" y="86" text-anchor="middle" data-i18n="graph.batch1">Batch B-2603-03</text><text class="t2 sm" x="75" y="102" text-anchor="middle" data-i18n="graph.unit03">unit U03</text>
 <path class="edge" d="M140 90H208" marker-end="url(#ar2)"/><text class="t2 sm m" x="174" y="82" text-anchor="middle" lang="en">drawn_as</text>
 <rect class="node" x="210" y="64" width="140" height="52" rx="2"/><text class="b" x="280" y="86" text-anchor="middle" data-i18n="graph.sample1">Sample SMP-0412</text><text class="t2 sm m" x="280" y="102" text-anchor="middle" lang="en">sampled_at 08:40</text></g>
 <g data-step="2"><path class="edge" d="M350 90H432" marker-end="url(#ar2)"/><text class="t2 sm m" x="391" y="82" text-anchor="middle" lang="en">aliquot_of</text>
-<rect class="node" x="434" y="64" width="140" height="52" rx="2"/><text class="b" x="504" y="86" text-anchor="middle" data-i18n="graph.aliquot1">Aliquot AL-0412a</text><text class="t2 sm m" x="504" y="102" text-anchor="middle" data-i18n="graph.room">room temperature</text></g>
+<rect class="node" x="434" y="64" width="140" height="52" rx="2"/><text class="b" x="504" y="86" text-anchor="middle" data-i18n="graph.aliquot1">Aliquot AL-0412a</text><text class="t2 sm" x="504" y="102" text-anchor="middle" data-i18n="graph.room">room temperature</text></g>
 <g data-step="3"><path class="edge" d="M574 80C610 80 616 44 656 44" marker-end="url(#ar2)"/><path class="edge" d="M574 100C610 100 616 132 656 132" marker-end="url(#ar2)"/><text class="t2 sm m" x="615" y="94" text-anchor="middle" lang="en">measured_in</text>
-<rect class="node box-dev" x="658" y="20" width="160" height="48" rx="2"/><text class="b" x="738" y="40" text-anchor="middle" data-i18n="graph.run1">Run RUN-3318</text><text class="sm m" x="738" y="56" text-anchor="middle" data-i18n="graph.qcfail">QC failed, held</text>
-<rect class="node" x="658" y="108" width="160" height="48" rx="2"/><text class="b" x="738" y="128" text-anchor="middle" data-i18n="graph.run2">Run RUN-3319</text><text class="t2 sm m" x="738" y="144" text-anchor="middle" data-i18n="graph.qcpass">rerun, QC passed</text>
+<rect class="node box-dev" x="658" y="20" width="160" height="48" rx="2"/><text class="b" x="738" y="40" text-anchor="middle" data-i18n="graph.run1">Run RUN-3318</text><text class="sm" x="738" y="56" text-anchor="middle" data-i18n="graph.qcfail">QC failed, held</text>
+<rect class="node" x="658" y="108" width="160" height="48" rx="2"/><text class="b" x="738" y="128" text-anchor="middle" data-i18n="graph.run2">Run RUN-3319</text><text class="t2 sm" x="738" y="144" text-anchor="middle" data-i18n="graph.qcpass">rerun, QC passed</text>
 <path class="edge" d="M738 68V106" marker-end="url(#ar2)"/><text class="t2 sm m" x="746" y="92" lang="en">rerun_of</text>
-<rect class="node alt" x="658" y="182" width="160" height="48" rx="2"/><text class="b" x="738" y="202" text-anchor="middle" data-i18n="graph.instrument">Instrument state</text><text class="t2 sm m" x="738" y="218" text-anchor="middle" data-i18n="graph.calibration">calibration, lot</text>
-<path class="edge dash" d="M738 182V158" marker-end="url(#ar2)"/><text class="t2 sm m" x="746" y="174" data-i18n="graph.snapshot">snapshot for</text></g>
+<rect class="node alt" x="658" y="182" width="160" height="48" rx="2"/><text class="b" x="738" y="202" text-anchor="middle" data-i18n="graph.instrument">Instrument state</text><text class="t2 sm" x="738" y="218" text-anchor="middle" data-i18n="graph.calibration">calibration, lot</text>
+<path class="edge dash" d="M738 182V158" marker-end="url(#ar2)"/><text class="t2 sm" x="746" y="174" data-i18n="graph.snapshot">snapshot for</text></g>
 <g data-step="4"><path class="edge" d="M818 44H902" marker-end="url(#ar2)"/><path class="edge" d="M818 132H902" marker-end="url(#ar2)"/>
-<rect class="node alt" x="904" y="20" width="160" height="48" rx="2"/><text class="b" x="984" y="40" text-anchor="middle" data-i18n="graph.result1">Result R-3318 v1</text><text class="t2 sm m" x="984" y="56" text-anchor="middle" data-i18n="graph.superseded">superseded, kept</text>
-<rect class="node" x="904" y="108" width="160" height="48" rx="2"/><text class="b" x="984" y="128" text-anchor="middle" data-i18n="graph.result2">Result R-3318 v2</text><text class="t2 sm m" x="984" y="144" text-anchor="middle" data-i18n="graph.availability">available_at: ingest</text>
+<rect class="node alt" x="904" y="20" width="160" height="48" rx="2"/><text class="b" x="984" y="40" text-anchor="middle" data-i18n="graph.result1">Result R-3318 v1</text><text class="t2 sm" x="984" y="56" text-anchor="middle" data-i18n="graph.superseded">superseded, kept</text>
+<rect class="node" x="904" y="108" width="160" height="48" rx="2"/><text class="b" x="984" y="128" text-anchor="middle" data-i18n="graph.result2">Result R-3318 v2</text><text class="t2 sm" x="984" y="144" text-anchor="middle" data-i18n="graph.availability">available_at: ingest</text>
 <path class="edge" d="M984 68V106" marker-end="url(#ar2)"/><text class="t2 sm m" x="992" y="92" lang="en">superseded_by</text></g>
 <path class="gr" d="M10 252H1110"/>
-<text class="t2 b sm m" x="10" y="276" data-i18n="l.p2">CROSS-BATCH POOL (MANY-TO-MANY)</text>
-<g data-step="5"><rect class="node" x="10" y="318" width="120" height="48" rx="2"/><text class="b" x="70" y="338" text-anchor="middle" data-i18n="graph.batchb1">Batch B1</text><text class="t2 sm m" x="70" y="354" text-anchor="middle" data-i18n="graph.unit03">unit U03</text>
-<rect class="node" x="10" y="410" width="120" height="48" rx="2"/><text class="b" x="70" y="430" text-anchor="middle" data-i18n="graph.batchb2">Batch B2</text><text class="t2 sm m" x="70" y="446" text-anchor="middle" data-i18n="graph.unit07">unit U07</text>
+<text class="t2 b sm" x="10" y="276" data-i18n="l.p2">Cross-batch pool (many-to-many)</text>
+<g data-step="5"><rect class="node" x="10" y="318" width="120" height="48" rx="2"/><text class="b" x="70" y="338" text-anchor="middle" data-i18n="graph.batchb1">Batch B1</text><text class="t2 sm" x="70" y="354" text-anchor="middle" data-i18n="graph.unit03">unit U03</text>
+<rect class="node" x="10" y="410" width="120" height="48" rx="2"/><text class="b" x="70" y="430" text-anchor="middle" data-i18n="graph.batchb2">Batch B2</text><text class="t2 sm" x="70" y="446" text-anchor="middle" data-i18n="graph.unit07">unit U07</text>
 <path class="edge" d="M130 342H228" marker-end="url(#ar2)"/><path class="edge" d="M130 434H228" marker-end="url(#ar2)"/><text class="t2 sm m" x="179" y="330" text-anchor="middle" lang="en">harvested_from</text>
 <rect class="node" x="230" y="318" width="100" height="48" rx="2"/><text class="b" x="280" y="347" text-anchor="middle" data-i18n="graph.harvest1">Harvest H1</text>
 <rect class="node" x="230" y="410" width="100" height="48" rx="2"/><text class="b" x="280" y="439" text-anchor="middle" data-i18n="graph.harvest2">Harvest H2</text>
@@ -387,14 +411,16 @@
 <rect class="node" x="410" y="352" width="140" height="40" rx="2"/><text class="b sm" x="480" y="376" text-anchor="middle" data-i18n="graph.cycle1b">Protein A cycle 1b</text>
 <rect class="node" x="410" y="414" width="140" height="40" rx="2"/><text class="b sm" x="480" y="438" text-anchor="middle" data-i18n="graph.cycle2a">Protein A cycle 2a</text>
 <path class="edge" d="M550 306C584 306 584 370 604 370" marker-end="url(#ar2)"/><path class="edge" d="M550 372H604" marker-end="url(#ar2)"/><path class="edge" d="M550 434C584 434 584 382 604 382" marker-end="url(#ar2)"/><text class="t2 sm m" x="580" y="476" text-anchor="middle" lang="en">pooled_into</text>
-<circle class="node box-ok" cx="640" cy="376" r="34"/><text class="b" x="640" y="372" text-anchor="middle" data-i18n="graph.pool">Pool P1</text><text class="t2 sm m" x="640" y="388" text-anchor="middle">B1 + B2</text>
+<circle class="node key" cx="640" cy="376" r="34"/><text class="b" x="640" y="372" text-anchor="middle" data-i18n="graph.pool">Pool P1</text><text class="t2 sm m" x="640" y="388" text-anchor="middle">B1 + B2</text>
 <path class="edge" d="M674 376H740" marker-end="url(#ar2)"/><text class="t2 sm m" x="707" y="368" text-anchor="middle" lang="en">drawn_as</text>
-<rect class="node" x="742" y="352" width="130" height="48" rx="2"/><text class="b" x="807" y="372" text-anchor="middle" data-i18n="graph.sample2">Sample SMP-0900</text><text class="t2 sm m" x="807" y="388" text-anchor="middle" data-i18n="graph.origins">two origin batches</text>
+<rect class="node" x="742" y="352" width="130" height="48" rx="2"/><text class="b" x="807" y="372" text-anchor="middle" data-i18n="graph.sample2">Sample SMP-0900</text><text class="t2 sm" x="807" y="388" text-anchor="middle" data-i18n="graph.origins">two origin batches</text>
 <path class="edge" d="M872 376H954" marker-end="url(#ar2)"/><text class="t2 sm m" x="913" y="368" text-anchor="middle" lang="en">aliquot_of</text>
-<rect class="node" x="956" y="352" width="150" height="48" rx="2"/><text class="b" x="1031" y="372" text-anchor="middle" data-i18n="graph.aliquot2">Aliquot AL-0900a</text><text class="t2 sm m" x="1031" y="388" text-anchor="middle" data-i18n="graph.above">then as above</text></g>
+<rect class="node" x="956" y="352" width="150" height="48" rx="2"/><text class="b" x="1031" y="372" text-anchor="middle" data-i18n="graph.aliquot2">Aliquot AL-0900a</text><text class="t2 sm" x="1031" y="388" text-anchor="middle" data-i18n="graph.above">then as above</text></g>
 </svg></div>
-<figcaption id="cap-l-cap" data-i18n="l.cap">Reading the figure in provenance terms: samples, aliquots and results are entities; drawing, splitting, running and pooling are activities; each edge says which item was derived from which. Edges point in the direction of derivation, and the graph is acyclic.</figcaption>
+<figcaption><b id="cap-l-cap" data-i18n="l.h2">Lineage is a graph, and the hard part is the merge</b> <span data-i18n="l.cap">Reading the figure in provenance terms: samples, aliquots and results are entities; drawing, splitting, running and pooling are activities; each edge says which item was derived from which. Edges point in the direction of derivation, and the graph is acyclic.</span></figcaption>
 </figure>
+<details id="graph">
+<summary><span data-i18n="f.graph">The graph, step by step</span></summary>
 <ol class="steps" aria-label="Story steps" data-i18n-aria="t.steps">
 <li data-step-li="1" data-i18n="l.st1">Draw. The sample keeps its unit and batch keys from the moment of writing; they are never re-keyed afterwards.</li>
 <li data-step-li="2" data-i18n="l.st2">Aliquot. Portions of one sample go to different analyses; their volumes sum to at most the sample.</li>
@@ -402,26 +428,27 @@
 <li data-step-li="4" data-i18n="l.st4">Results. A correction is a new version that supersedes the old one. A query as of time t sees the latest version available by t.</li>
 <li data-step-li="5" data-i18n="l.st5">Pool. Merging material from two batches makes the lineage many-to-many; walking the edges backwards from the sample finds both origin batches.</li>
 </ol>
-<p data-i18n="l.note">One harvest split over several cycles and re-pooled still has a single origin batch. Many-to-many appears only when batches merge.</p>
+</details>
 </div>
+<p data-i18n="l.note">One harvest split over several cycles and re-pooled still has a single origin batch. Many-to-many appears only when batches merge.</p>
 </section>
 
-<section id="systems" class="sec" aria-labelledby="h-systems">
-<p class="rail" aria-hidden="true" data-i18n="nav.systems">systems</p>
-<div>
-<h2 id="h-systems" data-i18n="s.h2">Where the record lives: system boundaries and integration reality</h2>
+<section id="reference" aria-labelledby="h-reference">
+<h2 id="h-reference" data-i18n="nav.reference">Reference</h2>
+<details id="systems">
+<summary><h3 id="h-systems" data-i18n="s.h2">Where the record lives: system boundaries and integration reality</h3></summary>
 <p data-i18n="s.lead" data-src="A056">Several systems each hold part of the story: the historian holds process tags such as <code>U03.pH</code>, the batch record holds events, and some system holds the in-process test result. Which one owns routine in-process results is site-dependent, so the model treats it as a setting.</p>
 <figure class="fig" data-src="A001">
 <p class="scroll-hint" aria-hidden="true" data-i18n="ui.scroll">scroll sideways &rarr;</p>
-<div tabindex="0" class="fig-scroll" role="region" aria-labelledby="cap-s-cap"><svg viewBox="0 0 760 320" role="img" aria-labelledby="sy-t" aria-describedby="sy-d">
+<div tabindex="0" class="fig-scroll" role="region" aria-labelledby="cap-s-cap"><svg viewBox="9 18 743 290" role="img" aria-labelledby="sy-t" aria-describedby="sy-d">
 <title id="sy-t" lang="en">System boundary of a process-development lab</title>
 <desc id="sy-d" lang="en">Bioreactors feed a historian. At-line analyzers drop CSV files into a shared folder that feeds the system of record for in-process results, which is either MES or EBR, or LIMS, depending on the site. A chromatography data system and an electronic lab notebook also feed it.</desc>
 <defs><marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0l10 5-10 5z"/></marker></defs>
 <rect class="node" x="10" y="20" width="150" height="56" rx="2"/><text class="b" x="85" y="44" text-anchor="middle" data-i18n="sy.bio">Bioreactors</text><text class="t2 sm m" x="85" y="62" text-anchor="middle">U01 ... U24</text>
-<rect class="node" x="10" y="140" width="150" height="56" rx="2"/><text class="b" x="85" y="164" text-anchor="middle" data-i18n="sy.hist">Historian</text><text class="t2 sm m" x="85" y="182" text-anchor="middle" data-i18n="sys.tags">tags, event frames</text>
+<rect class="node" x="10" y="140" width="150" height="56" rx="2"/><text class="b" x="85" y="164" text-anchor="middle" data-i18n="sy.hist">Historian</text><text class="t2 sm" x="85" y="182" text-anchor="middle" data-i18n="sys.tags">tags, event frames</text>
 <path class="edge" d="M85 76V138" marker-end="url(#ar3)"/><text class="t2 sm m" x="93" y="112">U03.pH</text>
 <rect class="node" x="10" y="250" width="150" height="56" rx="2"/><text class="b" x="85" y="274" text-anchor="middle" data-i18n="sy.an">At-line analyzers</text><text class="t2 sm" x="85" y="292" text-anchor="middle" data-i18n="sy.ans">cells, metabolites, titer</text>
-<rect class="node alt" x="220" y="250" width="140" height="56" rx="2"/><text class="b" x="290" y="274" text-anchor="middle" data-i18n="sy.fold">Shared folder</text><text class="t2 sm m" x="290" y="292" text-anchor="middle" data-i18n="sys.csv">CSV file drop</text>
+<rect class="node alt" x="220" y="250" width="140" height="56" rx="2"/><text class="b" x="290" y="274" text-anchor="middle" data-i18n="sy.fold">Shared folder</text><text class="t2 sm" x="290" y="292" text-anchor="middle" data-i18n="sys.csv">CSV file drop</text>
 <path class="edge" d="M160 278H218" marker-end="url(#ar3)"/>
 <rect class="node alt" x="400" y="40" width="350" height="170" rx="2"/><text class="t2 sm" x="414" y="62" data-i18n="sy.sor">System of record for routine in-process results: depends on the site</text>
 <rect class="node" x="420" y="84" width="150" height="56" rx="2"/><text class="b" x="495" y="108" text-anchor="middle">MES / EBR</text><text class="t2 sm" x="495" y="126" text-anchor="middle" data-i18n="sy.mes">batch record, events</text>
@@ -436,35 +463,31 @@
 <figcaption id="cap-s-cap" data-i18n="s.cap">Boundary sketch with the integration points that matter here: the file drop, the time-based join to the historian, and the site-dependent owner of in-process results.</figcaption>
 </figure>
 <p data-i18n="s.vend" data-src="S042 S043" data-provisional-refs="S042 S043" data-status="provisional">Vendor material disagrees on which system should own in-process checks, which is why the design leaves it as a setting.</p>
-<h3 data-i18n="s.h3a">Getting results out of an instrument</h3>
-<div class="cards">
-<div class="card" data-src="A036 S003" data-provisional-refs="A036 S003" data-status="provisional"><h4 data-i18n="s.c1h">CSV file drop (baseline)</h4><p data-i18n="s.c1">The all-in-one analyzer exports a CSV file to a shared folder on its bridge computer. The simulator models this path first. The file carries a local time, often without a stated zone.</p></div>
-<div class="card" data-src="S004" data-provisional-refs="S004" data-status="provisional"><h4 data-i18n="s.c2h">Vendor OPC server</h4><p data-i18n="s.c2">A vendor OPC server exists as a separately licensed add-on. The simulator does not model it by default.</p></div>
-<div class="card" data-src="S040" data-provisional-refs="S040" data-status="provisional"><h4 data-i18n="s.c3h">SiLA 2, OPC UA LADS (future)</h4><p data-i18n="s.c3">One vendor map describes SiLA 2 adoption as slow and OPC UA LADS as early on installed fleets.</p></div>
+<h4 data-i18n="s.h3a">Getting results out of an instrument</h4>
+<div class="cols">
+<div data-src="A036 S003" data-provisional-refs="A036 S003" data-status="provisional"><h5 data-i18n="s.c1h">CSV file drop (baseline)</h5><p data-i18n="s.c1">The all-in-one analyzer exports a CSV file to a shared folder on its bridge computer. The simulator models this path first. The file carries a local time, often without a stated zone.</p></div>
+<div data-src="S004" data-provisional-refs="S004" data-status="provisional"><h5 data-i18n="s.c2h">Vendor OPC server</h5><p data-i18n="s.c2">A vendor OPC server exists as a separately licensed add-on. The simulator does not model it by default.</p></div>
+<div data-src="S040" data-provisional-refs="S040" data-status="provisional"><h5 data-i18n="s.c3h">SiLA 2, OPC UA LADS (future)</h5><p data-i18n="s.c3">One vendor map describes SiLA 2 adoption as slow and OPC UA LADS as early on installed fleets.</p></div>
 </div>
-<h3 data-i18n="s.h3b">Clocks and time zones are a data-integrity control</h3>
+<h4 data-i18n="s.h3b">Clocks and time zones are a data-integrity control</h4>
 <p data-i18n="s.clock" data-src="S029 S030">UK MHRA guidance lists controlled or synchronised clocks for recording timed events as an enabler, with a specified time zone for multiple sites (section 5.1). The WHO guidance lists restricting the ability to change any clock used for recording timed events, including clocks in process instrumentation (section 4.12). The design stores every instant in UTC with the source's own offset beside it.</p>
 <p data-i18n="s.clock2" data-src="A049">How often a clock is wrong has no source. The wrong-clock scenario (SC6) uses a +5 h offset on one analyzer as a neutral stress case.</p>
-<h3 data-i18n="s.h3c" class="nochip" data-src="S027">EU Annex 11</h3>
+<h4 data-i18n="s.h3c" class="nochip" data-src="S027">EU Annex 11</h4>
 <p data-i18n="s.a11" data-src="S027">The European Commission lists Annex 11 on computerised systems as the January 2011 revision. That is the text this page treats as current.</p>
 <p data-i18n="s.a11b" data-src="S028" data-provisional-refs="S028" data-status="provisional">A revised Annex 11, a revised Chapter 4 and a new draft Annex 22 on AI went to consultation from 7 July to 7 October 2025. The revision is a draft and not final.</p>
 <p data-i18n="s.a11c">The model describes controls. It does not claim compliance with either text.</p>
-</div>
-</section>
-
-<section id="method" class="sec" aria-labelledby="h-method">
-<p class="rail" aria-hidden="true" data-i18n="nav.method">method</p>
-<div>
-<h2 id="h-method" data-i18n="m.h2">Method: five layers, one observation contract</h2>
+</details>
+<details id="method">
+<summary><h3 id="h-method" data-i18n="m.h2">Method: five layers, one observation contract</h3></summary>
 <p data-i18n="m.lead">The engine runs a hidden truth world and an observable recorded world side by side. Recorders see only what a person or an instrument could see, and the evaluator alone compares the two.</p>
 <figure class="fig" data-src="A100">
 <p class="scroll-hint" aria-hidden="true" data-i18n="ui.scroll">scroll sideways &rarr;</p>
-<div tabindex="0" class="fig-scroll" role="region" aria-labelledby="cap-ly-cap"><svg viewBox="0 0 760 270" role="img" aria-labelledby="ly-t" aria-describedby="ly-d">
+<div tabindex="0" class="fig-scroll" role="region" aria-labelledby="cap-ly-cap"><svg viewBox="5 6 747 256" role="img" aria-labelledby="ly-t" aria-describedby="ly-d">
 <title id="ly-t" lang="en">Five layers and the observation contract</title>
 <desc id="ly-d" lang="en">Layers L1 process, L2 sampling and logistics, and L3 analysis form the truth world and write a truth log. They also emit observable events. Recorders A, B and C in layer L4 read only the observable events. Layer L5 uses the records for queries and decisions. The evaluator reads the truth log and the recorded results to score them.</desc>
 <defs><marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0l10 5-10 5z"/></marker></defs>
-<rect class="node alt" x="6" y="8" width="520" height="86" rx="2"/><text class="t2 sm" x="16" y="26" data-i18n="ly.truth">TRUTH WORLD (hidden state, true times)</text>
-<rect class="node" x="20" y="40" width="150" height="44" rx="2"/><text class="b" x="95" y="60" text-anchor="middle" data-i18n="layer.l1">L1 process</text><text class="t2 sm m" x="95" y="75" text-anchor="middle" data-i18n="layer.ticks">60 s sensor ticks</text>
+<rect class="node alt" x="6" y="8" width="520" height="86" rx="2"/><text class="t2 sm" x="16" y="26" data-i18n="ly.truth">Truth world (hidden state, true times)</text>
+<rect class="node" x="20" y="40" width="150" height="44" rx="2"/><text class="b" x="95" y="60" text-anchor="middle" data-i18n="layer.l1">L1 process</text><text class="t2 sm" x="95" y="75" text-anchor="middle" data-i18n="layer.ticks">60 s sensor ticks</text>
 <rect class="node" x="190" y="40" width="150" height="44" rx="2"/><text class="b" x="265" y="60" text-anchor="middle" data-i18n="layer.l2">L2 sampling</text><text class="t2 sm" x="265" y="75" text-anchor="middle" data-i18n="ly.l2">draw, label, transport</text>
 <rect class="node" x="360" y="40" width="150" height="44" rx="2"/><text class="b" x="435" y="60" text-anchor="middle" data-i18n="layer.l3">L3 analysis</text><text class="t2 sm" x="435" y="75" text-anchor="middle" data-i18n="ly.l3">queue, QC, runs</text>
 <path class="edge" d="M170 62H188M340 62H358" marker-end="url(#ar4)"/>
@@ -476,7 +499,7 @@
 <path class="edge" d="M70 154V182M186 154V182M302 154V182" marker-end="url(#ar4)"/>
 <rect class="node" x="390" y="184" width="136" height="44" rx="2"/><text class="b" x="458" y="204" text-anchor="middle" data-i18n="layer.l5">L5 use</text><text class="t2 sm" x="458" y="219" text-anchor="middle" data-i18n="ly.l5">queries, decisions</text>
 <path class="edge" d="M352 206H388" marker-end="url(#ar4)"/>
-<rect class="node box-ok" x="580" y="90" width="170" height="64" rx="2"/><text class="b" x="665" y="116" text-anchor="middle" data-i18n="ly.eval">Evaluator</text><text class="t2 sm" x="665" y="134" text-anchor="middle" data-i18n="ly.evals">scores records against truth</text>
+<rect class="node key" x="580" y="90" width="170" height="64" rx="2"/><text class="b" x="665" y="116" text-anchor="middle" data-i18n="ly.eval">Evaluator</text><text class="t2 sm" x="665" y="134" text-anchor="middle" data-i18n="ly.evals">scores records against truth</text>
 <path class="edge dash" d="M526 62H640V88" marker-end="url(#ar4)"/><path class="edge dash" d="M526 206H665V156" marker-end="url(#ar4)"/>
 <text class="t2 sm" x="6" y="256" data-i18n="ly.rule">Recorders and L5 never read the truth world.</text>
 </svg></div>
@@ -488,40 +511,47 @@
 <li data-i18n="m.o3" data-src="A103">Stochastic comparisons run over at least 20 seeds and are reported as a spread across seeds, without confidence intervals. The minimum is a threshold of the design and proves nothing about statistical sufficiency. The comparisons are never gated, and no test requires that one architecture wins.</li>
 <li data-i18n="m.o4" data-src="A100">Online sensor series are recorded at a 60 s cadence in the truth world.</li>
 </ul>
-<h3 data-i18n="m.h3a">Profiles: named bundles, graded by their weakest part</h3>
+</details>
+<details id="profiles">
+<summary><h3 data-i18n="m.h3a">Profiles: named bundles, graded by their weakest part</h3></summary>
 <p data-i18n="m.pr.lead">Bioreactor type, analyzer type and staff proficiency each change how data is recorded. Each is a named bundle of sourced and assumed parts, and a bundle takes the grade of its weakest component.</p>
 <p class="scroll-hint" aria-hidden="true" data-i18n="ui.scroll">scroll sideways &rarr;</p>
 <div tabindex="0" class="tablewrap" role="region" aria-labelledby="cap-m-pr-cap"><table>
 <caption id="cap-m-pr-cap" data-i18n="m.pr.cap">Profiles (default first)</caption>
 <thead><tr><th data-i18n="m.pr.h1">Profile</th><th data-i18n="m.pr.h2">What it changes</th><th data-i18n="m.pr.h3">Bundle grade</th></tr></thead>
 <tbody>
-<tr><th scope="row" lang="en">bench_manual</th><td data-i18n="m.pr.b1">operator draws into a closed container or syringe; the sample is a negligible share of the culture</td><td data-src="A067" data-provisional-refs="A067" data-status="provisional"><span data-i18n="m.pr.bg">bundle</span></td></tr>
-<tr><th scope="row" lang="en">micro_mini_parallel</th><td data-i18n="m.pr.b2" data-src="A112 A114">a liquid handler draws into a cup; a 600 &micro;L sample is a burden for daily sampling of micro-scale vessels; one mini-scale system has a working volume of 100 to 250 mL</td><td data-src="A065 A066" data-provisional-refs="A065 A066" data-status="provisional"><span data-i18n="m.pr.bg">bundle</span></td></tr>
-<tr><th scope="row" lang="en">pilot</th><td data-i18n="m.pr.b3">sterile syringe from a sampling line; the size class boundary and purge volumes are assumptions</td><td data-src="A068" data-provisional-refs="A068" data-status="provisional"><span data-i18n="m.pr.bg">bundle</span></td></tr>
-<tr><th scope="row" lang="en">allinone_atline</th><td data-i18n="m.pr.a1" data-src="S001">one queue, one file, one clock: 16 analytes in 4.5 min from 275 &micro;L</td><td data-src="A069" data-provisional-refs="A069" data-status="provisional"><span data-i18n="m.pr.bg">bundle</span></td></tr>
-<tr><th scope="row" lang="en">split_cellcounter_metabolite</th><td data-i18n="m.pr.a2">two queues and two visits; the two results can be measured at different times and carry different clocks</td><td data-src="A070" data-provisional-refs="A070" data-status="provisional"><span data-i18n="m.pr.bg">bundle</span></td></tr>
-<tr><th scope="row" lang="en">hplc</th><td data-i18n="m.pr.a3">titer by HPLC; the shared column is the contested resource</td><td data-src="A071" data-provisional-refs="A071" data-status="provisional"><span data-i18n="m.pr.bg">bundle</span></td></tr>
-<tr><th scope="row" lang="en">experienced</th><td data-i18n="m.pr.s1">label and count error rates borrowed from clinical and bead studies</td><td data-src="A072" data-provisional-refs="A072" data-status="provisional"><span data-i18n="m.pr.bg">bundle</span></td></tr>
-<tr><th scope="row" lang="en">trainee</th><td data-i18n="m.pr.s2">every multiplier is an assumption; evidence on the effect of training could not be established</td><td data-src="A073" data-provisional-refs="A073" data-status="provisional"><span data-i18n="m.pr.bg">bundle</span></td></tr>
+<tr><th scope="row" class="mono" lang="en">bench_manual</th><td data-i18n="m.pr.b1">operator draws into a closed container or syringe; the sample is a negligible share of the culture</td><td data-src="A067" data-provisional-refs="A067" data-status="provisional"><span data-i18n="m.pr.bg">bundle</span></td></tr>
+<tr><th scope="row" class="mono" lang="en">micro_mini_parallel</th><td data-i18n="m.pr.b2" data-src="A112 A114">a liquid handler draws into a cup; a 600 &micro;L sample is a burden for daily sampling of micro-scale vessels; one mini-scale system has a working volume of 100 to 250 mL</td><td data-src="A065 A066" data-provisional-refs="A065 A066" data-status="provisional"><span data-i18n="m.pr.bg">bundle</span></td></tr>
+<tr><th scope="row" class="mono" lang="en">pilot</th><td data-i18n="m.pr.b3">sterile syringe from a sampling line; the size class boundary and purge volumes are assumptions</td><td data-src="A068" data-provisional-refs="A068" data-status="provisional"><span data-i18n="m.pr.bg">bundle</span></td></tr>
+<tr><th scope="row" class="mono" lang="en">allinone_atline</th><td data-i18n="m.pr.a1" data-src="S001">one queue, one file, one clock: 16 analytes in 4.5 min from 275 &micro;L</td><td data-src="A069" data-provisional-refs="A069" data-status="provisional"><span data-i18n="m.pr.bg">bundle</span></td></tr>
+<tr><th scope="row" class="mono" lang="en">split_cellcounter_metabolite</th><td data-i18n="m.pr.a2">two queues and two visits; the two results can be measured at different times and carry different clocks</td><td data-src="A070" data-provisional-refs="A070" data-status="provisional"><span data-i18n="m.pr.bg">bundle</span></td></tr>
+<tr><th scope="row" class="mono" lang="en">hplc</th><td data-i18n="m.pr.a3">titer by HPLC; the shared column is the contested resource</td><td data-src="A071" data-provisional-refs="A071" data-status="provisional"><span data-i18n="m.pr.bg">bundle</span></td></tr>
+<tr><th scope="row" class="mono" lang="en">experienced</th><td data-i18n="m.pr.s1">label and count error rates borrowed from clinical and bead studies</td><td data-src="A072" data-provisional-refs="A072" data-status="provisional"><span data-i18n="m.pr.bg">bundle</span></td></tr>
+<tr><th scope="row" class="mono" lang="en">trainee</th><td data-i18n="m.pr.s2">every multiplier is an assumption; evidence on the effect of training could not be established</td><td data-src="A073" data-provisional-refs="A073" data-status="provisional"><span data-i18n="m.pr.bg">bundle</span></td></tr>
 </tbody></table></div>
-<h3 data-i18n="m.h3b">Scenario catalogue</h3>
+</details>
+<details id="scenarios">
+<summary><h3 data-i18n="m.h3b">Scenario catalogue</h3></summary>
 <div tabindex="0" class="tablewrap" role="region" aria-labelledby="cap-m-sc-cap"><table class="sc">
 <caption id="cap-m-sc-cap" data-i18n="m.sc.cap">Each scenario asks one question; this page states no result for any of them</caption>
 <thead><tr><th>ID</th><th data-i18n="m.sc.q">Question</th><th data-i18n="m.sc.s">Session</th></tr></thead>
 <tbody>
-<tr><td>SC1</td><td data-i18n="m.sc1">What disappears on an ordinary day?</td><td>S2</td></tr>
-<tr><td>SC2</td><td data-i18n="m.sc2">Why wait when mean utilisation is low?</td><td>S1</td></tr>
-<tr><td>SC3</td><td data-i18n="m.sc3">Which timestamp should the join use?</td><td>S2</td></tr>
-<tr><td>SC4</td><td data-i18n="m.sc4">When does an instrument effect look like a process effect?</td><td>S2</td></tr>
-<tr><td>SC5</td><td data-i18n="m.sc5">Whom does the priority rule hand the cost when one analyzer is down?</td><td>S1</td></tr>
-<tr><td>SC6</td><td data-i18n="m.sc6">What if one clock is wrong?</td><td>S2</td></tr>
-<tr><td>SC7</td><td data-i18n="m.sc7">How are reruns and dilutions recorded?</td><td>S2</td></tr>
-<tr><td>SC8</td><td data-i18n="m.sc8">How does a record error reach control?</td><td>S2</td></tr>
-<tr><td>SC9</td><td data-i18n="m.sc9">What if the context unit is not the batch?</td><td>S4</td></tr>
-<tr><td>SC10</td><td data-i18n="m.sc10">What happens at merges across batch boundaries?</td><td>S4</td></tr>
-<tr><td>SC11</td><td data-i18n="m.sc11">Same model, different control strength?</td><td>S3</td></tr>
+<tr><td class="mono">SC1</td><td data-i18n="m.sc1">What disappears on an ordinary day?</td><td>S2</td></tr>
+<tr><td class="mono">SC2</td><td data-i18n="m.sc2">Why wait when mean utilisation is low?</td><td>S1</td></tr>
+<tr><td class="mono">SC3</td><td data-i18n="m.sc3">Which timestamp should the join use?</td><td>S2</td></tr>
+<tr><td class="mono">SC4</td><td data-i18n="m.sc4">When does an instrument effect look like a process effect?</td><td>S2</td></tr>
+<tr><td class="mono">SC5</td><td data-i18n="m.sc5">Whom does the priority rule hand the cost when one analyzer is down?</td><td>S1</td></tr>
+<tr><td class="mono">SC6</td><td data-i18n="m.sc6">What if one clock is wrong?</td><td>S2</td></tr>
+<tr><td class="mono">SC7</td><td data-i18n="m.sc7">How are reruns and dilutions recorded?</td><td>S2</td></tr>
+<tr><td class="mono">SC8</td><td data-i18n="m.sc8">How does a record error reach control?</td><td>S2</td></tr>
+<tr><td class="mono">SC9</td><td data-i18n="m.sc9">What if the context unit is not the batch?</td><td>S4</td></tr>
+<tr><td class="mono">SC10</td><td data-i18n="m.sc10">What happens at merges across batch boundaries?</td><td>S4</td></tr>
+<tr><td class="mono">SC11</td><td data-i18n="m.sc11">Same model, different control strength?</td><td>S3</td></tr>
 </tbody></table></div>
-<h3 id="grade-heading" data-i18n="m.h3c">How numbers are graded and verified</h3>
+</details>
+<details id="grading">
+<summary><h3 id="grade-heading" data-i18n="m.h3c">How numbers are graded and verified</h3></summary>
+<p><b data-i18n="p.k.read">How to read a figure</b> (<span data-i18n="fig.grade">id, grade</span>): <span data-i18n="p.k.readd">every figure carries a ledger id and a grade: sourced, proxy, derived or assumed. The word provisional after an id marks a provisional figure.</span></p>
 <div tabindex="0" class="tablewrap" role="region" aria-labelledby="grade-heading"><table>
 <thead><tr><th data-i18n="m.g.h1">Grade</th><th data-i18n="m.g.h2">Meaning</th></tr></thead>
 <tbody>
@@ -535,14 +565,16 @@
 <li data-i18n="m.v2">A source is verified at one of three levels: seen as an excerpt, read by the research executor, or re-read by the orchestrator. This page cites only the re-read sources without a label. Anything else is marked <b>provisional</b>.</li>
 <li data-i18n="m.v3">The engine gate is structural: hand-calculated fixtures, a queueing check against analytic waiting times, and a forced-error fixture for every flag. Orderings between architectures are reported, never asserted.</li>
 </ul>
-<h3 data-i18n="m.h3d">Sources cited without a provisional label</h3>
+</details>
+<details id="sources">
+<summary><h3 data-i18n="m.h3d">Sources cited without a provisional label</h3></summary>
 <ul class="sources">
 <!--SOURCES-->
 </ul>
-<footer class="foot">
-<p data-i18n="m.ai">Built with AI coding tools. Design decisions are recorded as ADRs and accepted by the author in the author's own commits.</p>
+</details>
+<details id="built">
+<summary><h3 data-i18n="f.built">How it was built, and what exists</h3></summary>
 <p data-i18n="m.sql">The database schema, four SQL queries and a SimPy core loop were written by AI from the specification, without reading the engine's source. The author did not write them. Tests measure how far they agree with the TypeScript engine; they are a second implementation that does not copy the engine's code, and they are not independent of the model family that wrote the specification.</p>
-<p data-i18n="m.lic">Code: MIT licence. Text and figures: CC BY 4.0.</p>
 <p data-i18n="m.plant">The plant in the lab is a scene you can walk through. The clock plays, pauses, speeds up and moves to any instant of the run. Each data architecture has a record hall whose shelves hold a card for each sample that record keeps. On request a view shows what the simulation knows and no record can hold, marked as the simulation's own view. Operator actions, such as adding a feed or taking an analyzer down, rerun the plant, and a card or a reactor links to the Lineage and Results screens. A short guided scene follows one sample that was drawn before a feed and measured after it. The Break-out cases in the plant exist in the local build only.</p>
 <p data-i18n="m.rst">Where it stands: S0 to S3 are built, S4 and S5 are not built yet.</p>
 <ol class="road" aria-label="Roadmap" data-i18n-aria="m.road">
@@ -554,9 +586,18 @@
 <li><b>S5</b> <span data-i18n="m.r5">release and write-up</span></li>
 </ol>
 <p data-i18n="m.ext">Break-out events such as a contamination or sterility failure, with the investigation walk-back to the batches that shared a lot or an equipment item, are built (S3). The lab's Break-out screen and the Break-out cases in the plant are held back in the public build until the sources behind them are re-read. In that screen a hold is a state of the record and stops no culture. Its containment figures show the effect of tracking and holding on the record, and its confirming tests are judged by coverage, not by a sensitivity. Per-reactor cell-line profiles and operating-mode changes such as batch, fed-batch and perfusion (S4) are designed but not built yet.</p>
-<p><a id="repo-link" href="https://github.com/jin-wolee/LS_Bioprocess" rel="noopener" data-i18n="m.repo">Source code on GitHub</a></p>
-</footer>
-</div>
+</details>
 </section>
 </main>
+<footer class="foot">
+<div class="display" role="group" aria-labelledby="h-display">
+<p id="h-display" data-i18n="ui.display">Display</p>
+<label><span data-i18n="ui.theme">Theme</span> <select id="theme-select"><option value="auto" data-i18n="ui.t.auto">Auto</option><option value="light" data-i18n="ui.t.light">Light</option><option value="dark" data-i18n="ui.t.dark">Dark</option><option value="neon" data-i18n="ui.t.neon">Neon</option></select></label>
+<button class="btn" id="story-toggle" type="button" aria-pressed="false" aria-describedby="story-note"><span data-i18n="ui.story">Story mode</span>: <span class="st-off" data-i18n="ui.off">off</span><span class="st-on" data-i18n="ui.on">on</span></button>
+<p id="story-note" data-i18n="ui.story.note" hidden>Story mode is unavailable while reduced motion is on.</p>
+</div>
+<p data-i18n="m.ai">Built with AI coding tools. Design decisions are recorded as ADRs and accepted by the author in the author's own commits.</p>
+<p data-i18n="m.lic">Code: MIT licence. Text and figures: CC BY 4.0.</p>
+<p><a id="repo-link" href="https://github.com/jin-wolee/LS_Bioprocess" rel="noopener" data-i18n="m.repo">Source code on GitHub</a></p>
+</footer>
 </div>

@@ -22,10 +22,29 @@
   }
   themeSel.addEventListener('change', function () { applyTheme(themeSel.value); store.set('theme', themeSel.value); });
 
+  /* source references: the ids of each data-src and its weakest grade as small text, at the end of the caption when the element has one; "provisional" follows the very id it is about */
+  function clearRefs() { $$('.ref').forEach(function (x) { x.previousSibling.remove(); x.remove(); }); } /* the space before it goes with it */
+  function showRefs(l) {
+    clearRefs();
+    var end = l === 'ko' ? '-ko' : '';
+    $$('[data-src]:not(.nochip)').forEach(function (el) {
+      var weak = (el.getAttribute('data-provisional-refs') || '').split(' '), ref = document.createElement('span');
+      ref.className = 'ref';
+      ref.innerHTML = el.getAttribute('data-src').split(' ').map(function (id) {
+        return '<span><span class="mono">' + id + '</span>' + (weak.indexOf(id) >= 0 ? ' <span class="pv">' + el.getAttribute('data-pv' + end) + '</span>' : '') + '</span>';
+      }).concat(el.getAttribute('data-gl' + end) || []).join(', ');
+      var host = $('figcaption, caption', el) || el;
+      host.appendChild(document.createTextNode(' '));
+      host.appendChild(ref);
+    });
+    root.setAttribute('data-refs', '');
+  }
+
   /* language: English is in the markup; Korean comes from the dictionary */
   function applyLang(l) {
     l = l === 'ko' ? 'ko' : 'en';
     root.setAttribute('lang', l);
+    clearRefs(); /* so that the English kept below is the text alone */
     $$('[data-i18n]').forEach(function (el) {
       if (el.getAttribute('data-en') === null) el.setAttribute('data-en', el.innerHTML);
       var k = el.getAttribute('data-i18n');
@@ -41,14 +60,16 @@
       var k = el.getAttribute('data-i18n-alt');
       el.setAttribute('alt', (l === 'ko' && KO[k] != null) ? KO[k] : el.getAttribute('data-en-alt'));
     });
+    showRefs(l);
     store.set('lang', l);
   }
   $('#lang-toggle').addEventListener('click', function () { applyLang(root.getAttribute('lang') === 'ko' ? 'en' : 'ko'); });
 
-  /* story mode: highlights the active step of the timeline and lineage figures while scrolling */
+  /* story mode: highlights the active step of the timeline and lineage figures while scrolling. The steps are in folds: turning it on opens them, turning it off closes the ones it opened */
   var storyBtn = $('#story-toggle');
   var storyNote = $('#story-note');
   var io = null;
+  var opened = [];
   function activate(li) {
     var scope = li.closest('[data-story-root]');
     if (!scope) return;
@@ -58,6 +79,8 @@
   }
   function stopStory() {
     if (io) { io.disconnect(); io = null; }
+    opened.forEach(function (d) { d.open = false; });
+    opened = [];
     $$('.is-active').forEach(function (x) { if (x.hasAttribute('data-step') || x.hasAttribute('data-step-li')) x.classList.remove('is-active'); });
   }
   function setStory(on) {
@@ -66,6 +89,8 @@
     stopStory();
     if (on) {
       root.setAttribute('data-story', 'on');
+      opened = $$('details').filter(function (d) { return !d.open && $('[data-step-li]', d); });
+      opened.forEach(function (d) { d.open = true; });
       $$('[data-story-root]').forEach(function (s) { var first = $('[data-step-li]', s); if (first) activate(first); });
       io = new IntersectionObserver(function (entries) {
         entries.forEach(function (e) { if (e.isIntersecting) activate(e.target); });
@@ -86,43 +111,34 @@
 
   /* timeline: move measured_at, see which state each join attaches */
   var slider = $('#timeline-slider');
-  var DRAW = 520, FEED = 540, RUN = 4.5, SLA = 30, TESTED = 55; /* minutes since midnight and minutes */
+  var AXIS = 510, DRAW = 520, FEED = 540, SHOWN = 565, RUN = 4.5, SLA = 30, TESTED = 55; /* minutes since midnight and minutes */
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function clock(m) { return pad(Math.floor(m / 60)) + ':' + pad(Math.floor(m % 60)); }
   function clockS(m) { var s = Math.round(m * 60); return pad(Math.floor(s / 3600)) + ':' + pad(Math.floor((s % 3600) / 60)) + ':' + pad(s % 60); }
-  function xOf(m) { return 150 + (m - 510) * 5; }
   function updateTimeline() {
     var m = +slider.value, runStart = m - RUN, hold = runStart - DRAW;
-    var gap = m >= FEED, xm = xOf(m);
-    var state = gap ? 'gap' : 'agree';
-    var holdState = hold > TESTED ? 'over55' : (hold > SLA ? 'over30' : 'within');
+    var state = m >= FEED ? 'gap' : 'agree';
     $('#tl-out').textContent = clock(m);
     slider.setAttribute('aria-valuetext', clock(m));
     $('#r-meas').textContent = clock(m);
     $('#r-run').textContent = clockS(runStart);
     $('#r-span').textContent = Math.round(m - DRAW) + ' min';
     $('#r-hold').textContent = hold.toFixed(1) + ' min';
-    var jr = $('#join-result'), svg = $('#tl-svg');
-    jr.setAttribute('data-state', state); jr.setAttribute('data-hold', holdState); svg.setAttribute('data-state', state);
-    $('#tl-meas').setAttribute('transform', 'translate(' + (xm - 425) + ' 0)');
-    $('#tl-join2').setAttribute('transform', 'translate(' + (xm - 425) + ' 0)');
-    var lbl = $('#tl-meas-lbl'), lt = $('#tl-meas-t'), lx = xm > 600 ? 417 : 433;
-    lt.textContent = clock(m);
-    lbl.setAttribute('x', lx); lt.setAttribute('x', lx);
-    lbl.setAttribute('text-anchor', xm > 600 ? 'end' : 'start');
-    $('#tl-run').setAttribute('x', xm - RUN * 5);
-    var wait = $('#tl-wait');
-    wait.setAttribute('width', Math.max(0, xm - RUN * 5 - xOf(DRAW)));
-    var flip = xm > 230; /* label sits left of the line so it stays inside the scrolled view */
-    $$('#tl-svg .j2').forEach(function (t) { t.setAttribute('text-anchor', flip ? 'end' : 'start'); t.setAttribute('x', flip ? 419 : 431); });
+    $$('#timeline, #join-result, #readings').forEach(function (x) { x.setAttribute('data-state', state); });
+    $('#readings').setAttribute('data-hold', hold > TESTED ? 'over55' : (hold > SLA ? 'over30' : 'within'));
+    $$('svg.tl').forEach(function (svg) { /* the wide and the narrow drawing: minute m is at x0 + (m - 08:30) * k, and the markup draws the measurement at SHOWN */
+      var x0 = +svg.getAttribute('data-x0'), k = +svg.getAttribute('data-k'), x = x0 + (m - AXIS) * k;
+      $$('.tl-move', svg).forEach(function (g) { g.setAttribute('transform', 'translate(' + (m - SHOWN) * k + ' 0)'); });
+      $$('.tl-clock', svg).forEach(function (c) { c.textContent = clock(m); });
+      $('.tl-wait', svg).setAttribute('width', (runStart - DRAW) * k);
+      $$('[data-at]', svg).forEach(function (t) { /* near the right end a label stands before its line, so that it stays inside the drawing */
+        var before = x > +t.getAttribute('data-at');
+        t.setAttribute('text-anchor', before ? 'end' : 'start');
+        t.setAttribute('x', t.getAttribute(before ? 'data-before' : 'data-after'));
+      });
+    });
   }
-  function followMarker() { /* on narrow screens keep the moving measured_at marker and its label inside the scrolled view */
-    var fs = $('#tl-svg').closest('.fig-scroll');
-    if (!fs || fs.scrollWidth <= fs.clientWidth + 1) return;
-    var k = fs.scrollWidth / 780, viewW = fs.clientWidth / k, xm = xOf(+slider.value);
-    fs.scrollLeft = Math.max(0, xm + 120 - viewW) * k;
-  }
-  slider.addEventListener('input', function () { updateTimeline(); followMarker(); });
+  slider.addEventListener('input', updateTimeline);
 
   /* architectures: the flags drive the outcome matrix (a design hypothesis, not a result); material_lot_links and equipment_links drive no row of it, they act only with a contamination event, and derivation_links drives none either, it acts only when harvests are pooled */
   var FLAGS = ['system_issued_id', 'two_clocks', 'available_at', 'instrument_state_snapshot', 'append_only_versions', 'write_time_keys', 'ingest_idempotency', 'audit_trail', 'material_lot_links', 'equipment_links', 'derivation_links'];
@@ -157,6 +173,7 @@
     var match = 'custom';
     Object.keys(PRESETS).forEach(function (p) { if (PRESETS[p].slice().sort().join(',') === current) match = p; });
     $('#preset-readout').setAttribute('data-now', match);
+    if (match !== 'custom') $('#rec-table').setAttribute('data-now', match); /* the record of the preset is marked in the table of the one sample; a set of flags of the reader's own has no column there */
     $$('#flag-presets [data-preset]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-preset') === match ? 'true' : 'false'); });
   }
   $$('#flag-toggles input[type=checkbox]').forEach(function (cb) { cb.addEventListener('change', updateMatrix); });
@@ -176,15 +193,15 @@
     });
   }
   window.addEventListener('resize', checkOverflow);
+  document.addEventListener('toggle', checkOverflow, true); /* what a fold holds has no width until it is open (the event does not bubble) */
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(checkOverflow);
 
   /* start-up: saved preferences, then the first paint of the interactive parts */
   applyTheme(store.get('theme') || 'auto');
-  if (store.get('lang') === 'ko') applyLang('ko');
+  if (store.get('lang') === 'ko') applyLang('ko'); else showRefs('en');
   syncMotion();
   if (!reduced.matches && store.get('story') === 'on') setStory(true);
   updateTimeline();
   updateMatrix();
   checkOverflow();
-  followMarker();
 })();

@@ -126,6 +126,12 @@ def apply_state(page, theme: str, lang: str, story: bool = False) -> list[str]:
     return problems
 
 
+def open_folds(page) -> None:
+    """Open every fold (`<details>`), so that a sweep sees what a reader who opens them all sees. Opening them by keyboard is a check of its own (qa_explainer.py `folds`)."""
+    page.evaluate("document.querySelectorAll('details').forEach(d => { d.open = true; })")
+    page.wait_for_timeout(60)
+
+
 def first_line(e: Exception) -> str:
     return f"{type(e).__name__}: {str(e).strip().splitlines()[0] if str(e).strip() else ''}"
 
@@ -151,12 +157,13 @@ def check_timeline(browser, url) -> Result:
     distinct = len({s["text"] for s in seen})
     weak = " (weak: fell back to the whole #timeline section)" if used == "#timeline" else ""
     detail = (f"{distinct} distinct texts over {len(values)} positions via {used}{weak}; "
-              f"before='{seen[0]['text'][:70]}' after='{seen[-1]['text'][:70]}'")
+              f"before='...{seen[0]['text'][-70:]}' after='...{seen[-1]['text'][-70:]}'")
     return Result("timeline", distinct > 1, detail, {"selector": used, "samples": seen})
 
 
 def check_flags(browser, url) -> Result:
     with open_page(browser, url) as (page, _):
+        open_folds(page)
         boxes = page.locator(FLAGS)
         names = page.eval_on_selector_all(FLAGS, "els => els.map((e, i) => e.id || '#' + i)")
         changed, unchanged = [], []
@@ -183,10 +190,13 @@ def check_keyboard(browser, url) -> Result:
     with open_page(browser, url) as (page, _):
         base = page.evaluate("sels => {" + RING_JS + " const m = {}; for (const s of sels) for (const el of document.querySelectorAll(s))"
                              " m[keyOf(sels, el)] = ring(el); return m; }", CONTROLS)
-        reached, tabs = {}, 0
+        reached, tabs, folds = {}, 0, 0
         while len(reached) < len(base) and tabs < 400:
             page.keyboard.press("Tab")
             tabs += 1
+            if page.evaluate("() => { const e = document.activeElement; return !!e && e.tagName === 'SUMMARY' && !e.parentElement.open; }"):
+                page.keyboard.press("Enter")  # a control in a fold is reached by a reader who opens the fold on the way
+                folds += 1
             hit = page.evaluate("sels => {" + RING_JS + " const el = document.activeElement; const k = el ? keyOf(sels, el) : null;"
                                 " return k ? [k, ring(el)] : null; }", CONTROLS)
             if hit and hit[0] not in reached:
@@ -194,7 +204,7 @@ def check_keyboard(browser, url) -> Result:
                 reached[hit[0]] = page.evaluate("() => {" + RING_JS + " return ring(document.activeElement); }")
     missing = [k for k in base if k not in reached]
     flat = [k for k, style in reached.items() if style == base[k]]
-    detail = f"{len(reached)}/{len(base)} controls reached in {tabs} Tabs"
+    detail = f"{len(reached)}/{len(base)} controls reached in {tabs} Tabs" + (f", {folds} folds opened on the way" if folds else "")
     if missing:
         detail += f"; not reachable: {', '.join(missing)}"
     if flat:
@@ -208,7 +218,9 @@ def check_size(page_file: Path) -> Result:
 
 
 def check_ko(browser, url) -> Result:
-    text_js = "() => Object.fromEntries([...document.querySelectorAll('[data-i18n]')].map(e => [e.dataset.i18n, e.textContent.trim()]))"
+    # a source reference (.ref) is left out: its words are written by the script, and one word of it in Korean must not hide a sentence left in English
+    text_js = ("() => Object.fromEntries([...document.querySelectorAll('[data-i18n]')].map(e => { const c = e.cloneNode(true); c.querySelectorAll('.ref').forEach(r => r.remove());"
+               " return [e.dataset.i18n, c.textContent.trim()]; }))")
     with open_page(browser, url) as (page, _):
         apply_state(page, "light", "en")
         en = page.evaluate(text_js)
@@ -282,6 +294,7 @@ def check_clipping(browser, url) -> Result:
     offenders, checked = [], 0
     for vp, size in VIEWPORTS.items():
         with open_page(browser, url, size) as (page, _):
+            open_folds(page)
             page.evaluate("document.fonts.ready")
             page.wait_for_timeout(300)
             cands = page.evaluate(CLIP_JS)

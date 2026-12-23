@@ -1,8 +1,8 @@
-"""What a first visit to the explainer leads to (P11, an outside review the author shared on 2026-11-04: the strength reaches a first visitor too slowly): the call to action follows one sample into the
-plant, the case the page makes is said in one sentence above the figure of the three moments, and the footer links to the source code instead of a placeholder.
+"""What a first visit to the explainer leads to (P11, an outside review the author shared on 2026-11-04; item 10 of the review of 2026-12-15): three doors under the opening, the first of them to one sample, the case the
+page makes said in one sentence, and a footer that links to the source code instead of a placeholder.
 
 The expected texts are typed by hand from the brief, not read from the page. The numbers rule (invariant 3) is in tests/test_explainer_numbers.py: the case sentence holds no digit, so it needs no ledger
-id, and the Korean may not add one. The header's link to the lab and the other addresses of the page are in tests/test_site_links.py, the first screen's headline, picture and phone header in
+id, and the Korean may not add one. The header's link to the lab and the other addresses of the page are in tests/test_site_links.py, the query of the first door in tests/test_explainer_rework.py, the first screen in
 tests/test_explainer_first_screen.py, and the status note's promises in tests/test_status_line.py. The link to github.com is a link the reader follows, never a request the page makes (the origin rule of
 qa_infographic.py `origin` and qa_site.py `infographic_origin` count requests, and the page makes none there).
 """
@@ -24,7 +24,8 @@ REPO_URL = "https://github.com/jin-wolee/LS_Bioprocess"
 FOOTER_EN = "Source code on GitHub"
 FOOTER_KO = "GitHub에서 소스 코드 보기"
 FOLLOW_EN, FOLLOW_KO = "Follow one sample", "시료 하나 따라가기"
-LAB_EN, LAB_KO = "or open the lab", "랩 홈으로"
+RECORDS_EN, RECORDS_KO = "Compare the records", "기록 비교하기"
+PLANT_EN, PLANT_KO = "Walk the plant", "플랜트 걸어 다니기"
 CASE_EN = "Join a result to the process by the time it was measured, and a sample drawn before a feed lands on the post-feed state it never saw."
 CASE_KO = "결과를 측정 시각으로 공정에 붙이면, 피드 전에 채취한 시료가 자신이 보지 못한 피드 이후 상태에 놓입니다."
 
@@ -87,35 +88,34 @@ def test_the_link_to_github_is_an_anchor_the_reader_follows_and_not_a_resource_t
         assert re.findall(r'href="(https://github\.com[^"]*)"', html) == [REPO_URL]
 
 
-# ---- the call to action ------------------------------------------------------------------------------
+# ---- the doors ----------------------------------------------------------------------------------------
 
 
-def test_the_large_button_follows_one_sample_into_the_plant_and_the_small_link_beside_it_still_opens_the_lab():
+def test_the_three_doors_are_plain_links_to_routes_of_the_lab_with_their_texts_in_both_languages():
+    # they take the place of the large button into the plant and the small link to the lab beside it (P11): a first visit starts with one sample
+    want = {"door-sample": ("lab/#/lineage?", "p.cta.follow", FOLLOW_EN, FOLLOW_KO), "door-records": ("lab/#/home", "d.records", RECORDS_EN, RECORDS_KO), "door-plant": ("lab/#/plant", "d.plant", PLANT_EN, PLANT_KO)}
     for html in (source(), page()):
-        row = re.search(r'<p class="cta-row">(.*?)</p>', html, re.S).group(1)
-        follow, lab = anchor(row, "hero-follow"), anchor(row, "hero-lab")
-        assert row.index('id="hero-follow"') < row.index('id="hero-lab"'), "the button comes first, the text link beside it"
-        assert attr(follow.group(1), "href") == "lab/#/plant" and attr(follow.group(1), "data-i18n") == "p.cta.follow" and follow.group(2) == FOLLOW_EN
-        assert re.search(r"\bbtn\b", attr(follow.group(1), "class")) and re.search(r"\bcta\b", attr(follow.group(1), "class"))
-        assert attr(lab.group(1), "href") == "lab/" and attr(lab.group(1), "data-i18n") == "p.cta.lab" and lab.group(2) == LAB_EN
-        assert "btn" not in (attr(lab.group(1), "class") or ""), "the link to the lab is the smaller one"
-        for a in (follow, lab):
-            assert "target=" not in a.group(1)
-    ko = dictionary()
-    assert korean(ko, "p.cta.follow") == FOLLOW_KO and korean(ko, "p.cta.lab") == LAB_KO
-    assert f'"p.cta.follow": "{FOLLOW_KO}"' in page() and f'"p.cta.lab": "{LAB_KO}"' in page()
+        at = [html.index(f'id="{ident}"') for ident in want]
+        assert at == sorted(at)
+        for ident, (href, key, en, _) in want.items():
+            m = anchor(html, ident)
+            assert attr(m.group(1), "href").startswith(href) and attr(m.group(1), "data-i18n") == key and m.group(2) == en
+            assert attr(m.group(1), "class") is None and "target=" not in m.group(1), "a plain text link"
+        assert 'id="hero-follow"' not in html and 'id="hero-lab"' not in html
+    for _, key, _, ko in want.values():
+        assert korean(dictionary(), key) == ko and f'"{key}": "{ko}"' in page()
 
 
-def test_the_header_link_is_as_it_was_and_the_button_no_longer_reads_open_the_lab():
+def test_the_header_link_is_as_it_was_and_no_door_reads_open_the_lab():
     for html in (source(), page()):
         header = anchor(html, "lab-link")
         assert attr(header.group(1), "href") == "lab/" and attr(header.group(1), "data-i18n") == "ui.lab" and header.group(2) == "Open the lab"
-        assert anchor(html, "hero-follow").group(2) != "Open the lab"
+        assert "Open the lab" not in [anchor(html, d).group(2) for d in ("door-sample", "door-records", "door-plant")]
     assert korean(dictionary(), "ui.lab") == "랩 열기"
 
 
-def test_the_texts_of_the_call_to_action_hold_no_digit():
-    assert not re.search(r"\d", FOLLOW_EN + FOLLOW_KO + LAB_EN + LAB_KO + FOOTER_EN + FOOTER_KO)
+def test_the_texts_of_the_doors_hold_no_digit():
+    assert not re.search(r"\d", FOLLOW_EN + FOLLOW_KO + RECORDS_EN + RECORDS_KO + PLANT_EN + PLANT_KO + FOOTER_EN + FOOTER_KO)
 
 
 # ---- the case at the centre ----------------------------------------------------------------------------
@@ -144,14 +144,14 @@ def test_the_case_names_the_wrong_clock_and_the_state_the_sample_never_saw():
     assert "측정 시각" in CASE_KO and "피드 전에 채취한 시료" in CASE_KO and "보지 못한 피드 이후 상태" in CASE_KO
 
 
-def test_the_case_sits_under_the_hero_directly_above_the_figure_of_the_three_moments_and_the_status_note_comes_after_the_figure():
+def test_the_case_opens_the_section_on_what_the_gap_costs_and_the_figure_of_the_three_moments_is_in_the_fold_of_the_steps():
+    # the two readings under the timeline say the case for the example, so the general sentence leads the section about its cost
     for html in (source(), page()):
-        first = html[html.index('<section id="premise"'):html.index("</section>", html.index('<section id="premise"'))]
-        order = [first.index(t) for t in ('<div class="hero">', '<figure class="hero-pic">', '<p class="case"', '<figure class="fig"', '<div class="notice quiet"')]
-        assert order == sorted(order), order
-        between = first[first.index('<p class="case"'):first.index('<figure class="fig"')]
-        assert between.count("<") == 2, "nothing stands between the case and the figure"  # the p's own two tags
-        assert "One sample, three moments" in first[first.index('<figure class="fig"'):first.index('<div class="notice quiet"')]  # the figure the case stands above is the existing one
+        cost = html[html.index('<section id="cost"'):html.index("</section>", html.index('<section id="cost"'))]
+        between = cost[cost.index("</h2>") + 5:cost.index('<p data-i18n="p.case"')]
+        assert between.strip() == "", "the case is the first sentence under the heading"
+        steps = html[html.index('<details id="steps">'):html.index("</details>", html.index('<details id="steps">'))]
+        assert "One sample, three moments" in steps
 
 
 # ---- what a reader sees (headless Chromium; skipped where it is not installed) --------------------------
@@ -173,10 +173,10 @@ def browser():
 GEOMETRY = """() => {
   const r = s => { const b = document.querySelector(s).getBoundingClientRect(); return {top: b.top + scrollY, bottom: b.bottom + scrollY, left: b.left, right: b.right}; };
   const t = s => document.querySelector(s).textContent.trim();
-  const btn = r('#hero-follow'), alt = r('#hero-lab');
-  return {btn, alt, pic: r('.hero-pic'), caseBox: r('.case'), fig: r('#premise .fig'), notice: r('.notice.quiet'), innerH: innerHeight, innerW: innerWidth, scrollW: document.documentElement.scrollWidth,
-          btnHref: document.querySelector('#hero-follow').href, labHref: document.querySelector('#hero-lab').href, repoHref: document.querySelector('#repo-link').href,
-          texts: {follow: t('#hero-follow'), lab: t('#hero-lab'), case: t('.case'), repo: t('#repo-link')}};
+  const doors = ['#door-sample', '#door-records', '#door-plant'];
+  return {doors: doors.map(r), lines: doors.map(s => r(s + ' + p')), notice: r('.notice'), innerH: innerHeight, innerW: innerWidth, scrollW: document.documentElement.scrollWidth,
+          hrefs: doors.map(s => document.querySelector(s).href), labHref: document.querySelector('#lab-link').href, repoHref: document.querySelector('#repo-link').href,
+          texts: [...doors.map(t), t('[data-i18n="p.case"]'), t('#repo-link')]};
 }"""
 
 
@@ -197,21 +197,14 @@ def look(browser, size, lang):
 
 
 @pytest.mark.parametrize("size", [(1280, 800), (390, 844)])
-@pytest.mark.parametrize("lang, texts", [("en", (FOLLOW_EN, LAB_EN, CASE_EN, FOOTER_EN)), ("ko", (FOLLOW_KO, LAB_KO, CASE_KO, FOOTER_KO))])
-def test_a_reader_sees_the_button_the_link_the_case_and_the_footer_link_in_the_language_chosen(browser, size, lang, texts):
+@pytest.mark.parametrize("lang, texts", [("en", [FOLLOW_EN, RECORDS_EN, PLANT_EN, CASE_EN, FOOTER_EN]), ("ko", [FOLLOW_KO, RECORDS_KO, PLANT_KO, CASE_KO, FOOTER_KO])])
+def test_a_reader_sees_the_doors_the_case_and_the_footer_link_in_the_language_chosen(browser, size, lang, texts):
     g, url = look(browser, size, lang)
-    assert (g["texts"]["follow"], g["texts"]["lab"], g["texts"]["case"], g["texts"]["repo"]) == texts
-    assert g["btnHref"] == url + "lab/#/plant" and g["labHref"] == url + "lab/" and g["repoHref"] == REPO_URL
+    assert g["texts"] == texts
+    assert [h.split("?")[0] for h in g["hrefs"]] == [url + "lab/#/lineage", url + "lab/#/home", url + "lab/#/plant"]
+    assert g["labHref"] == url + "lab/" and g["repoHref"] == REPO_URL
     assert g["scrollW"] <= g["innerW"], "horizontal scroll"
-    assert g["btn"]["bottom"] <= g["innerH"], "the button is on the first screen"
-    assert g["btn"]["bottom"] - g["btn"]["top"] > g["alt"]["bottom"] - g["alt"]["top"], "the link to the lab is the smaller one"
-    assert g["alt"]["left"] >= g["btn"]["right"] - 1 or g["alt"]["top"] >= g["btn"]["bottom"] - 1, "the text link sits beside or under the button, never over it"
-    # the case under the hero, the figure directly under the case, the status note under the figure
-    assert g["pic"]["bottom"] <= g["caseBox"]["top"] + 1
-    assert g["caseBox"]["bottom"] <= g["fig"]["top"] + 1 and g["fig"]["top"] - g["caseBox"]["bottom"] < 80
-    assert g["fig"]["bottom"] <= g["notice"]["top"] + 1
-
-
-def test_at_1280_px_the_button_and_the_text_link_share_a_row(browser):
-    g, _ = look(browser, (1280, 800), "en")
-    assert abs(g["btn"]["top"] - g["alt"]["top"]) < 40 and g["alt"]["left"] > g["btn"]["right"]
+    # under the notice, one door under the other, each with its line directly below it
+    tops = [g["notice"]["bottom"], *(b["top"] for b in g["doors"])]
+    assert tops == sorted(tops)
+    assert all(0 <= line["top"] - door["bottom"] < 20 for door, line in zip(g["doors"], g["lines"])), (g["doors"], g["lines"])
