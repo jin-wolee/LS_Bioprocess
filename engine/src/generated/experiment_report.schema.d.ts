@@ -79,6 +79,28 @@ export interface ExperimentReport {
       median: number;
     }[];
   }[];
+  /**
+   * The comparison of two records seed by seed (docs/design/simulation_spec.md section 8, "Paired differences between two records"): one entry per pair of records. Reported, never gated.
+   */
+  paired_differences: {
+    /**
+     * The id of the record the difference is of: the preset of an ablation, or a later architecture of the run.
+     */
+    comparison: string;
+    /**
+     * The id of the record subtracted: the ablation, or the first architecture of the run.
+     */
+    baseline: string;
+    /**
+     * The unit of every number of the rows; never a relative change.
+     */
+    unit: "percentage points";
+    /**
+     * Seeds of the report.
+     */
+    n_seeds: number;
+    rows: PairedRow[];
+  }[];
 }
 export interface Row {
   /**
@@ -120,6 +142,57 @@ export interface Row {
   };
   /**
    * Why the row carries no number: null for a reported row; otherwise the reason of its status (for not_applicable the text of the case, for example no contrast in this scenario).
+   */
+  reason: string | null;
+}
+/**
+ * One metric of a pair of records: the median and the spread across seeds of the difference of each seed, 100 x (comparison - baseline). The denominators are those of the metric's row in each of the two records.
+ */
+export interface PairedRow {
+  /**
+   * Path of a share in the metrics document, or a hold_limit row of the report.
+   */
+  metric: string;
+  /**
+   * reported: at least one seed gives a difference. no_valid_pair: none does; the row carries no number, never zero.
+   */
+  status: "reported" | "no_valid_pair";
+  /**
+   * The valid pairs, out of n_seeds of the entry.
+   */
+  n_pairs: number;
+  /**
+   * The median of the differences of the seeds; not the difference of the two medians.
+   */
+  median: number | null;
+  /**
+   * Lower end of the spread across seeds (see the report's interval).
+   */
+  lo: number | null;
+  /**
+   * Upper end of the spread across seeds (see the report's interval).
+   */
+  hi: number | null;
+  /**
+   * The seeds that give no pair, one item per reason and records, in the order data_model.md section 7 fixes. A seed is in one item only; with the valid pairs they add up to n_seeds.
+   */
+  excluded: {
+    /**
+     * seed_missing: a record has no cell of the seed. truth_log_differs: the two cells come from different truth runs. The others are the status the row of the metric would have for one of these seeds alone.
+     */
+    reason:
+      "seed_missing" | "truth_log_differs" | "not_modelled" | "not_applicable" | "not_evaluable" | "none_occurred";
+    /**
+     * The ids of the records the reason lies with, one or both, in the order of the run.
+     */
+    records: string[];
+    /**
+     * The seeds left out for this reason, ascending.
+     */
+    seeds: number[];
+  }[];
+  /**
+   * Why the row carries no number, in words; null for a reported row.
    */
   reason: string | null;
 }

@@ -19,7 +19,8 @@
     "review",
     "notes",
     "architectures",
-    "ranks"
+    "ranks",
+    "paired_differences"
   ],
   "$defs": {
     "number_or_null": {
@@ -134,6 +135,133 @@
             }
           ],
           "description": "Why the row carries no number: null for a reported row; otherwise the reason of its status (for not_applicable the text of the case, for example no contrast in this scenario)."
+        }
+      }
+    },
+    "paired_row": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "One metric of a pair of records: the median and the spread across seeds of the difference of each seed, 100 x (comparison - baseline). The denominators are those of the metric's row in each of the two records.",
+      "required": [
+        "metric",
+        "status",
+        "n_pairs",
+        "median",
+        "lo",
+        "hi",
+        "excluded",
+        "reason"
+      ],
+      "properties": {
+        "metric": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Path of a share in the metrics document, or a hold_limit row of the report."
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "reported",
+            "no_valid_pair"
+          ],
+          "description": "reported: at least one seed gives a difference. no_valid_pair: none does; the row carries no number, never zero."
+        },
+        "n_pairs": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The valid pairs, out of n_seeds of the entry."
+        },
+        "median": {
+          "$ref": "#/$defs/number_or_null",
+          "description": "The median of the differences of the seeds; not the difference of the two medians."
+        },
+        "lo": {
+          "$ref": "#/$defs/number_or_null",
+          "description": "Lower end of the spread across seeds (see the report's interval)."
+        },
+        "hi": {
+          "$ref": "#/$defs/number_or_null",
+          "description": "Upper end of the spread across seeds (see the report's interval)."
+        },
+        "excluded": {
+          "type": "array",
+          "description": "The seeds that give no pair, one item per reason and records, in the order data_model.md section 7 fixes. A seed is in one item only; with the valid pairs they add up to n_seeds.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "reason",
+              "records",
+              "seeds"
+            ],
+            "properties": {
+              "reason": {
+                "type": "string",
+                "enum": [
+                  "seed_missing",
+                  "truth_log_differs",
+                  "not_modelled",
+                  "not_applicable",
+                  "not_evaluable",
+                  "none_occurred"
+                ],
+                "description": "seed_missing: a record has no cell of the seed. truth_log_differs: the two cells come from different truth runs. The others are the status the row of the metric would have for one of these seeds alone."
+              },
+              "records": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "description": "The ids of the records the reason lies with, one or both, in the order of the run."
+              },
+              "seeds": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "description": "The seeds left out for this reason, ascending."
+              }
+            }
+          }
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Why the row carries no number, in words; null for a reported row."
+        }
+      },
+      "if": {
+        "properties": {
+          "status": {
+            "const": "no_valid_pair"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "n_pairs": {
+            "const": 0
+          },
+          "median": {
+            "type": "null"
+          },
+          "lo": {
+            "type": "null"
+          },
+          "hi": {
+            "type": "null"
+          },
+          "reason": {
+            "type": "string"
+          }
         }
       }
     }
@@ -349,6 +477,49 @@
                   "type": "number"
                 }
               }
+            }
+          }
+        }
+      }
+    },
+    "paired_differences": {
+      "type": "array",
+      "description": "The comparison of two records seed by seed (docs/design/simulation_spec.md section 8, \"Paired differences between two records\"): one entry per pair of records. Reported, never gated.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "comparison",
+          "baseline",
+          "unit",
+          "n_seeds",
+          "rows"
+        ],
+        "properties": {
+          "comparison": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The id of the record the difference is of: the preset of an ablation, or a later architecture of the run."
+          },
+          "baseline": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The id of the record subtracted: the ablation, or the first architecture of the run."
+          },
+          "unit": {
+            "type": "string",
+            "const": "percentage points",
+            "description": "The unit of every number of the rows; never a relative change."
+          },
+          "n_seeds": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Seeds of the report."
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/paired_row"
             }
           }
         }

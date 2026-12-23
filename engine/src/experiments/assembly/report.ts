@@ -1,11 +1,14 @@
-import { INTERVAL_TEXT, aggregate, denominatorsOf } from "../../evaluate/aggregate.ts";
+import { INTERVAL_TEXT, aggregate, denominatorsOf, flatten } from "../../evaluate/aggregate.ts";
 import type { AggregateRow, Cell } from "../../evaluate/aggregate.ts";
 import { HOLD_RULE } from "../../evaluate/hold_limit.ts";
+import type { HoldLimit } from "../../evaluate/hold_limit.ts";
 import { NOT_APPLICABLE } from "../../evaluate/ratio.ts";
 import { quantile } from "../../evaluate/stats.ts";
 import type { ExperimentReport, Row } from "../../generated/experiment_report.schema";
 import type { Metrics } from "../../generated/metrics.schema";
 import type { OpenLoopResult } from "./open_loop.ts";
+import { pairedDifferences } from "./paired_differences.ts";
+import type { NoValue, PairRecord } from "./paired_differences.ts";
 
 // The stochastic report of an experiment (spec sections 6 and 8): per metric and architecture the median and the spread across seeds, with the seed
 // count and the denominators. Reported, never gated. A type with no ledger rate is "not_modelled", never zero; a rate whose detector could not run is
@@ -124,6 +127,26 @@ const ranksOf = (blocks: ExperimentReport["architectures"]): ExperimentReport["r
     return [{ metric: first.metric, order }];
   });
 
+/** The shares of one cell by path, with the hold-time figure of the record: the value, or the status the row of the metric would have for this seed alone. `flatten` gives null only for a rate without a value. */
+const sharesOf = (cell: Metrics, hold: HoldLimit | null | undefined): Map<string, number | NoValue> => {
+  const metrics = { ...cell.metrics, ...(hold && { hold_limit: hold }) };
+  const dens = denominatorsOf([{ ...cell, metrics }]);
+  const shares = flatten(metrics).filter(([path, v]) => dens.has(path) || v === null).map(([path, v]): [string, number | NoValue] => {
+    const s = status(path, v === null ? 0 : 1, [cell]);
+    return [path, s === "reported" ? (v as number) : s];
+  });
+  return new Map([...shares, ...(hold === null ? HOLD_LIMIT_ROWS.map((path): [string, NoValue] => [path, "not_evaluable"]) : [])]);
+};
+
+/** One architecture as the paired differences read it: its shares at each seed, with the hash of the truth run they were made from. */
+const pairRecordOf = (id: string, result: OpenLoopResult): PairRecord => ({
+  id,
+  seeds: new Map(result.outcomes.flatMap((o) => {
+    const cell = o.cells.find((c) => c.architecture === id);
+    return cell ? [[o.seed, { truth_log_hash: o.truth_log_hash, shares: sharesOf(cell, o.hold_limit?.[id]) }] as const] : [];
+  })),
+});
+
 export const buildReport = (result: OpenLoopResult, head: ReportHead): ExperimentReport => {
   const ids = (result.outcomes[0]?.cells ?? []).map((c) => c.architecture);
   const prefix = `${head.ablations_of}_minus_`;
@@ -146,5 +169,6 @@ export const buildReport = (result: OpenLoopResult, head: ReportHead): Experimen
     truth_log_hashes: result.outcomes.map((o) => ({ seed: o.seed, truth_log_hash: o.truth_log_hash })),
     review: { timing: result.review.timing, reject_also: [...result.review.reject_also] },
     notes: NOTES, architectures, ranks: ranksOf(architectures),
+    paired_differences: pairedDifferences(ids.map((id) => pairRecordOf(id, result)), head.ablations_of, result.seeds),
   };
 };
