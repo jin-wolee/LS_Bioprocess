@@ -26,7 +26,7 @@ interface Pass {
   entry_override?: Record<string, unknown>;
   flags?: { ingest_idempotency?: boolean; append_only_versions?: boolean };
   files: string[];
-  unknown_columns?: number[];
+  unknown_columns?: string[][];
   rows: Want[];
 }
 const sample = json<{ anchor: string; received_at: number; passes: Pass[] }>("expected.json");
@@ -66,7 +66,12 @@ const observed = (pass: Pass, outputs: Output[], want: Want): Record<string, unk
   if (errors.length > 1) got.parse_errors = errors.length;
   if (errors[0] && "code" in want) Object.assign(got, { code: errors[0].code, column: errors[0].column_role });
 
-  const results = out.records.filter((r) => r.envelope.raw_ref.line_no === want.line);
+  // a later file can move a row up (a late, older correction), so a row is compared as it stands after the last file
+  const moved = new Map(outputs.flatMap((o) => ("renumbered" in o ? o.renumbered : [])).map((m) => [m.canonical_id, m]));
+  const results = out.records.filter((r) => r.envelope.raw_ref.line_no === want.line).map((r) => {
+    const now = moved.get(`${r.envelope.raw_ref.raw_file_id}:${r.envelope.raw_ref.line_no}:${r.payload.analyte}`);
+    return now ? { ...r, payload: { ...r.payload, version: now.version, supersedes: now.supersedes } } : r;
+  });
   const tags = "historian" in out ? out.historian.filter((r) => r.envelope.raw_ref.line_no === want.line) : [];
   if ("values" in want && results.length > 0) {
     const older = results.map((r) => {
@@ -123,9 +128,9 @@ describe.each(sample.passes)("independent sample, pass $id", (pass) => {
   });
 
   if (pass.unknown_columns) {
-    it("Given a column the entry does not name When the file is read Then it is an information finding on the file", () => {
-      const counted = outputs.map((o) => o.findings.filter((f) => f.rule === "VR-023" && f.severity === "info" && f.target.startsWith("file:")).length);
-      expect(counted).toEqual(pass.unknown_columns);
+    it("Given a column the entry does not name When the file is read Then it is an information finding on the file that names the column", () => {
+      const named = outputs.map((o) => o.findings.filter((f) => f.rule === "VR-023" && f.severity === "info" && f.target.startsWith("file:")).map((f) => f.column));
+      expect(named).toEqual(pass.unknown_columns);
     });
   }
 

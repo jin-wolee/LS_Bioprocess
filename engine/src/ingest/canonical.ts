@@ -113,6 +113,15 @@ export interface ParseErrorRow {
 export interface IngestFinding extends Finding {
   target: string;
   status: "open" | "resolved";
+  /** The header text of a column the entry does not name. */
+  column?: string;
+}
+
+/** A row already returned that a late, older reanalysis moved up one version; the returned record itself is not changed (data_model section 7, S2e1). */
+export interface Renumbered {
+  canonical_id: string;
+  version: number;
+  supersedes: string | null;
 }
 
 /** An incoming row with a known key and other content (VR-008b): not loaded, the original stays. */
@@ -135,6 +144,8 @@ export interface ParseOutput {
   parse_errors: ParseErrorRow[];
   findings: IngestFinding[];
   conflicts: IngestConflict[];
+  /** In the order the moves happened: the last entry of a canonical_id is where that row stands. */
+  renumbered: Renumbered[];
 }
 
 /** The bookkeeping the assembly keeps beside a file: line to run identity (`Source`); the parser never sees it. */

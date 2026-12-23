@@ -160,7 +160,7 @@ describe("RQ8 template-defined columns", () => {
   });
   it("Given a file with a column the template map does not know Then it is an information finding and the records are unchanged", () => {
     const p = parsed("cds_table", "unknown_column", /unknown column/);
-    expect(p.last.findings).toEqual([{ rule: "VR-023", severity: "info", action: "no-op", target: "file:RF1", status: "resolved" }]);
+    expect(p.last.findings).toEqual([{ rule: "VR-023", severity: "info", action: "no-op", target: "file:RF1", status: "resolved", column: "Peak Height" }]);
     expect(p.last.records.length).toBe(3);
   });
   it("Given a file with no stamp column Then the file is rejected (VR-023) with one required_column_missing and nothing loads", () => {

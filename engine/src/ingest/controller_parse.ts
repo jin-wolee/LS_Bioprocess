@@ -107,7 +107,7 @@ export const parseControllerFile = (text: string, ctx: ControllerContext): Contr
   const at = new Map<string, number>();
   header.forEach((raw, j) => {
     const role = byLabel.get(raw.trim());
-    if (role === undefined) out.findings.push({ rule: "VR-023", severity: "info", action: "no-op", target: `file:${ctx.raw_file_id}`, status: "resolved" });
+    if (role === undefined) out.findings.push({ rule: "VR-023", severity: "info", action: "no-op", target: `file:${ctx.raw_file_id}`, status: "resolved", column: raw.trim() });
     else at.set(role, j);
   });
   for (const role of REQUIRED[log.kind].filter((r) => !at.has(r) && log.roles.includes(r))) fileError("required_column_missing", role, `the required column ${role} is not in the header`);

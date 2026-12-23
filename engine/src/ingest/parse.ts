@@ -47,7 +47,7 @@ export const parseFile = (text: string, ctx: ParseContext): ParseOutput => {
     raw_file_id: ctx.raw_file_id, adapter_id: entry.adapter_id, adapter_version: entry.adapter_version, file_name: ctx.file_name,
     content_hash: hashString(text).toString(16).padStart(16, "0"), row_count: 0, received_at: ctx.received_at, instrument_id: entry.instrument, state: "received",
   };
-  const out: ParseOutput = { raw_file, raw_records: [], records: [], parse_errors: [], findings: [], conflicts: [] };
+  const out: ParseOutput = { raw_file, raw_records: [], records: [], parse_errors: [], findings: [], conflicts: [], renumbered: [] };
   const fileError = (code: ParseErrorCode, role: string | null, reason: string): void => {
     out.parse_errors.push({ parse_error_id: `${ctx.raw_file_id}:E${out.parse_errors.length + 1}`, raw_file_id: ctx.raw_file_id, line_no: null, column_role: role, code, rule_id: "VR-023", reason, raised_at: ctx.received_at });
     raw_file.state = "rejected";
@@ -72,7 +72,7 @@ export const parseFile = (text: string, ctx: ParseContext): ParseOutput => {
     const m = entry.units_in_header ? /^(.*) \((.+)\)$/.exec(cellText) : null;
     const role = byLabel.get(m ? (m[1] as string) : cellText);
     if (role === undefined) {
-      out.findings.push({ rule: "VR-023", severity: "info", action: "no-op", target: `file:${ctx.raw_file_id}`, status: "resolved" } satisfies IngestFinding);
+      out.findings.push({ rule: "VR-023", severity: "info", action: "no-op", target: `file:${ctx.raw_file_id}`, status: "resolved", column: cellText } satisfies IngestFinding);
       return;
     }
     at.set(role, j);
@@ -110,13 +110,14 @@ export const parseFile = (text: string, ctx: ParseContext): ParseOutput => {
   for (const r of rows) {
     const record_kind = entry.columns.some((c) => c.role === "injection_id") ? "injection" : "analysis";
     const outcome = r.cells.length !== headerCells.length
-      ? { state: "rejected" as const, rule_id: "VR-023", source_event_id: null, results: [], error: { code: "bad_row_width" as const, role: null, reason: `the row has ${r.cells.length} cells, the header ${headerCells.length}` }, conflicts: [], findings: [] }
+      ? { state: "rejected" as const, rule_id: "VR-023", source_event_id: null, results: [], error: { code: "bad_row_width" as const, role: null, reason: `the row has ${r.cells.length} cells, the header ${headerCells.length}` }, conflicts: [], findings: [], renumbered: [] }
       : parseRow(env, r.cells, r.line_no);
     const rec: RawRecordRow = { raw_record_id: `${ctx.raw_file_id}:${r.line_no}`, raw_file_id: ctx.raw_file_id, line_no: r.line_no, record_kind, raw_text: r.line, source_event_id: outcome.source_event_id, state: outcome.state, rule_id: outcome.rule_id };
     out.raw_records.push(rec);
     out.records.push(...outcome.results);
     out.findings.push(...outcome.findings);
     out.conflicts.push(...outcome.conflicts);
+    out.renumbered.push(...outcome.renumbered);
     if (outcome.error) {
       const e: ParseErrorRow = { parse_error_id: `${ctx.raw_file_id}:E${out.parse_errors.length + 1}`, raw_file_id: ctx.raw_file_id, line_no: r.line_no, column_role: outcome.error.role, code: outcome.error.code, rule_id: "VR-023", reason: outcome.error.reason, raised_at: ctx.received_at };
       out.parse_errors.push(e);

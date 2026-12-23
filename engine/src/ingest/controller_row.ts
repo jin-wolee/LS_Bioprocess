@@ -38,7 +38,8 @@ const ISO = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(Z|[+-]\d{2}:\d{2})
 const TAG = /^([^.\s()]+)\.(PV|SP|OUT)$/;
 const UNIT_SUFFIX = /^(.*\S) \(([^()\s]+)\)$/;
 
-type Stamp = { status: "ok"; ts: number } | { status: "unresolved" } | { status: "malformed" };
+/** `said` is the moment the text says, whatever its spelling: the UTC instant where the text has an offset, else the wall clock; null when the text has no reading. */
+type Stamp = { status: "ok"; ts: number; said: number } | { status: "unresolved"; said: number | null } | { status: "malformed" };
 
 /** The stamp text to seconds of the scenario: a UTC instant with its offset in the text, or a local wall-clock text that the entry's zone resolves (RQ1). */
 const stampOf = (text: string, env: ControllerEnv): Stamp => {
@@ -48,12 +49,14 @@ const stampOf = (text: string, env: ControllerEnv): Stamp => {
     const [y, mo, d, hh, mm, ss] = [m[1], m[2], m[3], m[4], m[5], m[6]].map(Number) as [number, number, number, number, number, number];
     if (!validDate(y, mo, d) || hh > 23 || mm > 59 || ss > 59) return { status: "malformed" };
     const zone = m[7] === "Z" ? 0 : (m[7]?.startsWith("-") ? -1 : 1) * (Number(m[7]?.slice(1, 3)) * 3600 + Number(m[7]?.slice(4, 6)) * 60);
-    return { status: "ok", ts: secondsOfWall({ y, m: mo, d, hh, mm, ss }) - zone - env.anchor_epoch_s };
+    const said = secondsOfWall({ y, m: mo, d, hh, mm, ss }) - zone;
+    return { status: "ok", ts: said - env.anchor_epoch_s, said };
   }
   const s = parseStamp(text, { date_order: "year_first", date_separator: "-", clock_style: "24h" }, null);
   if (s.status === "malformed") return { status: "malformed" };
-  if (s.status !== "ok" || env.entry.source_zone_s === null) return { status: "unresolved" };
-  return { status: "ok", ts: s.local_s - env.entry.source_zone_s - env.anchor_epoch_s };
+  if (s.status !== "ok") return { status: "unresolved", said: null };
+  if (env.entry.source_zone_s === null) return { status: "unresolved", said: s.local_s };
+  return { status: "ok", ts: s.local_s - env.entry.source_zone_s - env.anchor_epoch_s, said: s.local_s };
 };
 
 /** A name and its unit: from the unit column where the log has one, else from the parentheses after the name (A171). */
@@ -76,7 +79,7 @@ export const parseControllerRow = (env: ControllerEnv, cells: readonly string[],
   if (stamp.status === "malformed") return FAIL("malformed_stamp", "stamp", `the stamp ${JSON.stringify(stampText)} is not a valid date and time`);
 
   // what the line says, by the kind of log
-  let id: string; // the natural key of the line (data_model 16.3, envelope)
+  let stem: string; // the natural key of the line without its stamp (data_model 16.3, envelope)
   let content: string; // what a copy under the same key must repeat
   let build: (ts: number, state: RecordState, findings: { rule: string; severity: "info" | "warning" | "error"; action: "hold" | "quarantine" }[], envelope: Envelope) => Pick<ControllerOutcome, "historian" | "alarm" | "phase">;
   let instance: { entity: Entity; key: string; from: string | null; to: string } | null = null;
@@ -90,7 +93,7 @@ export const parseControllerRow = (env: ControllerEnv, cells: readonly string[],
     if (raw === "" || !Number.isFinite(value)) return FAIL("non_numeric_value", "value", `the value ${JSON.stringify(raw)} is not a number`);
     const quality = has("quality") ? cell("quality") : "good";
     const tag = `${named.unit}.${name[1]}.${name[2]}`;
-    id = `${tag}|${stampText}`;
+    stem = tag;
     content = `${value}|${quality}`;
     build = (ts, state, findings, envelope) => ({ historian: { record_kind: "tag_value", envelope, payload: { tag, ts, value, quality }, state, findings } });
   } else if (log.kind === "alarm") {
@@ -108,7 +111,7 @@ export const parseControllerRow = (env: ControllerEnv, cells: readonly string[],
     if (severity !== null && !Number.isInteger(severity)) return FAIL("non_numeric_value", "severity", `the severity ${JSON.stringify(sev)} is not a whole number`);
     const actor = cell("user") || null;
     const tag = watched === "" ? null : `${named.unit}.${watched}`;
-    id = `${named.unit}|${named.name}|${to}|${stampText}`;
+    stem = `${named.unit}|${named.name}|${to}`;
     content = `${from}|${severity}|${actor}|${tag}`;
     instance = { entity: "alarm_event", key: `${entry.controller}|A|${named.unit}|${named.name}`, from, to };
     build = (ts, state, findings, envelope) => ({
@@ -126,7 +129,7 @@ export const parseControllerRow = (env: ControllerEnv, cells: readonly string[],
     if (recipe === "") return FAIL("unknown_name", "recipe", "the recipe is blank");
     const optional = (role: string): string | null => (has(role) ? cell(role) || null : null);
     const [batch, procedure, unit_procedure, operation] = [optional("batch"), optional("procedure"), optional("unit_procedure"), optional("operation")];
-    id = `${named.unit}|${batch ?? "-"}|${named.name}|${to}|${stampText}`;
+    stem = `${named.unit}|${batch ?? "-"}|${named.name}|${to}`;
     content = `${from}|${recipe}|${procedure}|${unit_procedure}|${operation}`;
     instance = { entity: "batch_phase_record", key: `${entry.controller}|P|${named.unit}|${batch ?? ""}|${recipe}|${procedure ?? ""}|${unit_procedure ?? ""}|${operation ?? ""}|${named.name}`, from, to };
     build = (ts, state, findings, envelope) => ({
@@ -134,18 +137,22 @@ export const parseControllerRow = (env: ControllerEnv, cells: readonly string[],
     });
   }
 
+  const id = `${stem}|${stampText}`;
   const finding = (rule: string, severity: IngestFinding["severity"], action: IngestFinding["action"], target: string, status: IngestFinding["status"]): IngestFinding => ({ rule, severity, action, target, status });
   const source = `source_event:${id}`;
   // ingest_idempotency (data_model 7): the key is the controller, the natural key of the line and the content version
   const idempotency_key = `${entry.controller}|${id}|v1`;
   if (env.flags.ingest_idempotency) {
-    const known = store.keys.get(idempotency_key);
+    // the guard compares the moment the stamp says, not its spelling (`Z` is `+00:00`; data_model section 7): a second key reads the stamp as an instant, and the ids keep the text
+    const moment_key = stamp.said === null ? idempotency_key : `${entry.controller}|${stem}|@${stamp.said}|v1`;
+    const known = store.keys.get(idempotency_key) ?? store.keys.get(moment_key);
     if (known) {
       return known.content === content
         ? { state: "no_op", rule_id: "VR-008", source_event_id: id, findings: [finding("VR-008", "info", "no-op", source, "resolved")] }
         : { state: "quarantined", rule_id: "VR-008b", source_event_id: id, findings: [finding("VR-008b", "error", "quarantine", source, "open")] };
     }
     store.keys.set(idempotency_key, { content, canonical_id: `${env.raw_file_id}:${line_no}` });
+    store.keys.set(moment_key, { content, canonical_id: `${env.raw_file_id}:${line_no}` });
   }
 
   // an unresolved stamp (the entry has no zone) is stored and quarantined (VR-024); the instant stays unknown, so no record is built.
