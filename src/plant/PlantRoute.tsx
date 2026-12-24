@@ -1,6 +1,6 @@
 import { useContext, useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { text } from "../i18n/index.ts";
-import type { CheckState, ScenePlan } from "../protocol.ts";
+import type { CheckState, RefValue, ScenePlan } from "../protocol.ts";
 import { LangContext, T } from "../ui/T.tsx";
 import { BottomBar } from "./BottomBar.tsx";
 import type { BarProps } from "./BottomBar.tsx";
@@ -24,7 +24,7 @@ import { clockKeys } from "./keys.ts";
 import type { AskLink } from "./link.ts";
 import { layoutOf } from "./layout.ts";
 import { webgl2 } from "./loader.ts";
-import { hallsOfPlan } from "./plant_state.ts";
+import { hallsOfPlan, reactorOf } from "./plant_state.ts";
 import type { PlantState } from "./plant_state.ts";
 import { openingInstant, openingOf } from "./opening.ts";
 import { createPlayback } from "./playback.ts";
@@ -32,7 +32,7 @@ import { useAddress } from "./useAddress.ts";
 import { useOpening } from "./useOpening.ts";
 import { useTour } from "./useTour.ts";
 import { useTrail } from "./useTrail.ts";
-import { wholeAt } from "./trail.ts";
+import { holdLimit, wholeAt } from "./trail.ts";
 import { DEFAULT_PLANT, hallsOf, isCase, scenarioOf } from "./spec.ts";
 import type { PlantAsk } from "./spec.ts";
 import { narrow, reducedMotion, tierOf, useScene } from "./useScene.ts";
@@ -57,7 +57,7 @@ import "./plant_rail.css";
 // P5b: the object the reader picked (a click in the scene, a button of a list) opens its panel and is what `,` and `.` step between the events of; `F` follows a picked sample; the switch of the truth
 // overlay is the rail's, and what the Worker answers is drawn by the scene (the placeholders) and by the record panel (the truth column and the verdicts).
 
-export function PlantRoute({ plant, check, link, engine, architectures, flags, onCard, onCardClose, onFields, onFieldsClose, onTruth, onLeave, onAct, onRefusalClose }: {
+export function PlantRoute({ plant, check, link, engine, architectures, flags, evaluation, onCard, onCardClose, onFields, onFieldsClose, onTruth, onReactor, onLeave, onAct, onRefusalClose }: {
   plant: PlantState;
   check: CheckState;
   /** The link the route was opened with: its notes, its instant and the engine version it was made with; null when the address has no query. */
@@ -67,6 +67,8 @@ export function PlantRoute({ plant, check, link, engine, architectures, flags, o
   architectures: readonly string[];
   /** The flags of `ready`, for the flag form of the bar. */
   flags: readonly string[];
+  /** The evaluation settings of `ready`: the hold-time limit is one of them (section 15.3). */
+  evaluation: readonly RefValue[];
   /** The reader leaves the plant: the clock instant and the lens are the store's to keep. */
   onLeave: (t: number, lens: string) => void;
   onCard: (architecture: string, sample_id: string) => void;
@@ -74,6 +76,8 @@ export function PlantRoute({ plant, check, link, engine, architectures, flags, o
   onFields: (architecture: string, sample_id: string) => void;
   onFieldsClose: () => void;
   onTruth: (on: boolean) => void;
+  /** Asks what the reactor of a sample held at its draw and at its run (section 15.2). */
+  onReactor: (sample_id: string) => void;
   /** An operator action: the spec with the list including it, and whether the clock was playing when the reader acted. */
   onAct: (spec: PlantAsk, play: boolean) => void;
   onRefusalClose: () => void;
@@ -93,6 +97,12 @@ export function PlantRoute({ plant, check, link, engine, architectures, flags, o
   const [following, setFollowing] = useState<number | null>(null);
   // the sample whose path the scene draws (section 14), which is not the tube the camera follows
   const trail = useTrail(plan, link?.follow ?? null);
+  // what the reactor of the followed sample held: asked for each sample and each plan and when the reader turns the switch on; `usePlant` sends nothing while it is off (section 15.2)
+  const followed = trail.sample === null ? null : trail.id;
+  useEffect(() => {
+    if (followed !== null) onReactor(followed);
+  }, [plant.truth.on, answer?.epoch, followed]);
+  const reactor = reactorOf(plant.truth, followed);
   const layout = useMemo(() => (plan ? layoutOf(plan.layout) : null), [plan]);
   const objects = useMemo(() => (plan ? objectsOf(plan) : []), [plan]);
   const playback = useMemo(() => (plan ? createPlayback(plan, false, openingInstant(plan)) : null), [plan]);
@@ -122,7 +132,7 @@ export function PlantRoute({ plant, check, link, engine, architectures, flags, o
   const absences = plant.truth.on ? plant.truth.halls?.view : null;
   const breakout = plant.truth.on ? plant.truth.breakout?.view : null;
   const { scene, renderer, mounted } = useScene({
-    host, webgl, plan, layout, playback, halls, lens, picked, following, trail: trail.sample, flags, absences, breakout, lang,
+    host, webgl, plan, layout, playback, halls, lens, picked, following, trail: trail.sample, limit_s: holdLimit(evaluation), flags, absences, breakout, lang,
     handlers: {
       // a click on a card opens its record, and the lens goes to the hall the card is in; a click on an object opens its panel
       card: (architecture, sample) => {
@@ -286,7 +296,7 @@ export function PlantRoute({ plant, check, link, engine, architectures, flags, o
                   onFieldsClose={onFieldsClose}
                 />
               )}
-              {trail.sample !== null && <TrailSection plan={full} playback={playback} sample={trail.sample} drill={drill} byReader={trail.byReader} covered={picked !== null || plant.record !== null} onLeave={trail.leave} />}
+              {trail.sample !== null && <TrailSection plan={full} playback={playback} sample={trail.sample} evaluation={evaluation} reactor={reactor} drill={drill} byReader={trail.byReader} covered={picked !== null || plant.record !== null} onLeave={trail.leave} />}
             </Hud>
           )}
           {full && playback && (
@@ -304,7 +314,7 @@ export function PlantRoute({ plant, check, link, engine, architectures, flags, o
           <ObjectsList objects={objects} onLook={scene.kind === "ready" ? look : null} onPoint={(key) => mounted.current?.point(key)} matrix={webgl ? flagMatrix(full, flags) : null} onCell={webgl && scene.kind === "ready" ? pickCell : null} />
           {webgl && <TubeList plan={full} playback={playback} onOpen={pickAndLook} onTrail={startTrail} />}
           {webgl && <CardList plan={full} playback={playback} lens={lens} onOpen={(architecture, sample_id) => { choose(null); onCard(architecture, sample_id); }} />}
-          <TextAlternative plan={full} playback={playback} flags={flags} lens={lens} trail={trail} />
+          <TextAlternative plan={full} playback={playback} flags={flags} lens={lens} trail={trail} evaluation={evaluation} reactor={reactor} />
           <TourText plan={full} spec={settled ? spec : null} engine={engine} />
         </div>
       )}

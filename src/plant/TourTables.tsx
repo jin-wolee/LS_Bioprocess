@@ -1,3 +1,4 @@
+import { Fragment } from "preact";
 import { useContext } from "preact/hooks";
 import type { Key } from "../i18n/index.ts";
 import { text } from "../i18n/index.ts";
@@ -13,6 +14,9 @@ import type { TourSample } from "./tour.ts";
 const SLOTS = ["unit", "sampled_at", "context", "value"] as const;
 const QUESTIONS = [["unit", "plant.tour.slot.unit"], ["sampled_at", "plant.tour.slot.sampled_at"], ["process_context", "plant.tour.slot.context"]] as const satisfies readonly (readonly [string, Key])[];
 
+/** The id of a record in the head of a column: where the column is too narrow for it, it breaks after an underscore and never inside a word (section 15.4). */
+const Name = ({ id }: { id: string }) => <Label>{id.split(/(?<=_)/).map((part, i) => <Fragment key={part}>{i > 0 && <wbr />}{part}</Fragment>)}</Label>;
+
 /** The card of the sample in each hall: a column for each hall, a row for each of the four slots of a card. The head of a column opens that hall's full record. */
 export function TourCards({ plan, sample, onOpen }: { plan: ScenePlan; sample: TourSample; onOpen: (architecture: string) => void }) {
   const lang = useContext(LangContext);
@@ -27,7 +31,7 @@ export function TourCards({ plan, sample, onOpen }: { plan: ScenePlan; sample: T
             {halls.map((h) => (
               <th key={h.architecture} scope="col" data-tour-hall={h.architecture}>
                 <button type="button" data-tour-open={h.architecture} disabled={h.state === "pending"} title={text(lang, "plant.tour.cards.open", { architecture: h.architecture })} onClick={() => onOpen(h.architecture)}>
-                  <Label>{h.architecture}</Label>
+                  <Name id={h.architecture} />
                 </button>
               </th>
             ))}
@@ -78,7 +82,7 @@ export function TourVerdicts({ sample, view }: { sample: TourSample; view: Extra
                 <td />
                 {view.columns.map((c) => (
                   <th key={c.architecture} scope="col">
-                    <Label>{c.architecture}</Label>
+                    <Name id={c.architecture} />
                   </th>
                 ))}
               </tr>

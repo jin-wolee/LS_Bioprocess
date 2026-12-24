@@ -90,7 +90,7 @@ def lineage_shot(browser, url: str, path: Path, lang: str) -> None:
 
 
 def results_shot(browser, url: str, path: Path, lang: str) -> None:
-    """Results of the default run of Setup (the default scenario, its 20 seeds, A, B and C), scrolled to the block of the record C where the hold-time rule's share of the result starts."""
+    """Results of the default run of Setup (the default scenario, its 20 seeds, A, B and C), from the heading "The records side by side" on."""
     with open_lab(browser, url, SIZE, "light") as (page, errors, _):
         page.wait_for_selector("#main[data-ready=true]", timeout=60_000)
         assert not apply_state(page, "light", lang)
@@ -99,7 +99,7 @@ def results_shot(browser, url: str, path: Path, lang: str) -> None:
         page.click("#run")
         wait_run(page)
         page.wait_for_selector("[data-result][data-report]", timeout=10_000)
-        page.evaluate("() => { const h = document.querySelector('[data-compare]'); window.scrollTo(0, h.getBoundingClientRect().top + window.scrollY - 100); }")
+        page.evaluate("() => window.scrollTo(0, document.querySelector('#cmp-heading').getBoundingClientRect().top + window.scrollY - 16)")
         page.wait_for_timeout(400)
         save(page, path)
         assert not errors, errors[:3]

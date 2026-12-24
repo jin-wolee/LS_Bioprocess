@@ -1,4 +1,4 @@
-import type { ErrorCode, RefusalReason, Response, SampleRecord, ScenePlan, TruthOverlay } from "../protocol.ts";
+import type { ErrorCode, ReactorValue, RefusalReason, Response, SampleRecord, ScenePlan, TruthOverlay } from "../protocol.ts";
 import { sameSpec } from "./link.ts";
 import type { Resume } from "./opening.ts";
 import type { PlantAsk } from "./spec.ts";
@@ -19,6 +19,7 @@ import type { PlantAsk } from "./spec.ts";
 // disabled while it is.
 //
 // P7c: the spec is the run form's or a break-out case (`PlantAsk`), and in a case the overlay has a third slot, `breakout`, for the pick `{ breakout: true }` (plant_ui.md section 3.3, "As built in P7c").
+// Section 15.2: while a sample is followed and the switch is on, a fourth, `reactor`, for the pick `{ reactor_of }`.
 //
 // P5c keeps the plant when the reader leaves it (docs/design/plant_ui.md section 7, "As built in P5c"): `spec` is the spec of the newest request, so that the plant is asked for again only when the route wants
 // another one (`needsRun`); `view` is the clock instant and the lens at the moment the reader left, which Back returns to; and a challenge started on the run empties the overlay (`plant_run_locked`).
@@ -55,6 +56,7 @@ export interface PlantTruthSlot<V> {
 export type HallsTruth = Extract<TruthOverlay, { kind: "halls" }>;
 export type SampleTruth = Extract<TruthOverlay, { kind: "sample" }>;
 export type BreakoutTruth = Extract<TruthOverlay, { kind: "breakout" }>;
+export type ReactorTruth = Extract<TruthOverlay, { kind: "reactor" }>;
 export interface PlantTruthState {
   /** The switch "Show what the simulation knows". */
   on: boolean;
@@ -64,6 +66,8 @@ export interface PlantTruthState {
   sample: (PlantTruthSlot<SampleTruth> & { sample_id: string }) | null;
   /** P7c, a case only: what the simulation knows of the event (the origin and the units it reached). Absent until it is asked for. */
   breakout?: PlantTruthSlot<BreakoutTruth> | null;
+  /** What the reactor of the followed sample held at its draw and at its run (section 15.2). Absent until it is asked for. */
+  reactor?: (PlantTruthSlot<ReactorTruth> & { sample_id: string }) | null;
 }
 
 /** What the form says of the last action that did not stand: the Worker's refusal, or a causality check that came back false (a defect to report, never a state to tolerate). */
@@ -114,7 +118,7 @@ export type PlantPageAction =
   | { type: "plant_record_started"; id: number; epoch: number; architecture: string; sample_id: string; role?: "fields" }
   | { type: "plant_record_closed"; role?: "fields" }
   | { type: "plant_truth_switched"; on: boolean }
-  | { type: "plant_truth_started"; id: number; epoch: number; pick: { halls: true } | { sample_id: string } | { breakout: true } };
+  | { type: "plant_truth_started"; id: number; epoch: number; pick: { halls: true } | { sample_id: string } | { breakout: true } | { reactor_of: string } };
 export type PlantAction = Response | PlantPageAction;
 
 export const NO_TRUTH: PlantTruthState = { on: false, halls: null, sample: null };
@@ -133,6 +137,7 @@ export const hallsOfPlan = (plan: ScenePlan, halls: ScenePlan["records"]): Scene
 const emptied = (t: PlantTruthState): PlantTruthState => ({
   on: t.on, halls: t.halls && { ...t.halls, view: null, problem: null }, sample: t.sample && { ...t.sample, view: null, problem: null },
   ...(t.breakout && { breakout: { ...t.breakout, view: null, problem: null } }),
+  ...(t.reactor && { reactor: { ...t.reactor, view: null, problem: null } }),
 });
 
 /** Whether the route wants a run the page has not asked for: nothing is asked again for the spec of the newest request, whether it is on its way, answered or failed (no retry loop). */
@@ -141,16 +146,27 @@ export const needsRun = (plant: PlantState, want: PlantAsk): boolean => !sameSpe
 /** The pick the overlay asks for in a break-out case (plant_ui.md section 3.3, "As built in P7c"): only when the switch is on, only in a case, only with a plan on screen; otherwise nothing is asked. */
 export const breakoutAsk = (on: boolean, inCase: boolean, epoch: number | undefined): { breakout: true } | null => (on && inCase && epoch !== undefined ? { breakout: true } : null);
 
+/** The pick the page asks for about the reactor of the followed sample (plant_ui.md section 15.2): nothing while the switch is off. */
+export const reactorAsk = (on: boolean, sample_id: string): { reactor_of: string } | null => (on ? { reactor_of: sample_id } : null);
+
+/** What the page shows of the reactor of the followed sample: the values of the answer about it while the switch is on, and otherwise nothing (off, not answered, refused, another sample). */
+export const reactorOf = (truth: PlantTruthState, followed: string | null): readonly ReactorValue[] | null =>
+  truth.on && followed !== null && truth.reactor?.sample_id === followed ? (truth.reactor.view?.values ?? null) : null;
+
 /** The overlay after a challenge was started on its run: nothing is held of what the simulation knows, each slot says `locked` as a new request would, and a late answer is not kept. */
 const closed = (t: PlantTruthState): PlantTruthState => {
   const locked: PlantProblem = { code: "locked", message: "a challenge was started on this run" };
-  return { on: t.on, halls: t.halls && { ...t.halls, view: null, problem: locked, closed: true }, sample: t.sample && { ...t.sample, view: null, problem: locked, closed: true } };
+  return {
+    on: t.on, halls: t.halls && { ...t.halls, view: null, problem: locked, closed: true }, sample: t.sample && { ...t.sample, view: null, problem: locked, closed: true },
+    ...(t.reactor && { reactor: { ...t.reactor, view: null, problem: locked, closed: true as const } }),
+  };
 };
 
 const truthError = (t: PlantTruthState, action: Extract<Response, { type: "error" }>): PlantTruthState | null => {
   if (t.halls?.id === action.id) return { ...t, halls: { ...t.halls, problem: problemOf(action) } };
   if (t.sample?.id === action.id) return { ...t, sample: { ...t.sample, problem: problemOf(action) } };
   if (t.breakout?.id === action.id) return { ...t, breakout: { ...t.breakout, problem: problemOf(action) } };
+  if (t.reactor?.id === action.id) return { ...t, reactor: { ...t.reactor, problem: problemOf(action) } };
   return null;
 };
 
@@ -209,6 +225,7 @@ export const reducePlant = (state: PlantState, action: PlantAction): PlantState 
       const t = state.truth;
       if ("halls" in action.pick) return { ...state, truth: { ...t, halls: { id: action.id, epoch: action.epoch, view: null, problem: null } } };
       if ("breakout" in action.pick) return { ...state, truth: { ...t, breakout: { id: action.id, epoch: action.epoch, view: null, problem: null } } };
+      if ("reactor_of" in action.pick) return { ...state, truth: { ...t, reactor: { id: action.id, epoch: action.epoch, sample_id: action.pick.reactor_of, view: null, problem: null } } };
       return { ...state, truth: { ...t, sample: { id: action.id, epoch: action.epoch, sample_id: action.pick.sample_id, view: null, problem: null } } };
     }
     case "plant_truth_view": {
@@ -217,6 +234,7 @@ export const reducePlant = (state: PlantState, action: PlantAction): PlantState 
       if (action.view.kind === "halls" && t.halls?.id === action.id && t.halls.epoch === action.epoch && !t.halls.closed) return { ...state, truth: { ...t, halls: { ...t.halls, view: action.view, problem: null } } };
       if (action.view.kind === "sample" && t.sample?.id === action.id && t.sample.epoch === action.epoch && !t.sample.closed) return { ...state, truth: { ...t, sample: { ...t.sample, view: action.view, problem: null } } };
       if (action.view.kind === "breakout" && t.breakout?.id === action.id && t.breakout.epoch === action.epoch && !t.breakout.closed) return { ...state, truth: { ...t, breakout: { ...t.breakout, view: action.view, problem: null } } };
+      if (action.view.kind === "reactor" && t.reactor?.id === action.id && t.reactor.epoch === action.epoch && !t.reactor.closed) return { ...state, truth: { ...t, reactor: { ...t.reactor, view: action.view, problem: null } } };
       return state;
     }
     case "error": {

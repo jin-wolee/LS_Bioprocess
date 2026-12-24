@@ -58,6 +58,8 @@ export interface BreakoutData {
 /** What the scene needs to draw the path of a followed sample (section 14.2): the sample (an index into the plan's `samples`) and the words of the marks at its vessel in the page's language: the name of each event, the template of a mark ({event}, {clock}) and of a clock reading. */
 export interface TrailData {
   sample: number;
+  /** The hold-time limit in seconds (section 15.3), or null for none. */
+  limit_s: number | null;
   words: Record<TrailEventKind, string> & { event: string; clock: string };
 }
 

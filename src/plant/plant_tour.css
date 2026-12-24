@@ -19,13 +19,16 @@
 .plant-tour-table caption { text-align: left; font-weight: 600; padding: 4px 0; }
 .plant-tour-table th, .plant-tour-table td { text-align: left; vertical-align: top; padding: 4px 4px 4px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 .plant-tour-table th { font-weight: 550; }
-.plant-tour-table th[scope="col"] button { max-width: 100%; min-height: 24px; padding: 0 3px; font-size: var(--t-label); overflow-wrap: anywhere; }
+.plant-tour-table thead td { width: 4.5rem; }
+.plant-tour-table th[scope="row"] { padding-right: 2px; }
+.plant-tour-table th[scope="col"] { padding-right: 2px; font-size: var(--t-label); overflow-wrap: normal; }
+.plant-tour-table th[scope="col"] button { max-width: 100%; min-height: 24px; padding: 0 2px; font-size: var(--t-label); overflow-wrap: normal; }
 .plant-tour-slot { display: inline-block; width: 8px; height: 8px; margin-right: 5px; border: 2px solid currentColor; background: currentColor; vertical-align: -1px; }
 .plant-tour-table td[data-stored="0"] .plant-tour-slot { background: transparent; border-style: dashed; }
 .plant-tour-basis { display: block; }
 .plant-tour-basis[data-tour-basis="sampled_at"] { color: var(--pen1); }
 .plant-tour-basis[data-tour-basis="measured_at"] { color: var(--pen2); }
-.plant-tour-verdicts { border: 1px dashed var(--line-2); padding: 2px 8px 6px; margin: 8px 0; }
+.plant-tour-verdicts { border: 1px dashed var(--line-2); padding: 2px 4px 6px; margin: 8px 0; }
 .plant-tour-table td.v-correct { outline: 1px solid currentColor; outline-offset: -3px; padding: 5px; }
 .plant-tour-table td.v-wrong { outline: 3px solid currentColor; outline-offset: -4px; font-weight: 700; padding: 5px; }
 .plant-tour-table td.v-unanswerable { outline: 1px dashed currentColor; outline-offset: -3px; padding: 5px; }
@@ -37,6 +40,7 @@
 }
 @media (max-width: 1099px) {
   .plant-tour[data-tour="step"] { width: 16rem; }
+  .plant-tour-table th[scope="col"] button { padding: 0; }
 }
 @media (max-width: 599px) {
   .plant-tour[data-tour="step"] { grid-area: 2 / 1; width: auto; height: 22rem; border-right: 0; border-top: 1px solid var(--line); }

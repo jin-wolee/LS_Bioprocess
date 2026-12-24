@@ -97,6 +97,10 @@ describe("the drawing code", () => {
     expect(own).toEqual([]);
   });
 
+  it("Given a sample past its hold-time limit (section 15.3) Then the line of what needs a look has the shape of its path, which is neither of the two pens'", () => {
+    const paths = LEGEND.flatMap((l) => l.shapes.filter((s) => s.on === "path").map((s) => [l.colour, s.shape]));
+    expect(paths).toEqual([["pen1", "line"], ["pen2", "double"], ["warn", "crossed"]]);
+  });
   it("Given the state colours the scene asks for Then each is in the legend, and each line of the legend is asked for", () => {
     const asked = new Set<StateColour>(code.flatMap(({ text }) => STATE_COLOURS.filter((c) => new RegExp(`["']${c}["']`).test(text))));
     expect([...STATE_COLOURS].filter((c) => asked.has(c))).toEqual(LEGEND.map((l) => l.colour));

@@ -94,6 +94,30 @@ describe("the path of a sample that waits, is set up, or runs again", () => {
   });
 });
 
+describe("the path past the hold-time limit (section 15.3)", () => {
+  const over = (id: string, t: number, limit_s: number): Stretch[] => pathAt(plan, indexOf(plan, id), t, limit_s);
+  it("Given a sample that is on its way when the limit passes Then the line is in the first pen up to where the tube was at that second and in the third colour from there to its run, which is in the second pen", () => {
+    // drawn at 2000 s and on the carrier from 2060 to 2700 s: 380 s after the draw it is half way, 12.7 m along
+    expect(ways(over(ID, 2380, 380))).toEqual([["pen1", LEAD], ["pen1", [[12, 14.7], [3.5, 14.7], [3.5, 17.9]]]]);
+    expect(ways(over(ID, 2700, 380))).toEqual([["pen1", LEAD], ["pen1", [[12, 14.7], [3.5, 14.7], [3.5, 17.9]]], ["warn", [[3.5, 17.9], [3.5, 18.9], [14, 18.9], [14, 17.7]]]]);
+    expect(ways(over(ID, 2970, 380)).slice(3)).toEqual([["pen2", [[14, 17.7], [12.8, 17.3]]]]);
+  });
+  it("Given a sample that goes into the analyzer when the limit passes, before its run Then the rest of that way is in the third colour", () => {
+    // U02-D00-3: drawn at 11000 s, goes in from 11700 to 11760 s, runs from 11820 s
+    expect(ways(over("U02-D00-3", 13000, 730)).slice(2, 4)).toEqual([["pen1", [[14, 17.7], [14.6, 17.5]]], ["warn", [[14.6, 17.5], [15.2, 17.3]]]]);
+  });
+  it("Given a sample that waits when the limit passes Then the dashes about its wait turn at that second, and stay", () => {
+    // U01-D00-2: drawn at 2200 s, waits from 2900 to 3240 s; the limit of 900 s passes at 3100 s
+    expect([3100, 3101, 9000].map((t) => waits(over("U01-D00-2", t, 900)))).toEqual([["pen1"], ["warn"], ["warn"]]);
+  });
+  it("Given a hold as long as the limit, or shorter Then the path is the one of a sample with no limit", () => {
+    for (const limit of [700, 701]) for (const t of [2380, 2700, 9000]) expect(over(ID, t, limit)).toEqual(at(ID, t));
+  });
+  it("Given a wait after the first run Then it is no part of the hold and stays in the second pen", () => {
+    expect(waits(over("U01-D00-3", 4600, 60))).toEqual(["pen2"]);
+  });
+});
+
 describe("the path and the tube", () => {
   it("Given any instant of any sample Then the line ends where sceneAt puts the tube while it rides and while it enters, and every piece of it is level or upright", () => {
     for (const [i, s] of plan.samples.entries()) {

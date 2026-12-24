@@ -11,6 +11,7 @@ import { applyActions, parseActions } from "./actions.ts";
 import type { Action, PlantRefusal } from "./actions.ts";
 import { checkSeed } from "./challenges.ts";
 import type { Refusal } from "./challenges.ts";
+import { waitForRuns } from "./plant.ts";
 import { architecturesNamed } from "./seed_setup.ts";
 import type { LabData, ScenarioDoc as ScenarioDocument } from "./setup.ts";
 import { architectureIds } from "./spec.ts";
@@ -77,7 +78,8 @@ export const breakoutAsk = (data: LabData, raw: { case: unknown; architectures: 
     if (capture >= 0) return { ok: false, code: "refused", reason: "unknown_target", index: capture, message: `actions[${capture}] (set_capture_path): the break-out records are made without the raw layer, so a capture path would change nothing` };
     const refusal = checkBounds(loadScenario(structuredClone(doc), lookup), seed.seed, architectures.map((a) => a.id), actions);
     if (refusal) return refusal;
-    const applied = applyActions({ scenario: structuredClone(doc) as unknown as ScenarioDocument, capture_path: undefined, architectures }, actions);
+    const base = { scenario: structuredClone(doc) as unknown as ScenarioDocument, capture_path: undefined, architectures };
+    const applied = applyActions(base, waitForRuns(lookup, base, seed.seed, actions));
     source = applied.scenario;
     architectures = applied.architectures;
   }

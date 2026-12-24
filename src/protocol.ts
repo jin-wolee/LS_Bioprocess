@@ -31,8 +31,9 @@ export type Request =
   // `spec` (P7b, plant_ui.md section 6, rule 11): the run form, or a break-out case, told apart by its `case` key
   | { type: "plant_run"; id: number; epoch: number; spec: PlantSpec | PlantCaseSpec }
   | { type: "plant_record"; id: number; epoch: number; architecture: string; sample_id: string }
-  // the picks the plant offers (plant_ui.md section 6, rule 8): a pick of a unit waits and the Worker refuses it as `invalid_spec`; `{ breakout: true }` (P7b) is answered for a break-out case only
-  | { type: "plant_truth"; id: number; epoch: number; pick: { sample_id: string } | { halls: true } | { breakout: true } }
+  // the picks the plant offers (plant_ui.md section 6, rule 8): a pick of a unit waits and the Worker refuses it as `invalid_spec`; `{ breakout: true }` (P7b) is answered for a break-out case only;
+  // `{ reactor_of }` (section 15.2): what the reactor of a sample held at its draw and when its first run started
+  | { type: "plant_truth"; id: number; epoch: number; pick: { sample_id: string } | { halls: true } | { breakout: true } | { reactor_of: string } }
   // S4 batch 6b (lab_ui.md section 27, item 8): the SC15 report of the shared HPLC over the seeds of the run on screen; refused in a build that does not offer it
   | { type: "shared_hplc"; id: number; seeds: number[] };
 

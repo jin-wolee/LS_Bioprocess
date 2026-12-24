@@ -317,6 +317,7 @@ export function App({ worker }: { worker: Worker }) {
               engine={ready.engine_version}
               architectures={ready.presets.map((x) => x.id)}
               flags={ready.flags}
+              evaluation={ready.evaluation}
               onCard={plant.openCard}
               onCardClose={plant.closeCard}
               onFields={plant.openFields}
@@ -324,6 +325,7 @@ export function App({ worker }: { worker: Worker }) {
               onAct={plant.act}
               onRefusalClose={plant.closeRefusal}
               onTruth={(on) => dispatch({ type: "plant_truth_switched", on })}
+              onReactor={plant.askReactor}
               onLeave={(t, lens) => dispatch({ type: "plant_left", t, lens })}
             />
           ) : (

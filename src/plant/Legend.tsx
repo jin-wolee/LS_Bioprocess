@@ -8,6 +8,7 @@ import type { LegendShape, StateColour } from "./scene_colours.ts";
 const PATHS: Record<LegendShape, string> = {
   line: "M0 6h14v2H0Z",
   double: "M0 4h14v2H0ZM0 8h14v2H0Z",
+  crossed: "M0 6h14v2H0ZM2 3h2v3H2ZM2 8h2v3H2ZM6 3h2v3H6ZM6 8h2v3H6ZM10 3h2v3h-2ZM10 8h2v3h-2Z",
   arrow: "M7 1 12 12H2Z",
   disc: "M7 4a6 3 0 1 1 0 6a6 3 0 1 1 0-6Z",
   ring: "M7 1.5a5.5 5.5 0 1 1 0 11a5.5 5.5 0 1 1 0-11Zm0 3a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5Z",

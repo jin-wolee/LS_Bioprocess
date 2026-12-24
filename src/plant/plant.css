@@ -17,6 +17,8 @@ main[data-screen="plant"] { max-width: none; padding: 0 0 32px; }
 .plant-labels { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .plant-label { position: absolute; left: 0; top: 0; visibility: hidden; will-change: transform; white-space: nowrap; font-size: var(--t-label); font-weight: 500; line-height: 1.25; color: var(--fg); text-align: center; text-shadow: 0 0 2px var(--bg), 0 0 2px var(--bg), 0 0 3px var(--bg), 0 0 3px var(--bg), 0 0 4px var(--bg); }
 .plant-label-bay { color: var(--fg-2); }
+/* a name that things pass behind stands on a plate, as the name of a hall does (section 15.4) */
+.plant-label:is(.plant-label-bay, .plant-label-analyzer) { padding: 0 4px; background: var(--bg); }
 .plant-label-vessel { font-weight: 600; }
 .plant-label-hall[data-lens="0"], .plant-label-absence[data-lens="0"] { color: var(--fg-2); }
 .plant-label-hall { max-width: 24ch; padding: 0 4px; background: var(--bg); white-space: normal; overflow-wrap: anywhere; }
@@ -27,6 +29,7 @@ main[data-screen="plant"] { max-width: none; padding: 0 0 32px; }
 .plant-label-hall[data-near="1"] { max-width: 42ch; }
 .plant-label:is(.plant-label-staff, .plant-label-board, .plant-label-flagname, .plant-label-flaghall, .plant-label-tube)[data-near="0"] { display: none; }
 .plant-label-absence, .plant-label-truth { border: 1px dashed var(--line-2); border-radius: 2px; padding: 1px 6px; background: var(--bg); font-weight: 600; }
+.plant-label-absence { max-width: 26ch; white-space: normal; }
 .plant-label-tube { text-align: left; }
 .plant-label-tube .plant-tube-stamp { display: none; }
 .plant-label-tube[data-near="1"] .plant-tube-stamp { display: block; font-weight: 400; }

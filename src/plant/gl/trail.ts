@@ -22,13 +22,15 @@ import { addAnalyzers, addVessels, adderTo } from "./shapes.ts";
 
 // The path of a followed sample in the scene (docs/design/plant_ui.md section 14.2): the line of `pathAt`, one line in the first pen and a double one in the second, dashes about a wait; the ring about its vessel, the
 // frame about its analyzer; and a diamond on a stem beside the vessel for each event between its draw and its measurement. The scene has stepped back while this stands (the paint is faded, plant_scene.ts), so the
-// vessel, the analyzer and the tube of the sample are drawn a second time in their own colours, over the pale ones: the same shapes at the same places, after everything else.
+// vessel, the analyzer and the tube of the sample are drawn a second time in their own colours, over the pale ones: the same shapes at the same places, after everything else. What it did past the hold-time limit and
+// before its run (section 15.3) is one line in the colour of what needs a look, with strokes across it; the dashes of such a wait have a stroke each.
 
 const STEEP = 0.7; // of the width of a line: how thick it is
 const LINE = { least: 0.1, pixels: 3 }; // metres and pixels: the width of the single line, whichever is more
 const DOUBLE = { least: 0.22, pixels: 6.5 }; // and of the double one, from edge to edge
 const STRAND = 0.34; // of the double line: each of its two
 const DASH = { least: 0.16, pixels: 5, gap: 0.7 }; // the dash of a wait, and the gap as a share of it
+const STROKE = { long: 3.2, dash: 2.4, every: 4 }; // of the width of a line: how long a stroke across it is, or across a dash, and how far apart two are
 const RING = { inner: 0.14, outer: 0.3 }; // metres from the glass
 const FRAME = { off: 0.1, thick: 0.07 };
 const STEM = { aside: 0.66, thick: 0.045, over: 0.8 }; // metres: beside the axis of the vessel, and over its top
@@ -69,8 +71,22 @@ const pieces = (points: readonly Spot[], width: number, strands: readonly number
   return metres;
 };
 
-/** The outline of a wait in dashes of one length, a whole number of them. */
-const dashes = (points: readonly Spot[], dash: number, width: number, put: Put): void => {
+/** The strokes across a line, evenly on each of its level pieces. */
+const strokes = (points: readonly Spot[], width: number, put: Put): void => {
+  for (const [k, b] of points.entries()) {
+    const a = points[k - 1];
+    const long = a ? Math.hypot(b.x - a.x, b.z - a.z) : 0;
+    if (!a || long === 0) continue;
+    const count = Math.max(1, Math.round(long / (width * STROKE.every)));
+    for (let n = 0; n < count; n++) {
+      const f = (n + 0.5) / count;
+      put(a.x + (b.x - a.x) * f, a.y, a.z + (b.z - a.z) * f, width, width * STEEP, width * STROKE.long, -Math.atan2(b.z - a.z, b.x - a.x));
+    }
+  }
+};
+
+/** The outline of a wait in dashes of one length, a whole number of them; `crossed`: with a stroke across each. */
+const dashes = (points: readonly Spot[], dash: number, width: number, crossed: boolean, put: Put): void => {
   const legs = points.slice(1).map((b, k) => ({ a: points[k] as Spot, b, long: Math.hypot(b.x - (points[k] as Spot).x, b.z - (points[k] as Spot).z) }));
   const total = legs.reduce((sum, leg) => sum + leg.long, 0);
   const count = Math.max(6, Math.round(total / (dash * (1 + DASH.gap))));
@@ -85,7 +101,9 @@ const dashes = (points: readonly Spot[], dash: number, width: number, put: Put):
   const pitch = total / count;
   for (let k = 0; k < count; k++) {
     const [a, b] = [at(k * pitch), at(k * pitch + pitch / (1 + DASH.gap))];
-    put((a.x + b.x) / 2, a.y, (a.z + b.z) / 2, Math.hypot(b.x - a.x, b.z - a.z), width * STEEP, width, -Math.atan2(b.z - a.z, b.x - a.x));
+    const [x, z, turn] = [(a.x + b.x) / 2, (a.z + b.z) / 2, -Math.atan2(b.z - a.z, b.x - a.x)];
+    put(x, a.y, z, Math.hypot(b.x - a.x, b.z - a.z), width * STEEP, width, turn);
+    if (crossed) put(x, a.y, z, width, width * STEEP, width * STROKE.dash, turn);
   }
 };
 
@@ -146,22 +164,23 @@ export const buildTrail = (host: HTMLElement, layout: Layout, plan: ScenePlan, s
     let written = "";
     const draw = (state: SceneState, scale: number, pixel: number): void => {
       const { t } = state;
-      const path = pathAt(plan, trail.sample, t);
+      const path = pathAt(plan, trail.sample, t, data.limit_s);
       const drawn = path.length > 0;
       group.visible = drawn;
       vesselMotion({ ...state, vessels: [state.vessels[trail.unit] as SceneState["vessels"][number]] });
       tubeMotion({ ...state, tubes: state.tubes.filter((x) => x.sample === trail.sample) }, scale);
 
-      const metres = { pen1: 0, pen2: 0 };
+      const metres = { pen1: 0, pen2: 0, warn: 0 };
       lines.begin();
       const put = (pen: SceneColour): Put => (x, y, z, sx, sy, sz, turn) => lines.put(x, y, z, sx, sy, sz, turn, paint.hex(pen));
       const single = Math.max(LINE.least, LINE.pixels * pixel);
       const double = Math.max(DOUBLE.least, DOUBLE.pixels * pixel);
       const dash = Math.max(DASH.least, DASH.pixels * pixel);
       for (const s of path) {
-        if (s.kind === "wait") dashes(s.points, dash, single, put(s.pen));
-        else if (s.pen === "pen1") metres.pen1 += pieces(s.points, single, [0], put("pen1"));
+        if (s.kind === "wait") dashes(s.points, dash, single, s.pen === "warn", put(s.pen));
+        else if (s.pen !== "pen2") metres[s.pen] += pieces(s.points, single, [0], put(s.pen));
         else metres.pen2 += pieces(s.points, double * STRAND, [-(double * (1 - STRAND)) / 2, (double * (1 - STRAND)) / 2], put("pen2"));
+        if (s.kind === "way" && s.pen === "warn") strokes(s.points, single, put("warn"));
       }
       // the analyzers it has entered
       const pen = t >= runStart ? "pen2" : "pen1";
@@ -194,6 +213,8 @@ export const buildTrail = (host: HTMLElement, layout: Layout, plan: ScenePlan, s
       const now = inside.length === 0 ? null : inside.reduce((a, b) => (b.from_s > a.from_s ? b : a));
       const told = JSON.stringify({
         pen1: Number(metres.pen1.toFixed(1)), pen2: Number(metres.pen2.toFixed(1)), waits: path.filter((s) => s.kind === "wait").length,
+        // past the hold-time limit: the metres of the line, and the waits
+        over: Number(metres.warn.toFixed(1)), over_waits: path.filter((s) => s.kind === "wait" && s.pen === "warn").length,
         vessel: drawn ? (plan.units[trail.unit] as { id: string }).id : null, analyzer: now ? (plan.analyzers[now.index] as { id: string }).id : null, events: events.map((e) => [e.kind, e.t]),
       });
       host.dataset.plantTrailPath = told;

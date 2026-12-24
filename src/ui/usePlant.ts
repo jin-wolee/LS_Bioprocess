@@ -2,7 +2,7 @@ import { useEffect, useRef } from "preact/hooks";
 import type { Request } from "../protocol.ts";
 import type { AskLink, Known } from "../plant/link.ts";
 import { askFromQuery } from "../plant/link.ts";
-import { breakoutAsk, needsRun } from "../plant/plant_state.ts";
+import { breakoutAsk, needsRun, reactorAsk } from "../plant/plant_state.ts";
 import { DEFAULT_PLANT, isCase } from "../plant/spec.ts";
 import type { PlantAsk } from "../plant/spec.ts";
 import type { Route } from "./route.ts";
@@ -18,6 +18,8 @@ export interface PlantWiring {
   closeCard(): void;
   openFields(architecture: string, sample_id: string): void;
   closeFields(): void;
+  /** What the reactor of a sample held at its draw and at its run (plant_ui.md section 15.2); nothing is sent while the switch is off. */
+  askReactor(sample_id: string): void;
   /** An operator action: the spec with the reader's list including it, and whether the clock was playing when they acted (plant_ui.md section 5.5). */
   act(spec: PlantAsk, play: boolean): void;
   closeRefusal(): void;
@@ -56,7 +58,7 @@ export function usePlant(
   // again when another hall arrives) and the truth of the sample the record panel shows
   const plantEpoch = state.plant.ready?.epoch;
   const hallsBuilt = state.plant.ready ? state.plant.ready.plan.records.length + state.plant.halls.length : 0;
-  const askTruth = (epoch: number, pick: { halls: true } | { sample_id: string } | { breakout: true }): void => {
+  const askTruth = (epoch: number, pick: { halls: true } | { sample_id: string } | { breakout: true } | { reactor_of: string }): void => {
     const id = take();
     dispatch({ type: "plant_truth_started", id, epoch, pick });
     send({ type: "plant_truth", id, epoch, pick } satisfies Request);
@@ -91,5 +93,9 @@ export function usePlant(
     closeCard: () => dispatch({ type: "plant_record_closed" }),
     openFields: (architecture, sample_id) => askRecord(architecture, sample_id, "fields"),
     closeFields: () => dispatch({ type: "plant_record_closed", role: "fields" }),
+    askReactor: (sample_id) => {
+      const pick = reactorAsk(state.plant.truth.on, sample_id);
+      if (pick && plantEpoch !== undefined) askTruth(plantEpoch, pick);
+    },
   };
 }

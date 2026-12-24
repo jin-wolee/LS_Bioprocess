@@ -1,0 +1,79 @@
+{
+  "title": "An analyzer taken down while it is measuring: the run finishes, then the window opens with its full length (plant_ui.md section 5.3)",
+  "note": "Every number is typed by hand and is a fixture-only input. One group G, first in first out, no transport; times are seconds. The service is 300 s and the setup 0 unless a case says otherwise. `runs` lists [request, analyzer, setup, start, end].",
+  "analyzers": ["AN-1"],
+  "service_s": 300,
+  "arrivals": { "A": 0, "B": 200, "C": 900, "D": 1000 },
+  "without_action": {
+    "derivation": "A runs 0 to 300. B arrives at 200 and waits: 300 to 600. C arrives at 900: 900 to 1200. D arrives at 1000 and waits: 1200 to 1500.",
+    "runs": [["A", "AN-1", 0, 0, 300], ["B", "AN-1", 0, 300, 600], ["C", "AN-1", 0, 900, 1200], ["D", "AN-1", 0, 1200, 1500]]
+  },
+  "cases": [
+    {
+      "name": "now, in a run",
+      "action": { "at": 420, "from": 420, "length_min": 10 },
+      "derivation": "At 420 B is running (300 to 600), so the window opens at 600 and lasts 600 s, to 1200. C (900) and D (1000) wait: 1200 to 1500 and 1500 to 1800. The window written at 420 would keep B, which needs 300 to 600, from starting at 300: B would run 1020 to 1320, and the past of 420 would be rewritten.",
+      "window": [600, 1200],
+      "runs": [["A", "AN-1", 0, 0, 300], ["B", "AN-1", 0, 300, 600], ["C", "AN-1", 0, 1200, 1500], ["D", "AN-1", 0, 1500, 1800]]
+    },
+    {
+      "name": "now, idle",
+      "action": { "at": 720, "from": 720, "length_min": 10 },
+      "derivation": "B ended at 600 and nothing waits at 720, so the window opens at 720, to 1320. C runs 1320 to 1620 and D 1620 to 1920.",
+      "window": [720, 1320],
+      "runs": [["A", "AN-1", 0, 0, 300], ["B", "AN-1", 0, 300, 600], ["C", "AN-1", 0, 1320, 1620], ["D", "AN-1", 0, 1620, 1920]]
+    },
+    {
+      "name": "later, and the run is still in progress then",
+      "action": { "at": 360, "from": 540, "length_min": 10 },
+      "derivation": "B began at 300, before 360, and is still running at 540: the window opens at 600, to 1200, as in the first case.",
+      "window": [600, 1200],
+      "runs": [["A", "AN-1", 0, 0, 300], ["B", "AN-1", 0, 300, 600], ["C", "AN-1", 0, 1200, 1500], ["D", "AN-1", 0, 1500, 1800]]
+    },
+    {
+      "name": "later, and the run ends at that very instant",
+      "action": { "at": 360, "from": 600, "length_min": 5 },
+      "derivation": "B ends at 600, the instant asked for (half-open: no overlap), so the window is 600 to 900. C arrives at 900 and starts at once: 900 to 1200. D: 1200 to 1500.",
+      "window": [600, 900],
+      "runs": [["A", "AN-1", 0, 0, 300], ["B", "AN-1", 0, 300, 600], ["C", "AN-1", 0, 900, 1200], ["D", "AN-1", 0, 1200, 1500]]
+    },
+    {
+      "name": "a run that had not begun does not hold the window",
+      "action": { "at": 120, "from": 420, "length_min": 10 },
+      "derivation": "At 120 only A has begun, and it ends at 300. B would start at 300 and end at 600, but at 300 the window of 420 to 1020 is known (the action was at 120), so B waits: 1020 to 1320. C: 1320 to 1620. D: 1620 to 1920.",
+      "window": [420, 1020],
+      "runs": [["A", "AN-1", 0, 0, 300], ["B", "AN-1", 0, 1020, 1320], ["C", "AN-1", 0, 1320, 1620], ["D", "AN-1", 0, 1620, 1920]]
+    },
+    {
+      "name": "a run that would begin at the very instant of the action",
+      "action": { "at": 300, "from": 300, "length_min": 10 },
+      "derivation": "A ends at 300, the instant of the action, and B has not begun before it, so the window opens at 300, to 900. B, which has waited since 200, runs 900 to 1200, C 1200 to 1500, D 1500 to 1800.",
+      "window": [300, 900],
+      "runs": [["A", "AN-1", 0, 0, 300], ["B", "AN-1", 0, 900, 1200], ["C", "AN-1", 0, 1200, 1500], ["D", "AN-1", 0, 1500, 1800]]
+    },
+    {
+      "name": "a window shorter than what is left of the run",
+      "action": { "at": 360, "from": 360, "length_min": 1 },
+      "derivation": "B runs to 600, after the 420 the window would have closed at. The window keeps its length: 600 to 660. C and D are as without the action.",
+      "window": [600, 660],
+      "runs": [["A", "AN-1", 0, 0, 300], ["B", "AN-1", 0, 300, 600], ["C", "AN-1", 0, 900, 1200], ["D", "AN-1", 0, 1200, 1500]]
+    }
+  ],
+  "setup_case": {
+    "derivation": "AN-1 has method P loaded and A needs Q, 120 s of setup: the visit begins at 0 and the run is 120 to 420. The action at 60, from 60, finds the visit begun, so the window opens at 420 and lasts 10 min, to 1020. B (method Q, arrived 200) runs 1020 to 1320 with no setup.",
+    "initial_method": "P",
+    "method": "Q",
+    "setup_s": 120,
+    "arrivals": { "A": 0, "B": 200 },
+    "action": { "at": 60, "from": 60, "length_min": 10 },
+    "window": [420, 1020],
+    "runs": [["A", "AN-1", 120, 120, 420], ["B", "AN-1", 0, 1020, 1320]]
+  },
+  "two_analyzers_case": {
+    "derivation": "Without the action A takes AN-1 (0 to 300) and B AN-2 (200 to 500); C arrives at 900 and takes AN-1 (900 to 1200), D at 1000 takes AN-2 (1000 to 1300). At 360 AN-1 is idle and AN-2 is running B. Down at 360 for 10 min: AN-1 is closed 360 to 960, so C takes AN-2 (900 to 1200) and D AN-1 at 1000 (1000 to 1300). The run of the other analyzer does not hold the window.",
+    "analyzers": ["AN-1", "AN-2"],
+    "action": { "at": 360, "from": 360, "length_min": 10 },
+    "window": [360, 960],
+    "runs": [["A", "AN-1", 0, 0, 300], ["B", "AN-2", 0, 200, 500], ["C", "AN-2", 0, 900, 1200], ["D", "AN-1", 0, 1000, 1300]]
+  }
+}

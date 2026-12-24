@@ -6,14 +6,16 @@ import { lineageView } from "./lineage.ts";
 import type { LineageColumn, LineageView } from "./lineage.ts";
 import { sampleTruth } from "./pick.ts";
 import type { PlantKept } from "./plant.ts";
+import { reactorValues } from "./plant_reactor.ts";
+import type { ReactorValue } from "./plant_reactor.ts";
 
 // The `plant_truth` request (docs/design/plant_ui.md sections 3.3 and 6, rule 8): what the simulation knows and no record can hold, on the reader's switch. It reads what the Worker kept for the
 // epoch and recomputes nothing. For a sample it is the lineage view's own truth column and verdicts (`lineageView` over the kept datasets, with the errors the injector materialised on each
 // record), so it equals the lineage screen's view of the run the plant shows; for the halls it is the placeholders, the planned samples a hall holds no card for. It is the only answer that
 // carries a verdict, a materialised error or an absence; the plan and the halls never do (rule 2). P7b: for a break-out case the pick `{ breakout: true }` answers the event as the Break-out screen
-// prints it and the units it reached (rule 8 as built in P7b).
+// prints it and the units it reached (rule 8 as built in P7b). The pick `{ reactor_of }` (section 15.2) answers what the reactor of a sample held at its draw and when its first run started.
 
-export type TruthPick = { sample_id: string } | { halls: true } | { breakout: true };
+export type TruthPick = { sample_id: string } | { halls: true } | { breakout: true } | { reactor_of: string };
 
 export interface Placeholder {
   /** The index into the plan's `samples`. */
@@ -37,21 +39,23 @@ export type TruthOverlay =
       event: BreakoutResult["event"];
       /** The units the event reached, by unit: an index into the plan's `units` and the instant that unit became contaminated. */
       affected: { unit: number; onset_s: number }[];
-    };
+    }
+  | { kind: "reactor"; sample_id: string; values: ReactorValue[] };
 
 const NOT_OFFERED = "not offered yet";
 
 /** A `plant_truth` pick as a link or a page may send it: a sample id, the halls or the break-out. The pick of a unit waits (plant_ui.md section 12, item 12) and is refused like a malformed one. */
 export const checkTruthPick = (raw: unknown): { ok: true; pick: TruthPick } | { ok: false; message: string } => {
   const bad = (message: string): { ok: false; message: string } => ({ ok: false, message });
-  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return bad("a plant_truth request needs a pick: {\"sample_id\": \"<id>\"}, {\"halls\": true} or {\"breakout\": true}");
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return bad("a plant_truth request needs a pick: {\"sample_id\": \"<id>\"}, {\"halls\": true}, {\"breakout\": true} or {\"reactor_of\": \"<id>\"}");
   const pick = raw as Record<string, unknown>;
   const keys = Object.keys(pick);
   if (keys.length === 1 && keys[0] === "unit_id") return bad(`the pick of a unit is ${NOT_OFFERED}: no lab function gives the truth of a unit`);
   if (keys.length === 1 && keys[0] === "breakout" && pick.breakout === true) return { ok: true, pick: { breakout: true } };
   if (keys.length === 1 && keys[0] === "sample_id" && typeof pick.sample_id === "string") return { ok: true, pick: { sample_id: pick.sample_id } };
+  if (keys.length === 1 && keys[0] === "reactor_of" && typeof pick.reactor_of === "string") return { ok: true, pick: { reactor_of: pick.reactor_of } };
   if (keys.length === 1 && keys[0] === "halls" && pick.halls === true) return { ok: true, pick: { halls: true } };
-  return bad("the pick must be {\"sample_id\": \"<id>\"}, {\"halls\": true} or {\"breakout\": true}");
+  return bad("the pick must be {\"sample_id\": \"<id>\"}, {\"halls\": true}, {\"breakout\": true} or {\"reactor_of\": \"<id>\"}");
 };
 
 export type PlantTruthResult =
@@ -118,7 +122,11 @@ export const answerPlantTruth = (kept: PlantKept, challenges: Challenges, pick: 
     return view === null ? { ok: false, code: "refused", reason: "unknown_target", message: "this plant run is not a break-out case, so the simulation has no break-out event to show" } : { ok: true, view };
   }
   if ("halls" in pick) return { ok: true, view: hallsOf(kept) };
+  const undrawn = (id: string): PlantTruthResult => ({ ok: false, code: "refused", reason: "unknown_target", message: `the run drew no sample ${JSON.stringify(id)}` });
+  if ("reactor_of" in pick) {
+    const values = reactorValues(kept.events, kept.at_runs, pick.reactor_of);
+    return values === null ? undrawn(pick.reactor_of) : { ok: true, view: { kind: "reactor", sample_id: pick.reactor_of, values } };
+  }
   const view = sampleOf(kept, pick.sample_id);
-  if (view === null) return { ok: false, code: "refused", reason: "unknown_target", message: `the run drew no sample ${JSON.stringify(pick.sample_id)}` };
-  return { ok: true, view };
+  return view === null ? undrawn(pick.sample_id) : { ok: true, view };
 };

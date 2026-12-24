@@ -15,6 +15,7 @@ import { cellsDigest, compare, keptHall } from "./plant.ts";
 import type { KeptHall, PlantAnswer, PlantKept, PlantRunResult } from "./plant.ts";
 import { caseLayoutSpec, itemsOf, plannedIds, scenePlan } from "./plant_plan.ts";
 import type { LayoutSpec, ScenePlan } from "./plant_plan.ts";
+import { reactorsAtRuns } from "./plant_reactor.ts";
 import { recordsOf } from "./plant_records.ts";
 import type { PlanHold, PlanRecord } from "./plant_records.ts";
 import type { PlantHall, PlantStaged } from "./plant_stage.ts";
@@ -147,6 +148,7 @@ const keptOfCase = (t: CaseTruth): PlantKept => ({
   run: null,
   seed: t.ask.seed,
   samples: t.samples,
+  at_runs: reactorsAtRuns(t.truth.run),
   breakout: { case: t.spec.case, architectures: t.spec.architectures, event: eventOf(t.c, blockOf(t.c)) },
 });
 

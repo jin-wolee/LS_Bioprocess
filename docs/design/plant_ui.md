@@ -345,7 +345,7 @@ type Action =
 | `add_feed` | Plant | `scripted_events[]` `{ type: "feed", unit_id, at }`: a fixed bolus (spec 2.1) | Yes (SC3 uses it) | A192 (provisional), A193 (provisional), A208 | `at` falls inside the unit's culture (after its inoculation, before its harvest); a breach is `outside_window` |
 | `raise_alarm` | Plant | `scripted_events[]` `{ type: "alarm", unit_id, at }` | Yes | A197 (provisional) | As `add_feed` |
 | `move_draw` | Plant | A new scripted event type `move_draw`: the planned instant of one named sample that is not yet planned at `at` becomes `to`; the keyed draws of that sample (its delay, its transport, its operator) stay as they are | Yes, since P2: a scripted event type (section 5.8; the spike had emulated it with one patched module) | A016, A202, A063 | `to` on the same staffed day as the original, inside the staffed window (A201, A202), a whole minute |
-| `analyzer_down` | Plant | `maintenance[]` `{ analyzer, start, length }` | Yes (SC5) | A096, A205 | `from` not before `at`; one window per analyzer at a time |
+| `analyzer_down` | Plant | `maintenance[]` `{ analyzer, start, length }`; `start` is `from`, or the end of a run the analyzer had begun before `at` when that is later (section 5.3) | Yes (SC5) | A096, A205 | `from` not before `at`; one window per analyzer at a time |
 | `change_lot` | Plant | `lot_changes[]` `{ analyzer, at }` | Yes | A093 (provisional) | `effective` not before `at` |
 | `set_flag` | Lab setting | The architecture document of the named record with one flag overridden; for C with one flag off it is the existing id `c_context_minus_<flag>` | Yes for C and its ablations; a flag switched on A or B needs the Worker to accept a derived architecture document | The flag's ADR (ADR-0005, ADR-0017, ADR-0020) | The flag is one of `ready.flags` |
 | `set_capture_path` | Lab setting | `capture_path` of the spec, which turns the raw layer on (S3c) | Yes | A161 (provisional), A036 (provisional) | One of the two paths |
@@ -356,6 +356,10 @@ type Action =
 ### 5.3 Two classes of action
 
 - **Plant actions** change the truth run. They act on the future of `at` only: nothing the reader sees before `at` changes (the causality rule; the spike measured it: the events before `at` were identical for a feed and for a moved draw, section 8). They enter the scenario as scripted events or as the scenario fields of the table.
+- **An analyzer taken down while it is measuring** (bug B1 of the sweep of 2026-12-24). The run finishes, and then the analyzer goes down. A run that began before `at` (its visit, setup included) keeps its start, its end and its result; if it ends after `from`, the window opens at the instant it ends, and the window keeps the length the reader gave. No run begins on that analyzer between `at` and the opening, because the analyzer is busy, and the queue waits until the window closes. Otherwise the window opens at `from`.
+  - *Why.* Two rules hold at once: nothing before `at` changes (above), and no run overlaps a maintenance window, which the queue checks over the whole run before it starts one (spec 2.3). Written into the scenario at `from`, the window is known to the queue from the start of the run, so the queue did not start the run that would have met it: a run the reader had already seen begin was gone, and the answer was a false `prefix_equal`. The spec has no run that is cut short: a run ends with one of the four outcomes of spec 2.3.
+  - *What does not change.* The queue's rule, a window written in a scenario file (SC5) and the daily QC window: they are planned, and the queue knows them in advance. The reader's list, the link and the printed inputs keep the `from` the reader gave; the plan's `windows`, the sign and the `maintenance_started` event have the instant the window opened.
+  - *Where.* `waitForRuns` of `plant.ts`, for `plant_run` and the requests that share its truth run (`lineage`). For each `analyzer_down`, in the canonical order, the truth of the plant actions before its `at` is run and the end of the run in progress is read from it; when `from` is later than the longest run could last, there is nothing to wait for and no run is made. A break-out case applies the same rule (`breakout_ask.ts`). Results over many seeds does not apply it yet: it writes the window at `from`, so for an analyzer taken down during a run the truth of Results and of the plant differ at the same seed.
 - **Lab settings** change what is recorded and not what happened: the truth run's log hash is unchanged (a test). An architecture is a property of the lab, not of an instant, so the record is re-made for the whole run and earlier cards change too; the HUD says so in one line ("applies to the whole run"), and the view still resumes at `at`. The author chose this reading: a flag switched during a run applies to the whole run. The alternative, a flag with an effective-from instant, would be a recorder that changes behaviour mid-run, a mechanism the spec does not define. A flag switched in a record hall makes a derived architecture document: the named record's document with the flag overridden, its id the base id plus `_minus_<flag>` for each flag it turns off and `_plus_<flag>` for each flag it turns on, in the order of the flag table (one flag off in C gives the existing `c_context_minus_<flag>`); two switches of one flag keep the one with the later `at`.
 - **The one exception, `set_labelling`.** The labelling method is a lab setting (the recorders and the injector read it, A047 (provisional), A061 (provisional)), but `label_method` also decides the instant and the method of the `label_bound` events of the truth log (spec 2.2), so the strict truth hash changes and no other event does. Its checks (section 5.5) therefore compare the logs without the `label_bound` events; the strict hash still goes to `plant_equal`. Found in P2: the first draft of this section listed it among the settings that leave the truth hash unchanged.
 
@@ -445,7 +449,7 @@ interface PlantCaseSpec { case: string; architectures: string[]; seed: number; a
 
 type PlantRequest =
   | { type: "plant_run"; id: number; epoch: number; spec: PlantSpec | PlantCaseSpec }
-  | { type: "plant_truth"; id: number; epoch: number; pick: { sample_id: string } | { halls: true } | { breakout: true } | { unit_id: string } }   // `unit_id` waits (rule 8); `breakout` is answered for a case (P7b, rule 8)
+  | { type: "plant_truth"; id: number; epoch: number; pick: { sample_id: string } | { halls: true } | { breakout: true } | { reactor_of: string } | { unit_id: string } }   // `unit_id` waits (rule 8); `breakout` is answered for a case (P7b, rule 8); `reactor_of`: section 15.2
   | { type: "plant_record"; id: number; epoch: number; architecture: string; sample_id: string };   // the drill-down of lab_ui section 4 (`sample_record`), tied to an epoch
 
 type PlantResponse =
@@ -1003,3 +1007,62 @@ The project's own measurements, under the conditions of 13.8 (8 CPUs, headless C
 *Since `lab_ui.md` section 31 (the same day) every screen is set in Archivo and fetches it once, in the first load: entering the plant adds 171.3 KB over 3 files against the same 280 KB, and the first load is 355.2 KB of 370 KB (section 31.8 there).*
 
 **The opening instant** ("그렇게 하자"). With no instant in the address the plant opens at the second at which a sample begins to wait in the intake lane for three minutes or longer, on the first weekday morning on which that happens while every reactor is in culture; a run that has no such morning (a small plant, a break-out case) opens at the opening of its first shift, as before (`openingInstant` of `opening.ts`). The rule reads the plan alone, so a run always opens at the same second: the default run on day 4 at 09:16:18, where `U23-D04-1` waits for 226 s and eight tubes are on the floor, the feed-in-gap run on day 3 at 10:00:18, where `U04-D03-2` waits for 193 s. Three minutes are a second and a half at the speed the plant opens with: the first wait of the default run on such a morning lasts three seconds, and nobody would see it. A waiting tube stands in the lane under its disc; the dashes about it are drawn while the reader follows it (14.2). What starts and what stays paused is as it was (section 4.2, section 9). An instant in the address, the instant the reader left at and, for a link that follows a sample, the instant of 14.6 come before it. A run played to its end begins again at its first shift.
+
+## 15. How much, and how long (2026-12-24)
+
+Written before the code, after the author had seen section 14 and asked whether the follow view takes a feed into account as a whole. It adds three things to the view of one sample and repairs four small flaws. No engine module changes what it computes, no request that was there answers anything else than before, and no simulation result is stated here.
+
+### 15.1 A feed the reader adds
+
+Nothing new is drawn: the events in between are the plan's marks (14.2), and an action makes a new plan. So the feed of "Add a feed" is an event in between like a feed of the rule, listed from its instant on, and the sentences of the records follow from it. What is new is that a test holds it: the feed-in-gap run made again with a feed for `U02` at day 7 09:40, between the draw of `U02-D07-1` and its measurement, for every drawn sample and the three records against the Worker's verdicts of that run; and the built page, where the feed is added from the bar while the sample is followed.
+
+### 15.2 How much: the reactor at the two instants
+
+Under the events in between stands a small table with one row for each analyte the sample was measured for that the culture state holds: the reactor's value at the draw, its value when the first run started, and the difference with its sign. "glucose, 4.1 g/L, 6.3 g/L, +2.2" is the form of a row, not a value of the run. With nothing in between the two values differ by what the culture used and made in that time, and the rows say so by standing there.
+
+| | |
+|---|---|
+| What it is | Truth: the reactor itself, not the tube and not a result. It stands in a block of its own with the dashed frame and the sentence of the overlay ("Simulation's own view, not available to any record"), as in the record panel (3.3), and in no sentence of a record. |
+| When it is there | While the reader's switch "Show what the simulation knows" is on, as everything of the overlay. With the switch off nothing is asked of the Worker and nothing is shown, whatever the page still holds (`reactorAsk` and `reactorOf` of `plant_state.ts`; both are held by tests). While a challenge is open on the run the Worker refuses it (`locked`), and the switch says so. |
+| Before an instant | The value at the draw from the draw on; the value at the run, and the difference, from the start of the run on. Until then "not yet". |
+| The message | A fourth pick of `plant_truth` (section 6, rule 8): `{ reactor_of: "<sample id>" }`. The answer: `{ kind: "reactor", sample_id, values: { analyte, unit, at_draw, at_run }[] }`, no value for a sample that no analyzer ran, and `refused` as `unknown_target` for one the run did not draw. The other three picks and their answers stay as they are; the scene plan carries none of it. |
+| Where the values come from | `at_draw` is the truth log's (`sample_drawn.true_state`). `at_run` is the state the process model stored at its last step at or before the start of the first run: a step is 60 s (A200), so it is the stored value just before the run, less than a minute old, and a line under the table says so. The Worker reads both when it is asked or when it keeps a run; it integrates nothing. |
+| Unit and figure | The unit is the analyte's UCUM code (`data_model.md` section 9), written for reading where the code is not: `10*6/mL` as ×10⁶/mL, and nothing after a pH. The figure has three significant digits as in Results, and the difference is that of the values, not of the rounded figures. |
+
+### 15.3 A hold time over its limit
+
+For the followed sample only. The limit is the evaluation setting `hold_limit_min` (A046) of the build, the one the hold-time rule of the records runs with and Results names; the page has it with `ready`. A hold is over when it is longer than the limit, as in the rule (30 min itself is not).
+
+| Where | What |
+|---|---|
+| The path | What the sample did after the limit and before its run is drawn in `--warn` with cross strokes on the line, so that it is told from the two pens without its colour (ADR-0011). A wait has a place and no length (14.2), so its dashes turn to `--warn` whole, each with a stroke across it, when the limit passes during it. From the start of the run on the second pen draws as before. |
+| The timeline of the rail | The hatch after the limit is crossed and in `--warn`, and an upright stroke stands at the limit. |
+| The row "Hold time" | After the minutes, in words, "over the 30 min limit by 4.5 min", the limit with its ledger entry as Results shows it. |
+| The legend | The line of `--warn` ("Needs a look") gains the shape and the words. |
+
+No other tube on the floor changes colour, and a sample within the limit looks as it did. The limit is a proxy the lab assumes for every analyte (A046), so the row says that it is a limit and not that the result is wrong.
+
+### 15.4 Four small flaws
+
+| Flaw | Rule |
+|---|---|
+| A tube that rides in front of a bay stood behind the letters of "U01 – U12" | The names of the bays and of the analyzers stand on a plate of the ground, as those of the halls do. What passes behind a name is covered by it for that moment. |
+| The label of the placeholders of a hall (3.3) was one long line, cut at the edge of the scene in the last step of the guided scene | It wraps at the width of a hall's name, and like that name it is kept inside the scene. |
+| `b_lims_lite` broke inside a word in the tables of the guided scene | An identifier breaks after an underscore or not at all, and the columns are wide enough that at the width of 22 rem it does not break. |
+| The Results picture of the README began in the middle of a paragraph | It begins at the heading "The records side by side". |
+
+### 15.5 Tests
+
+Unit (Vitest, red first): the added feed against the verdicts; the answer of the new pick against the truth log and the process run, its refusals and its lock; the slot of the page's state; the rows at each instant, with the switch off and on; the path, the timeline and the row at, under and over the limit on the hand plan; the legend. End to end, `plant_follow_values` in `scripts/qa/qa_plant_follow_values.py`: the feed added from the bar while a sample is followed, the rows of the reactor against the Worker's message with the switch on and none with it off, a sample over the limit in both languages, the names on their plates while a tube passes, the label of the placeholders inside the scene, and no identifier of the guided scene's tables broken inside a word. Each has a planted defect.
+
+### 15.6 Measured
+
+The project's own measurements, under the conditions of 13.8 (8 CPUs, headless Chromium 156.0.8078.4, software WebGL), so they carry no ledger id.
+
+| Measure | Before | After |
+|---|---|---|
+| First load, gzip (limit 370 KB) | 355.2 KB | 355.5 KB |
+| All that entering the plant adds (limit 280 KB) | 171.3 KB | 171.6 KB |
+| Frames, 1440 by 900, 300 of them at a load of 4 to 5, median and 95th percentile | 33.3 and 33.4 ms | 33.3 and 33.4 ms; the same while a sample over its limit is followed (66 draw calls) |
+
+In the feed-in-gap run (seed 1) six of the 394 samples wait longer than the limit. `U01-D06-1` is one: 34.5 min, of which 10.6 in the lane, so its wait has the strokes and no stretch of its line does, because it goes into the analyzer the second its run starts. Not measured: a real GPU.

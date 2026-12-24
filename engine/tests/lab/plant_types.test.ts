@@ -35,6 +35,7 @@ describe("the plant shapes of src/protocol.ts are the engine's", () => {
     type Kind<T, K extends string> = Extract<T, { kind: K }>;
     expectTypeOf<Kind<TruthOverlay, "sample">>().toEqualTypeOf<Kind<EngineTruth, "sample">>();
     expectTypeOf<Kind<TruthOverlay, "halls">>().toEqualTypeOf<Kind<EngineTruth, "halls">>();
+    expectTypeOf<Kind<TruthOverlay, "reactor">>().toEqualTypeOf<Kind<EngineTruth, "reactor">>(); // section 15.2
     // the event of the break-out view is the Break-out screen's, which the page declares more loosely than the schema's literals (BreakoutResult); the engine's view is assignable to it, and `affected` is the same
     expectTypeOf<EngineTruth>().toExtend<TruthOverlay>();
     expectTypeOf<Kind<TruthOverlay, "breakout">["affected"]>().toEqualTypeOf<Kind<EngineTruth, "breakout">["affected"]>();

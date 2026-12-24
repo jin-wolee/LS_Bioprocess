@@ -40,7 +40,7 @@ export const COLOURS: Record<Theme, Record<SceneColour, string>> = {
 };
 
 /** What an object of the scene or of a card shows a state with. */
-export type LegendShape = "line" | "double" | "arrow" | "disc" | "ring" | "ball" | "diamond" | "octahedron" | "spike" | "plate" | "bar" | "square" | "split" | "sign" | "pennant" | "tape" | "cone";
+export type LegendShape = "line" | "double" | "crossed" | "arrow" | "disc" | "ring" | "ball" | "diamond" | "octahedron" | "spike" | "plate" | "bar" | "square" | "split" | "sign" | "pennant" | "tape" | "cone";
 export interface LegendLine {
   colour: StateColour;
   /** The kind of object that wears the shape, and the shape. */
@@ -54,6 +54,6 @@ export const LEGEND: readonly LegendLine[] = [
   { colour: "pen1", name: "plant.legend.pen1.name", key: "plant.legend.pen1", shapes: [{ on: "path", shape: "line" }, { on: "tube", shape: "arrow" }, { on: "tube", shape: "disc" }, { on: "card", shape: "square" }] },
   { colour: "pen2", name: "plant.legend.pen2.name", key: "plant.legend.pen2", shapes: [{ on: "path", shape: "double" }, { on: "tube", shape: "ring" }, { on: "analyzer", shape: "bar" }, { on: "card", shape: "split" }] },
   { colour: "ok", name: "plant.legend.ok.name", key: "plant.legend.ok", shapes: [{ on: "analyzer", shape: "ball" }, { on: "stamp", shape: "disc" }, { on: "card", shape: "bar" }] },
-  { colour: "warn", name: "plant.legend.warn.name", key: "plant.legend.warn", shapes: [{ on: "vessel", shape: "octahedron" }, { on: "vessel", shape: "ball" }, { on: "analyzer", shape: "sign" }, { on: "card", shape: "pennant" }, { on: "item", shape: "tape" }] },
+  { colour: "warn", name: "plant.legend.warn.name", key: "plant.legend.warn", shapes: [{ on: "path", shape: "crossed" }, { on: "vessel", shape: "octahedron" }, { on: "vessel", shape: "ball" }, { on: "analyzer", shape: "sign" }, { on: "card", shape: "pennant" }, { on: "item", shape: "tape" }] },
   { colour: "dev", name: "plant.legend.dev.name", key: "plant.legend.dev", shapes: [{ on: "vessel", shape: "spike" }, { on: "vessel", shape: "plate" }, { on: "analyzer", shape: "diamond" }, { on: "stamp", shape: "diamond" }, { on: "vessel", shape: "cone" }] },
 ];

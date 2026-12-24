@@ -42,7 +42,7 @@ export const enPlant = {
   "plant.legend.pen1": "A sample that is drawn and not yet measured, and the path of a followed sample up to the start of its run. On a card: the time of the draw, and a context joined by it.",
   "plant.legend.pen2": "A sample being measured, and the path of a followed sample from the start of its run on. On a card: a context joined by the time of the measurement.",
   "plant.legend.ok": "A quality control that passed, a test that found nothing, a result the record says is available.",
-  "plant.legend.warn": "A signal, a deviation, a skipped draw, a second attempt, an analyzer out for quality control or maintenance, a finding of a record, a hold.",
+  "plant.legend.warn": "A signal, a deviation, a skipped draw, a second attempt, an analyzer out for quality control or maintenance, a finding of a record, a hold, and the path of a followed sample past the hold-time limit.",
   "plant.legend.dev": "An alarm, a stopped reactor, a quality control that failed, a result out of range, a test that detected something.",
   "plant.legend.neutral": "A filled vessel is a running reactor, an empty one is idle or harvested.",
   "plant.hud.layer": "Floor: the simulation's own view",

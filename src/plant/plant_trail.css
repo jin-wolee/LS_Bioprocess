@@ -2,6 +2,8 @@
    first pen is the draw, the second the measurement. Nothing here animates. */
 .plant-trail-line { display: block; width: 100%; height: auto; margin: .25rem 0 .5rem; overflow: visible; }
 .plant-trail-line pattern path { stroke: var(--fg-2); stroke-width: 1.6; }
+.plant-trail-line #plant-trail-cross path, .plant-trail-limit { stroke: var(--warn); fill: none; }
+.plant-trail-limit { stroke-width: 2; }
 .plant-trail-axis { stroke: var(--line-2); stroke-width: 1; fill: none; }
 .plant-trail-event { stroke: var(--fg); stroke-width: 1.4; fill: var(--fg); }
 .plant-trail-pen1 { fill: var(--pen1); }
@@ -12,6 +14,15 @@
 .plant-trail-facts > div { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); gap: 0 12px; padding: 2px 0; }
 .plant-trail-facts dt { color: var(--fg-2); }
 .plant-trail-facts dd { margin: 0; overflow-wrap: anywhere; }
+.plant-trail-facts [data-over] > span, [data-trail-table] [data-over] > span { color: var(--warn); }
+/* the limit and its entry run on as words of the sentence */
+[data-over] .ref { display: inline; }
+[data-over] .ref > span { display: inline-block; padding: 0; }
+[data-over] .ref > span:not(:last-child) { margin-right: .35em; }
+.plant-trail-values { width: 100%; border-collapse: collapse; }
+.plant-trail-values :is(th, td) { padding: 2px 8px 2px 0; border-top: 1px solid var(--line); text-align: left; vertical-align: baseline; font-weight: 400; }
+.plant-trail-values thead th { border-top: 0; color: var(--fg-2); }
+.plant-trail-values td { white-space: nowrap; }
 .plant-trail-events { list-style: none; margin: 0; padding: 0; }
 .plant-trail-records { margin: 0; }
 .plant-trail-records > div { padding: .3rem 0; border-top: 1px solid var(--line); }

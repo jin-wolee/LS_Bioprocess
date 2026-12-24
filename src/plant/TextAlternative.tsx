@@ -1,6 +1,6 @@
 import { useMemo } from "preact/hooks";
 import { Label, T } from "../ui/T.tsx";
-import type { ScenePlan } from "../protocol.ts";
+import type { ReactorValue, RefValue, ScenePlan } from "../protocol.ts";
 import { BoardTable } from "./BoardList.tsx";
 import { FlagsTable } from "./FlagList.tsx";
 import { ItemsTable } from "./ItemsTable.tsx";
@@ -16,7 +16,7 @@ import { clockOf, hallRowsAt, onDuty } from "./view.ts";
 // their queue and lamp, the record halls with their cards shown and knowable), which follows the clock about once a second of wall time while it plays and at once when it is paused or sought; and a polite live region
 // with the log of events. It is built from the plan alone, so it is the whole plant when WebGL is missing (then the clock stays at the plan's start). Every number is a label.
 
-export function TextAlternative({ plan, playback, flags, lens, trail }: { plan: ScenePlan; playback: Playback; flags: readonly string[]; lens: string; /** The followed sample (section 14.5), or null, and how the mode is left. */ trail: { sample: number | null; leave: () => void } }) {
+export function TextAlternative({ plan, playback, flags, lens, trail, evaluation, reactor }: { evaluation: readonly RefValue[]; reactor: readonly ReactorValue[] | null; plan: ScenePlan; playback: Playback; flags: readonly string[]; lens: string; /** The followed sample (section 14.5), or null, and how the mode is left. */ trail: { sample: number | null; leave: () => void } }) {
   const shown = useSlowClock(playback, 1);
   const at = Math.floor(shown.t);
   const state = useMemo(() => sceneAt(plan, at), [plan, at]);
@@ -32,7 +32,7 @@ export function TextAlternative({ plan, playback, flags, lens, trail }: { plan: 
       <T as="h3" k="plant.log.heading" />
       <LiveLog plan={plan} playback={playback} ready={() => <T k="plant.text.live" parts={{ ...counts(), clock: clockPart() }} />} />
       <T as="h3" k="plant.text.at" parts={{ clock: clockPart() }} />
-      {trail.sample !== null && <TrailTable plan={plan} playback={playback} sample={trail.sample} onLeave={trail.leave} />}
+      {trail.sample !== null && <TrailTable plan={plan} playback={playback} sample={trail.sample} evaluation={evaluation} reactor={reactor} onLeave={trail.leave} />}
       {staff.length === 0 ? <T as="p" k="plant.text.staff.none" /> : <T as="p" k="plant.text.staff" parts={{ staff: <Label>{staff.join(", ")}</Label> }} />}
 
       <div class="plant-table-wrap">

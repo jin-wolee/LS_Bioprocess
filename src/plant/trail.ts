@@ -1,4 +1,4 @@
-import type { PlanCard, PlanVisit, ScenePlan } from "../protocol.ts";
+import type { PlanCard, PlanVisit, ReactorValue, RefValue, ScenePlan } from "../protocol.ts";
 import { LOOK } from "./scene_look.ts";
 import { pickedOfKey } from "./view.ts";
 
@@ -54,6 +54,34 @@ export const trailOf = (plan: ScenePlan, sample: number): Trail => {
   return { sample, id: s.id, unit: s.unit, skipped: s.skipped, drawn_s: from, arrived_s: s.arrived_s, first, passed, between, whole_s: last === null ? s.arrived_s : last + LOOK.leave_s };
 };
 
+/** The hold-time limit of the evaluation settings of the build (A046) in seconds, the one the hold-time rule of the records runs with; null when they have none. */
+export const holdLimit = (evaluation: readonly RefValue[]): number | null => {
+  const limit = evaluation.find((e) => e.name === "hold_limit_min")?.value;
+  return typeof limit === "number" ? limit * 60 : null;
+};
+
+/** The instant from which a sample waits longer than the limit (section 15.3); null when its hold is not longer, as the rule has it, or when it has none. */
+export const overFrom = ({ drawn_s, first }: Trail, limit_s: number | null): number | null =>
+  limit_s !== null && drawn_s !== null && first !== null && first.run_started_s - drawn_s > limit_s ? drawn_s + limit_s : null;
+
+/** What a reactor held at the two instants of a sample, as far as they have passed: a row of section 15.2. */
+export interface ReactorRow {
+  analyte: string;
+  unit: string;
+  draw: number;
+  /** When its first run started, and the difference to the draw; null until then. */
+  run: number | null;
+  change: number | null;
+}
+
+/** The rows of the reactor at the instant `t`, from the Worker's answer for the sample: none before its draw. */
+export const reactorAt = (plan: ScenePlan, sample: number, values: readonly ReactorValue[], t: number): ReactorRow[] => {
+  const { drawn_s, first } = trailOf(plan, sample);
+  if (drawn_s === null || t < drawn_s) return [];
+  const ran = first !== null && first.run_started_s <= t;
+  return values.map(({ analyte, unit, at_draw, at_run }) => ({ analyte, unit, draw: at_draw, run: ran ? at_run : null, change: ran ? at_run - at_draw : null }));
+};
+
 /** Where the clock of a link that follows a sample and names no instant opens: when its way is whole, held to the run. Null when there is no such sample or it has no way. */
 export const wholeAt = (plan: ScenePlan, id: string | null): number | null => {
   const sample = followedIndex(plan, id);
@@ -90,6 +118,8 @@ export interface TrailFacts {
   /** Seconds from the draw to the start of the first run, and how much of that it stood in the lane; null until they have passed. */
   hold_s: number | null;
   lane_s: number | null;
+  /** How many seconds of the hold are over the limit; null when none is, and until the hold is known. */
+  over_s: number | null;
   /** The events in between that have happened. */
   between: TrailEvent[];
   /** The measurement is over, so there will be no other. */
@@ -98,8 +128,8 @@ export interface TrailFacts {
   records: { architecture: string; says: Says }[];
 }
 
-/** The facts of the section "This sample" at the instant `t`. */
-export const factsAt = (plan: ScenePlan, sample: number, t: number): TrailFacts => {
+/** The facts of the section "This sample" at the instant `t`; `limit_s` is the hold-time limit, null for none. */
+export const factsAt = (plan: ScenePlan, sample: number, t: number, limit_s: number | null = null): TrailFacts => {
   const trail = trailOf(plan, sample);
   const { drawn_s, arrived_s, first, passed } = trail;
   const state = trail.skipped ? "skipped" : drawn_s === null ? "none" : drawn_s > t ? "planned" : "drawn";
@@ -107,9 +137,10 @@ export const factsAt = (plan: ScenePlan, sample: number, t: number): TrailFacts 
   const visits = (plan.samples[sample] as ScenePlan["samples"][number]).visits;
   const finished = visits.length > 0 && visits.every((v) => v.ended_s <= t);
   const measured = passed !== null && passed.ended_s <= t ? { state: "at" as const, t: passed.ended_s } : passed === null && finished ? { state: "none" as const } : { state: "not_yet" as const };
+  const hold_s = drawn && first !== null && first.run_started_s <= t ? first.run_started_s - drawn_s : null;
   return {
-    state, drawn_s, measured,
-    hold_s: drawn && first !== null && first.run_started_s <= t ? first.run_started_s - drawn_s : null,
+    state, drawn_s, measured, hold_s,
+    over_s: hold_s !== null && limit_s !== null && hold_s > limit_s ? hold_s - limit_s : null,
     lane_s: drawn && first !== null && arrived_s !== null && first.started_s <= t ? first.started_s - arrived_s : null,
     between: trail.between.filter((e) => e.t <= t),
     over: measured.state !== "not_yet",

@@ -91,11 +91,12 @@ describe("plant_truth: the epoch, the checks and the lock", () => {
     expect(await ask({ type: "plant_truth", id: 30, epoch: 5, pick: { halls: true } })).toMatchObject([{ type: "plant_truth_view" }]);
     const [started] = await ask({ type: "challenge_start", id: 31, variant: "sample", spec: { ...run, architectures: [], seeds: [1] }, seed: 1, shown: "a_manual" });
     if (started?.type !== "challenge_ready") throw new Error(`challenge_ready expected, got ${JSON.stringify(started)?.slice(0, 200)}`);
-    for (const pick of [{ halls: true }, { sample_id: "U03-D03-1" }]) {
+    for (const pick of [{ halls: true }, { sample_id: "U03-D03-1" }, { reactor_of: "U03-D03-1" }]) {
       expect(await ask({ type: "plant_truth", id: 32, epoch: 5, pick })).toMatchObject([{ type: "error", id: 32, epoch: 5, code: "locked" }]);
     }
     await ask({ type: "challenge_giveup", id: 33, challenge: started.challenge });
     expect(await ask({ type: "plant_truth", id: 34, epoch: 5, pick: { halls: true } })).toMatchObject([{ type: "plant_truth_view", id: 34 }]);
+    expect(await ask({ type: "plant_truth", id: 35, epoch: 5, pick: { reactor_of: "U03-D03-1" } })).toMatchObject([{ type: "plant_truth_view", id: 35, view: { kind: "reactor", sample_id: "U03-D03-1" } }]);
   }, 240_000);
 
   it("Given a challenge on another seed Then the truth request of this plan is answered", async () => {

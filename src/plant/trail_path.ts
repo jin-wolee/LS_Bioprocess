@@ -6,7 +6,7 @@ import { entryRank, indexOf } from "./scene_index.ts";
 import type { VisitRef } from "./scene_index.ts";
 import { sceneAt } from "./scene_at.ts";
 import { LANE_TOP, LOOK, laneLength, lerpPoint, portOf, slotPoint, trayZ } from "./scene_look.ts";
-import { trailOf } from "./trail.ts";
+import { overFrom, trailOf } from "./trail.ts";
 import { lengthOf } from "./walk.ts";
 
 // The path of a followed sample (docs/design/plant_ui.md section 14.2): `pathAt(plan, sample, t)` is what the scene draws of it at the instant `t`, a pure function of the plan and of `t` like `sceneAt`, from whose
@@ -17,8 +17,8 @@ export interface Spot extends Point {
   y: number;
 }
 export interface Stretch {
-  /** `pen1`: before the first run starts; `pen2`: from there on. */
-  pen: "pen1" | "pen2";
+  /** `pen1`: before the first run starts; `pen2`: from there on; `warn`: before it and past the hold-time limit (section 15.3). */
+  pen: "pen1" | "pen2" | "warn";
   kind: "way" | "wait";
   points: Spot[];
 }
@@ -125,7 +125,8 @@ export const trailPoints = (plan: ScenePlan, sample: number): Spot[] => {
   return [...way, { x: vessel.x, y: VESSEL_LABEL, z: vessel.z }, ...tops, ...halls];
 };
 
-export const pathAt = (plan: ScenePlan, sample: number, t: number): Stretch[] => {
+/** `limit_s` is the hold-time limit, null for none. */
+export const pathAt = (plan: ScenePlan, sample: number, t: number, limit_s: number | null = null): Stretch[] => {
   const s = plan.samples[sample] as ScenePlan["samples"][number];
   if (s.skipped || s.drawn_s === null || s.arrived_s === null || t < s.drawn_s) return [];
   const ix = indexOf(plan);
@@ -135,7 +136,9 @@ export const pathAt = (plan: ScenePlan, sample: number, t: number): Stretch[] =>
   const refs = ix.refs[sample] as VisitRef[];
   if (!vessel || !l.lanes[lane]) return [];
   const visits: PlanVisit[] = s.visits;
-  const run = trailOf(plan, sample).first?.run_started_s ?? Number.POSITIVE_INFINITY;
+  const trail = trailOf(plan, sample);
+  const run = trail.first?.run_started_s ?? Number.POSITIVE_INFINITY;
+  const over = overFrom(trail, limit_s) ?? Number.POSITIVE_INFINITY;
   const slotOf = (k: number): Point => slotPoint(l, lane, refs[k] ? entryRank(ix, refs[k]) : 0);
 
   // the ride to the lane as the tube makes it, and the lead beside the vessel in front of it
@@ -181,18 +184,26 @@ export const pathAt = (plan: ScenePlan, sample: number, t: number): Stretch[] =>
       const skip = leg.skip ?? 0;
       if (skip === 0) draw("pen1", [vessel.access, beside]);
       if (done < skip) draw("pen1", part(leg.way, done, skip));
-      else draw("pen1", part(leg.way, skip, done));
+      else {
+        const late = Math.max(skip, Math.min(done, doneAt(over)));
+        draw("pen1", part(leg.way, skip, late));
+        draw("warn", part(leg.way, late, done));
+      }
       continue;
     }
-    const turn = run <= leg.from_s ? 0 : doneAt(run);
-    draw("pen1", part(leg.way, 0, Math.min(done, turn)));
-    draw("pen2", part(leg.way, Math.min(done, turn), done));
+    // how far it was when its run started, and when the limit passed: the first pen up to the earlier of the two
+    const turn = Math.min(done, run <= leg.from_s ? 0 : doneAt(run));
+    const late = Math.min(turn, over <= leg.from_s ? 0 : doneAt(over));
+    draw("pen1", part(leg.way, 0, late));
+    draw("warn", part(leg.way, late, turn));
+    draw("pen2", part(leg.way, turn, done));
   }
   for (const w of waits) {
     if (w.from_s >= t) continue;
     // it stood from the slot it took to the one it has now, or, once it has gone in, to the front one
     const tube = t < w.to_s ? sceneAt(plan, t).tubes.find((x) => x.sample === sample && x.phase === "wait" && x.rank !== null) : undefined;
-    out.push({ pen: w.from_s < run ? "pen1" : "pen2", kind: "wait", points: outline(w.from, tube ? slotPoint(l, lane, tube.rank as number) : front, LANE_TOP + ABOVE) });
+    // a wait has no length to share out: its dashes turn whole when the limit passes during it
+    out.push({ pen: w.from_s >= run ? "pen2" : over < Math.min(t, w.to_s) ? "warn" : "pen1", kind: "wait", points: outline(w.from, tube ? slotPoint(l, lane, tube.rank as number) : front, LANE_TOP + ABOVE) });
   }
   return out;
 };

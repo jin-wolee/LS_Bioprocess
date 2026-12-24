@@ -51,6 +51,8 @@ export interface SceneInput {
   following: number | null;
   /** The followed sample (an index into the plan's `samples`), or null (section 14). */
   trail: number | null;
+  /** The hold-time limit in seconds, or null for none (section 15.3). */
+  limit_s: number | null;
   /** The flags of `ready`: the rows of the flags board (P6b). */
   flags: readonly string[];
   /** The placeholders of the halls while the truth overlay is on and has been answered. */
@@ -61,7 +63,7 @@ export interface SceneInput {
   handlers: SceneHandlers;
 }
 
-export function useScene({ host, webgl, plan, layout, playback, halls, lens, picked, following, trail, flags, absences, breakout, lang, handlers }: SceneInput): { scene: SceneStatus; renderer: string | null; mounted: RefObject<Scene | null> } {
+export function useScene({ host, webgl, plan, layout, playback, halls, lens, picked, following, trail, limit_s, flags, absences, breakout, lang, handlers }: SceneInput): { scene: SceneStatus; renderer: string | null; mounted: RefObject<Scene | null> } {
   const mounted = useRef<Scene | null>(null);
   const [scene, setScene] = useState<SceneStatus>({ kind: webgl ? "loading" : "none" });
   const [renderer, setRenderer] = useState<string | null>(null);
@@ -171,8 +173,8 @@ export function useScene({ host, webgl, plan, layout, playback, halls, lens, pic
   useEffect(() => {
     if (scene.kind !== "ready") return;
     const words = { feed: text(lang, "plant.trail.event.feed"), temperature_shift: text(lang, "plant.trail.event.temperature_shift"), harvest: text(lang, "plant.trail.event.harvest"), event: template(lang, "plant.trail.event.at"), clock: template(lang, "plant.clock.reading") };
-    mounted.current?.setTrail(trail === null ? null : { sample: trail, words });
-  }, [trail, lang, scene.kind]);
+    mounted.current?.setTrail(trail === null ? null : { sample: trail, limit_s, words });
+  }, [trail, limit_s, lang, scene.kind]);
   useEffect(() => {
     if (scene.kind !== "ready") return;
     mounted.current?.setOverlay(absences ? { halls: absences.halls, captions: { label: text(lang, "plant.truth.label.short"), absence: template(lang, "plant.truth.absence") } } : null);

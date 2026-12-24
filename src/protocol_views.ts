@@ -42,17 +42,25 @@ export interface LineageView {
 /**
  * The truth overlay of the plant (docs/design/plant_ui.md sections 3.3 and 6, rule 8), the answer of `plant_truth`: for a sample the lineage view's truth column and, for each hall built, its three answers
  * with their verdicts and the errors the injector materialised on the sample; for the halls the placeholders, the planned samples (an index into the plan's `samples`) a hall holds no card for.
- * It is the only message that carries a verdict, a materialised error or an absence.
+ * It is the only message that carries a verdict, a materialised error or an absence. `reactor` (section 15.2): what the reactor of a sample held at its draw and when its first run started, one value for each
+ * analyte the sample was measured for, with its UCUM unit.
  */
 export interface TruthPlaceholder {
   sample: number;
   why: "skipped" | "not_recorded";
 }
+export interface ReactorValue {
+  analyte: string;
+  unit: string;
+  at_draw: number;
+  at_run: number;
+}
 export type TruthOverlay =
   | { kind: "sample"; sample: LineageView["sample"]; truth: LineageView["truth"]; columns: Pick<LineageColumn, "architecture" | "answers" | "realised_errors">[] }
   | { kind: "halls"; halls: { architecture: string; placeholders: TruthPlaceholder[] }[] }
   // P7b, a break-out case only: the event as the Break-out screen prints it, and the units it reached with the instant each became contaminated (an index into the plan's `units`)
-  | { kind: "breakout"; event: BreakoutResult["event"]; affected: { unit: number; onset_s: number }[] };
+  | { kind: "breakout"; event: BreakoutResult["event"]; affected: { unit: number; onset_s: number }[] }
+  | { kind: "reactor"; sample_id: string; values: ReactorValue[] };
 
 // The challenge (lab_ui.md section 9). A record is what the reader searches; a reveal exists only after the guess or the give-up.
 export interface RecordView {

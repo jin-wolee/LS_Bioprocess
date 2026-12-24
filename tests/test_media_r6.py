@@ -57,6 +57,9 @@ def test_screenshot_flows_apply_the_requested_language(monkeypatch, tmp_path):
     media_shots.breakout_shot(object(), 'local', tmp_path / 'breakout_ko.png', 'ko')
     assert languages == [('light', 'ko'), ('light', 'ko')]
     assert any(call.args[0] == '[data-result][data-report]' for call in page.wait_for_selector.call_args_list)
+    # the Results picture starts at the heading "The records side by side" and not in the text above it (plant_ui.md section 15.4)
+    scrolls = [call.args[0] for call in page.evaluate.call_args_list if 'scrollTo' in call.args[0]]
+    assert any('#cmp-heading' in js and '- 16' in js for js in scrolls), scrolls
     assert any(call.args[0] == '[data-plant-panel]' for call in page.wait_for_selector.call_args_list)
 
 

@@ -11,7 +11,7 @@ qa_plant_helpers.py, the browser plumbing in qa_plant_browser.py, the checks of 
 
 Checks: plant_load, plant_frames, plant_clock, plant_shots, plant_halls, plant_record, plant_hall_shots, plant_truth, drilldown (P5c, in qa_plant_drill.py), plant_panels, plant_action (P6a, in qa_plant_action.py with the
 flows of qa_plant_act.py), plant_equal and plant_prefix (P6a, in qa_plant_equal.py), sc12 (P7c, in qa_plant_sc12.py: the five break-out cases, and the public build's refusal in qa_plant_sc12_public.py), size, matrix, plant_fallback, plant_a11y (P8a, in qa_plant_a11y.py: the keyboard, reduced motion, the
-hum, the room the chrome leaves, the phone, contrast and WebGL off), plant_tour (P8b, in qa_plant_tour.py: the guided scene, from a fresh page), plant_layout (in qa_plant_layout.py: the scene owns the screen, section 13), plant_follow (in qa_plant_follow.py: the path of one sample, section 14). `plant_equal` compares the page with `plant_reference.json`, which this script makes first by running
+hum, the room the chrome leaves, the phone, contrast and WebGL off), plant_tour (P8b, in qa_plant_tour.py: the guided scene, from a fresh page), plant_layout (in qa_plant_layout.py: the scene owns the screen, section 13), plant_follow (in qa_plant_follow.py: the path of one sample, section 14), plant_follow_values (in qa_plant_follow_values.py: section 15). `plant_equal` compares the page with `plant_reference.json`, which this script makes first by running
 engine/tests/support/plant_reference_cli.ts under the engine's Node flags into --out (the screenshots of the actions go to act/).
 
 `--timing report` (P9, scripts/qa/qa_timing.py; the Pages workflow runs it so) prints the checks that measure time (`plant_frames`, the round trip of `plant_action`, the times of a spec of the sweep) with their conditions and does not
@@ -40,6 +40,7 @@ from qa_plant_checks import check_matrix, check_plant_fallback, check_plant_load
 from qa_plant_drill import check_drilldown
 from qa_plant_equal import check_plant_equal, check_plant_prefix
 from qa_plant_follow import check_plant_follow
+from qa_plant_follow_values import check_plant_follow_values
 from qa_plant_halls import check_plant_hall_shots, check_plant_halls, check_plant_record
 from qa_plant_helpers import SOFTWARE_GL
 from qa_plant_layout import check_plant_layout
@@ -146,7 +147,8 @@ def main(argv=None) -> int:
                        ("plant_a11y", lambda: check_plant_a11y(pw, browser, url, args.out)),
                        ("plant_lifecycle", lambda: check_plant_lifecycle(browser, url, args.out)),
                        ("plant_tour", lambda: check_plant_tour(pw, browser, url, args.out)),
-                       ("plant_follow", lambda: check_plant_follow(pw, browser, url, args.out))]
+                       ("plant_follow", lambda: check_plant_follow(pw, browser, url, args.out)),
+                       ("plant_follow_values", lambda: check_plant_follow_values(browser, url, args.out))]
             results = run_checks(checks, args.retry_failed)
         finally:
             browser.close()

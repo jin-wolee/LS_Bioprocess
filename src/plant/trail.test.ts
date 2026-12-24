@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { PlanCard, PlanSlot, ScenePlan } from "../protocol.ts";
 import { handPlan, indexOf } from "./fixture.ts";
-import { factsAt, followedIndex, trailOf } from "./trail.ts";
+import { factsAt, followedIndex, holdLimit, overFrom, reactorAt, trailOf } from "./trail.ts";
 
 // What the rail says of a followed sample (docs/design/plant_ui.md section 14.3), on the hand plan of fixture.ts with cards typed here. The instants are the plan's; every expected value is typed from it.
 // U01 is fed at 3000 s, shifted in temperature at 3600 s, alarmed at 4000 s and harvested at 9000 s. U01-D00-3 is drawn at 3000 s, runs in AN-1 from 3700 to 3970 s (failed) and in AN-2 from 4240 to 4510 s (passed).
@@ -74,6 +74,41 @@ describe("the two clocks and the hold at an instant", () => {
     const plan = planWith({}, (p) => ({ ...p, samples: p.samples.map((s) => (s.id === "U01-D00-1" ? { ...s, visits: s.visits.map((v) => ({ ...v, qc: "qc_failed" })) } : s)) }));
     expect(factsAt(plan, i("U01-D00-1"), 2969).measured).toEqual({ state: "not_yet" });
     expect(factsAt(plan, i("U01-D00-1"), 2970).measured).toEqual({ state: "none" });
+  });
+});
+
+describe("a hold over the limit (section 15.3)", () => {
+  const trail = (id: string) => trailOf(handPlan(), i(id));
+  it("Given the settings of the evaluation Then the limit is theirs in seconds; given none of that name Then there is none", () => {
+    expect(holdLimit([{ name: "another_setting", value: 5, unit: "min", ref: "A046" }, { name: "hold_limit_min", value: 30, unit: "min", ref: "A046" }])).toBe(1800);
+    expect(holdLimit([])).toBeNull();
+  });
+  it("Given a hold of 700 s Then it is over a limit of 699 s from 699 s after the draw on, and not over one of 700 s, nor with no limit", () => {
+    expect(overFrom(trail("U01-D00-1"), 699)).toBe(2699);
+    expect(overFrom(trail("U01-D00-1"), 700)).toBeNull();
+    expect(overFrom(trail("U01-D00-1"), null)).toBeNull();
+  });
+  it("Given a sample that no analyzer ran, or a draw that was skipped Then it has no hold to be over", () => {
+    const plan = planWith({}, (p) => ({ ...p, samples: p.samples.map((s) => ({ ...s, visits: [] })) }));
+    expect(overFrom(trailOf(plan, i("U01-D00-1")), 1)).toBeNull();
+    expect(overFrom(trail("U02-D00-2"), 1)).toBeNull();
+  });
+  it("Given the clock Then the rail says by how much from the start of the run on, and says nothing before it", () => {
+    expect(factsAt(handPlan(), i("U01-D00-1"), 2699, 600).over_s).toBeNull();
+    expect(factsAt(handPlan(), i("U01-D00-1"), 2700, 600).over_s).toBe(100);
+    expect(factsAt(handPlan(), i("U01-D00-1"), 2700, 700).over_s).toBeNull();
+    expect(factsAt(handPlan(), i("U01-D00-1"), 2700).over_s).toBeNull();
+  });
+});
+
+describe("the reactor at the two instants (section 15.2)", () => {
+  const values = [{ analyte: "glucose", unit: "g/L", at_draw: 4, at_run: 6.5 }];
+  it("Given the clock Then nothing before the draw, the value of the draw from it on, and the one of the run with the difference from the start of the first run on", () => {
+    const at = (t: number) => reactorAt(handPlan(), i("U01-D00-1"), values, t);
+    expect(at(1999)).toEqual([]);
+    expect(at(2000)).toEqual([{ analyte: "glucose", unit: "g/L", draw: 4, run: null, change: null }]);
+    expect(at(2699)).toEqual([{ analyte: "glucose", unit: "g/L", draw: 4, run: null, change: null }]);
+    expect(at(2700)).toEqual([{ analyte: "glucose", unit: "g/L", draw: 4, run: 6.5, change: 2.5 }]);
   });
 });
 

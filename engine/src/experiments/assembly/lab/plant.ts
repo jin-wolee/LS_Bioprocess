@@ -1,9 +1,12 @@
+import type { L3Run } from "../../../analysis.ts";
 import type { Event } from "../../../generated/event.schema";
 import type { BreakoutMetrics } from "../../../evaluate/breakout_metrics.ts";
 import type { Metrics } from "../../../generated/metrics.schema";
 import type { MaterialisedError } from "../../../inject/types.ts";
+import type { ProfileLookup } from "../../../profiles.ts";
 import { loadScenario } from "../../../scenario.ts";
 import type { ScenarioConfig } from "../../../scenario.ts";
+import { runScenario } from "../../../run.ts";
 import type { ScenarioRun } from "../../../run.ts";
 import { observeEvents } from "../../../observe.ts";
 import type { ObservableEvent } from "../../../observe.ts";
@@ -18,6 +21,8 @@ import { checkSeed } from "./challenges.ts";
 import type { Challenges } from "./challenges.ts";
 import { layoutSpec, plannedIds, scenePlan } from "./plant_plan.ts";
 import type { ScenePlan } from "./plant_plan.ts";
+import { reactorsAtRuns } from "./plant_reactor.ts";
+import type { ReactorState } from "./plant_reactor.ts";
 import { recordsOf } from "./plant_records.ts";
 import type { PlanRecord } from "./plant_records.ts";
 import { runSeed } from "../run_seed.ts";
@@ -85,6 +90,8 @@ export interface PlantKept {
   breakout?: KeptCase;
   /** The ids of the planned samples in the order of the plan's `samples` (the placeholders of the truth overlay point into this order). */
   samples: string[];
+  /** The state of its reactor when the first run of each sample started, for the pick `{ reactor_of }` (section 15.2): the process run itself is not kept. */
+  at_runs: ReadonlyMap<string, ReactorState>;
 }
 
 export type PlantRunResult = { ok: true; answer: PlantAnswer; kept: PlantKept } | PlantRefusal;
@@ -139,6 +146,32 @@ export const compare = (previous: PlantKept | undefined, actions: readonly Actio
   };
 };
 
+type AnalyzerDown = Extract<Action, { kind: "analyzer_down" }>;
+
+/** The instant the window of an analyzer opens at (plant_ui.md section 5.3): `from`, or the end of a run the analyzer had begun before `at`, its setup included, when that is later. */
+export const opensAt = (runs: readonly L3Run[], a: AnalyzerDown): number =>
+  Math.max(a.from, ...runs.filter((r) => r.analyzer === a.analyzer && r.start_s - r.setup_s < a.at).map((r) => r.end_s));
+
+/**
+ * The actions as the scenario receives them: an analyzer taken down while it is measuring finishes its run first, and its window keeps its length (plant_ui.md section 5.3). The queue knows every window from
+ * the start of the run and starts no run that would meet one (spec 2.3), so a window written over a run in progress would undo that run, before the action. The run in progress is read from the truth of the
+ * plant actions before `at`, which is run only when a run could last from before `at` to after `from`.
+ */
+export const waitForRuns = (lookup: ProfileLookup, base: PlantBase, seed: number, actions: readonly Action[]): Action[] => {
+  const out: Action[] = [];
+  // the canonical order: plant actions first, by instant, so `out` holds every plant action that comes before this one
+  for (const { action: a } of canonicalActions(actions)) {
+    if (a.kind !== "analyzer_down") {
+      out.push(a);
+      continue;
+    }
+    const past = { ...loadScenario(applyActions(base, out.filter((b) => b.at < a.at)).scenario, lookup), seed };
+    const longest = Math.max(...past.analysis.route.map((st) => st.service_s + (st.setup_s ?? 0)));
+    out.push(a.from < a.at + longest ? { ...a, from: opensAt(runScenario(past).runs, a) } : a);
+  }
+  return out;
+};
+
 /** The truth stage of a checked spec: the scenario with the actions applied, the truth run, and the input the recorders are given. Nothing of the records is built yet. */
 export interface PlantTruth {
   spec: PlantSpec;
@@ -167,7 +200,7 @@ export const truthOf = (data: LabData, spec: PlantSpec): { ok: true; truth: Plan
     capture_path: runSpec.capture_path,
     architectures: architecturesNamed(data, runSpec.architectures).map((a) => parseArchitecture(a)),
   };
-  const applied = applyActions(base, actions);
+  const applied = applyActions(base, waitForRuns(data.lookup, base, seed, actions));
   if (applied.capture_path) useCapturePath(data, applied.scenario, applied.capture_path);
   const config = { ...loadScenario(applied.scenario, data.lookup), seed };
   const { run, input } = labSeedOf(data, runSpec, config, applied.architectures);
@@ -194,7 +227,7 @@ export const keptHall = (dataset: RecordedDataset, record: PlanRecord, samples: 
 
 /** The kept state of an answer that has no halls yet; the answer adds them. */
 export const keptOf = (t: PlantTruth): PlantKept =>
-  ({ actions: canonicalActions(t.spec.actions).map((n) => n.action), events: t.run.events, halls: new Map(), run: t.spec.run, seed: t.spec.seed, samples: t.samples });
+  ({ actions: canonicalActions(t.spec.actions).map((n) => n.action), events: t.run.events, halls: new Map(), run: t.spec.run, seed: t.spec.seed, samples: t.samples, at_runs: reactorsAtRuns(t.run) });
 
 /**
  * Run a checked spec in one build: the truth run, then every architecture in one call of the recorders. This is the whole answer at once, and the reference that the progressive answer of

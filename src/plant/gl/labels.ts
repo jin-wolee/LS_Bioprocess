@@ -59,7 +59,7 @@ export const buildLabels = (host: HTMLElement, layout: Layout, plan: ScenePlan):
   host.appendChild(layer);
 
   // `clamp`: a label that grows upward from its place (the sign of a hall, with the flags it has on) is kept inside the layer instead of being cut at the top of the view (P8a) or at its sides; `h` is its height, measured when it changes
-  type Item = { el: HTMLElement; at: Vector3; on: boolean; clamp?: boolean; h?: number; w?: number; box?: LabelBox | null };
+  type Item = { el: HTMLElement; at: Vector3; on: boolean; clamp?: boolean; h?: number; w?: number; text?: string; box?: LabelBox | null };
   const items: Item[] = [];
   const add = (text: string, kind: string, x: number, y: number, z: number, on = true): Item => {
     const el = document.createElement("span");
@@ -204,7 +204,7 @@ export const buildLabels = (host: HTMLElement, layout: Layout, plan: ScenePlan):
         const el = document.createElement("span");
         el.className = "plant-label plant-label-absence";
         layer.appendChild(el);
-        return { el, at: new Vector3(p.x, p.y, p.z), on: true };
+        return { el, at: new Vector3(p.x, p.y, p.z), on: true, clamp: true };
       });
       return absences.map((a) => a.el);
     },
@@ -267,7 +267,16 @@ export const buildLabels = (host: HTMLElement, layout: Layout, plan: ScenePlan):
     },
     update(camera, width, height) {
       for (const item of items) place(camera, width, height, item);
-      for (const item of absences) place(camera, width, height, item);
+      for (const item of absences) {
+        // the caller fills these (overlay.ts), so their size is read again when what they say has changed
+        const text = item.el.textContent ?? "";
+        if (text !== item.text) {
+          item.text = text;
+          delete item.w;
+          delete item.h;
+        }
+        place(camera, width, height, item);
+      }
       // the names that belong to the followed sample, the halls (the lens first), the analyzers and the ranges of the bays make room for one another in a small scene: one that would touch another goes up until it
       // stands free (section 14.8); a size is read once, when the label changes
       const halls = signs.map((s) => s.item).sort((a, b) => Number(b.el.dataset.lens) - Number(a.el.dataset.lens));
