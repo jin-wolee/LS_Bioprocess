@@ -1,0 +1,29 @@
+/* The one source of colour, family and size for every route of the lab (docs/design/lab_ui.md sections 31.2 and 31.3): the tokens of the explainer (site/infographic/src/style.css) with their names and values.
+   A colour that is not neutral is a state and has one meaning: pen1 the draw time, pen2 the measurement time, ok, warn, dev. Tests hold the values to the explainer's and the scene of the plant to these. */
+:root {
+  --bg: #ffffff; --surface-2: #e9efed;
+  --fg: #101c1b; --fg-2: #3b4d4b; --line: #c3cfcc; --line-2: #7d918e;
+  --pen1: #0a5aa8; --pen2: #b03a10;
+  --ok: #16703d; --warn: #7e4f00; --dev: #b0231a;
+  --font-text: "Archivo", "Helvetica Neue", Arial, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, "Apple SD Gothic Neo", monospace;
+  --t-h1: 2rem; --t-h2: 1.375rem; --t-h3: 1.0625rem; --t-body: 0.9375rem; --t-small: 0.8125rem; --t-label: 0.6875rem;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d1416; --surface-2: #1b282b;
+    --fg: #e3ecea; --fg-2: #b3c3c1; --line: #2b3b3e; --line-2: #62797c;
+    --pen1: #6db4ff; --pen2: #ff9467;
+    --ok: #5dd08a; --warn: #e8b948; --dev: #ff8d84;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0d1416; --surface-2: #1b282b;
+  --fg: #e3ecea; --fg-2: #b3c3c1; --line: #2b3b3e; --line-2: #62797c;
+  --pen1: #6db4ff; --pen2: #ff9467;
+  --ok: #5dd08a; --warn: #e8b948; --dev: #ff8d84;
+  color-scheme: dark;
+}
+@media (max-width: 599px) { :root { --t-h1: 1.625rem; } }

@@ -64,10 +64,13 @@ FOCUS_JS = """selectors => Object.fromEntries(selectors.map(s => {
 
 COMPARE_CONTROLS = ["#lang-toggle", "#cmp-pick-0", "#cmp-pick-1", "[data-results-detail] > summary", "[data-results-flags] > summary"]
 CARD_CONTROLS = ["#lang-toggle", "#one-flag-run", "#one-flag-results", "#one-flag-setup", "#one-flag section[data-question=detection] details > summary"]
+# in a narrow window the language is behind the button Menu of the header (docs/design/lab_ui.md section 31.6), so the button stands for it there
+NARROW = {"#lang-toggle": "#header-menu"}
+CARD_390, COMPARE_390 = ([NARROW.get(c, c) for c in controls] for controls in (CARD_CONTROLS, COMPARE_CONTROLS))
 # the controls of each screen whose focus ring is read
 CONTROLS = {
-    "card": CARD_CONTROLS, "card_390": CARD_CONTROLS, "retried": CARD_CONTROLS, "card_results": ["#lang-toggle", "[data-results-detail] > summary", "[data-results-flags] > summary"],
-    "compare_390_en": COMPARE_CONTROLS, "compare_390_ko": COMPARE_CONTROLS, "plant_text": ["#lang-toggle", "#nav-home"],
+    "card": CARD_CONTROLS, "card_390": CARD_390, "retried": CARD_CONTROLS, "card_results": ["#lang-toggle", "[data-results-detail] > summary", "[data-results-flags] > summary"],
+    "compare_390_en": COMPARE_390, "compare_390_ko": COMPARE_390, "plant_text": ["#lang-toggle", "#nav-home"],
 }
 
 # WebKit has no switch for WebGL: the page's canvas is made to answer nothing for a WebGL kind, before any page code runs

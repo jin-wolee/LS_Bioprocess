@@ -63,10 +63,12 @@ def phone_problems(scroll_y: float, centres: list[float], scene: dict | None, wi
     return problems
 
 
-def archivo_problems(files: list[str], faces: list[dict]) -> list[str]:
-    """Entering the plant asks for one file of Archivo, the latin one, and the page has set text in it."""
-    asked = sorted(set(f for f in files if f.startswith("archivo")))
-    problems = [] if len(asked) == 1 and asked[0].startswith("archivo-latin-") and not asked[0].startswith("archivo-latin-ext") else [f"entering the plant asked for the Archivo files {asked}, expected the latin one"]
+def archivo_problems(home: list[str], entered: list[str], faces: list[dict]) -> list[str]:
+    """Home asks for one file of Archivo, the latin one, once; entering the plant does not ask for it again; and the page has set text in it. `home` and `entered` are the font files asked for in each part."""
+    asked, again = ([f for f in files if f.startswith("archivo")] for files in (home, entered))
+    problems = [] if len(asked) == 1 and asked[0].startswith("archivo-latin-") and not asked[0].startswith("archivo-latin-ext") else [f"Home asked for the Archivo files {asked}, expected the latin one, once"]
+    if again:
+        problems.append(f"entering the plant asked for {again} again")
     if not any(f["family"] == "Archivo" and f["status"] == "loaded" for f in faces):
         problems.append("no text of the plant is set in the page's own Archivo")
     return problems

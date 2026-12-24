@@ -2,7 +2,7 @@
 
 Given a first visit at 1440 by 900, in both languages, the plant entered from Home: the page is at its top, the header is one row, the interface takes at most the limit of what is under it and nothing of
 its middle third; at 1280 and 1440 the bar is one row whose parts stand apart, in the faces of the page and in Arial; the rail closes to a strip that gives the scene its room; at 390 by 844 the header is one row and the scene is at least as tall as the screen is
-wide; the interface is set in Archivo from the files of the page, which no other screen asks for, and the header, the first paint and the bar are the same in shape while that file has not come and when it never comes; Tab reaches every control of the header (behind Menu on a phone), of the rail and of the bar, in that order; a vessel wears its id while its button has the focus or the pointer is on it, and at rest only in a state worth reading; and with every section of the rail open no text is below AA in any theme or language. The
+wide; the interface is set in Archivo from the files of the page, which the first load brings for every screen and entering the plant does not ask for again, and the header, the first paint and the bar are the same in shape while that file has not come and when it never comes; Tab reaches every control of the header (behind Menu on a phone), of the rail and of the bar, in that order; a vessel wears its id while its button has the focus or the pointer is on it, and at rest only in a state worth reading; and with every section of the rail open no text is below AA in any theme or language. The
 screenshots go to `layout/` under the output directory. The pure rules are in qa_plant_layout_helpers.py. A check takes a browser and the URL of the served build and returns a Result; it never exits or prints.
 """
 from __future__ import annotations
@@ -11,6 +11,7 @@ from pathlib import Path
 
 from qa_checks import Result, first_line, fmt_ratio
 from qa_infographic import CONTRAST_JS, contrast_rows
+from qa_lab_browser import open_lab
 from qa_lab_helpers import LANGS
 from qa_plant_a11y_helpers import contrast_problems
 from qa_plant_a11y_layout import THEMES
@@ -115,7 +116,7 @@ def labels(browser, url) -> list[str]:
 
 
 def bar(browser, url, lang: str) -> list[str]:
-    """The bar is one row with its parts apart at 1280 and at 1440, in the faces the page asks for and in Arial, which a reader without them may get (the lab ships no Archivo)."""
+    """The bar is one row with its parts apart at 1280 and at 1440, in the faces the page asks for and in Arial, which a reader may get until they have come."""
     problems: list[str] = []
     for size in (PLANT_VIEWPORTS["1280"], WIDE):
         with open_plant(browser, url, size, lang=lang) as (page, _, _):
@@ -142,18 +143,38 @@ def phone(browser, url, out: Path, lang: str) -> list[str]:
 
 
 def fonts(browser, url) -> list[str]:
-    """Home asks for no font file and names no Archivo, before the plant and after it; entering the plant asks for one Archivo file and the page sets it."""
-    with open_plant(browser, url, WIDE) as (page, _, requests):
-        before = [u for u in requests if u.endswith(".woff2")]  # the requests so far are those of Home and of the click on its entry
+    """Home asks for the one Archivo file, once, and is set in it, before the plant and after it; entering the plant does not ask for it again. While the file has not come to Home, and when it never does, the header of
+    Home is one row at both widths (the plant's is held by `without_archivo`)."""
+    problems: list[str] = []
+    with open_lab(browser, url, WIDE) as (page, _, requests):
+        files = lambda: [u.rsplit("/", 1)[-1] for u in requests if u.endswith(".woff2")]  # noqa: E731 - the log grows, so it is read again after each part
+        settled = lambda: page.evaluate("document.fonts.ready.then(() => getComputedStyle(document.body).fontFamily)")  # noqa: E731
+        page.wait_for_selector("#main[data-ready=true][data-screen=home]", timeout=60_000)
+        families, home = [settled()], files()
+        page.click("#enter-plant")
         wait_scene(page)
-        page.evaluate("document.fonts.ready.then(() => true)")
-        problems = archivo_problems([u.rsplit("/", 1)[-1] for u in requests if u.endswith(".woff2")], page.evaluate(FACES_JS))
-        if any("archivo" in u for u in before):
-            problems.append("Archivo was asked for before the plant was entered")
+        settled()
+        problems += archivo_problems(home, files()[len(home):], page.evaluate(FACES_JS))
         page.click("#nav-home")
         page.wait_for_selector("#main[data-screen=home]", timeout=10_000)
-        family = page.evaluate("getComputedStyle(document.body).fontFamily")
-        return problems + ([f"Home is set in {family}: the face of the plant went with the reader"] if "Archivo" in family else [])
+        families.append(settled())
+        problems += [f"Home is set in {f}" for f in families if not f.lstrip('"').startswith("Archivo")]
+    for size in (WIDE, PHONE):
+        for how in ("failed", "late"):
+            ctx, held = browser.new_context(viewport={"width": size[0], "height": size[1]}, locale="en-US"), []
+            try:
+                page = ctx.new_page()
+                page.route("**/archivo*.woff2", (lambda route: route.abort()) if how == "failed" else (lambda route: held.append(route)))
+                page.goto(url, wait_until="domcontentloaded")
+                page.wait_for_selector("#main[data-ready=true][data-screen=home]", timeout=60_000)
+                away = not any(f["family"] == "Archivo" and f["status"] == "loaded" for f in page.evaluate(FACES_JS))
+                found = first_paint_problems(page.evaluate("scrollY"), page.evaluate(CENTRES_JS), [False], [False]) + ([] if away else ["Archivo was loaded: the check did not keep it away"])
+                problems += [f"Home at {size[0]} with Archivo {how}: {p}" for p in found]
+            finally:
+                for route in held:
+                    route.abort()
+                ctx.close()
+    return problems
 
 
 def without_archivo(browser, url, size, lang: str, how: str) -> list[str]:

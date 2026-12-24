@@ -50,6 +50,15 @@ const pageAddress = (): string => {
   }
 };
 
+/** Scroll the row of screens, and nothing else, until the link of the screen on view is in it (on a phone the row is wider than the window). */
+export function showCurrent(nav: HTMLElement | null): void {
+  const link = nav?.querySelector<HTMLElement>("[aria-current=page]");
+  if (!nav || !link) return;
+  const [row, box] = [nav.getBoundingClientRect(), link.getBoundingClientRect()];
+  if (box.left < row.left) nav.scrollLeft -= row.left - box.left;
+  else if (box.right > row.right) nav.scrollLeft += box.right - row.right;
+}
+
 /** Move focus only on screen navigation; the main landmark is the fallback while a heading loads. */
 export function focusRoute(main: HTMLElement | null): void {
   if (!main) return;
@@ -63,7 +72,7 @@ export function App({ worker }: { worker: Worker }) {
   const [lang, setLang] = useState<Lang>(savedLang);
   const [theme, setTheme] = useState<Theme>("auto");
   const [route, setRoute] = useState<Route>(() => parseHash(window.location.hash));
-  // the plant has one header row (plant_ui.md section 13.2): where the window is narrow, a button of that route opens the controls
+  // the header is one row on every route (lab_ui.md section 31.6): where the window is narrow, a button opens the controls
   const [menu, setMenu] = useState(false);
   const menuKey = (event: KeyboardEvent): void => {
     if (event.key === "Escape") setMenu(false);
@@ -185,9 +194,12 @@ export function App({ worker }: { worker: Worker }) {
   useLayoutEffect(() => {
     if (previousScreen.current !== route.screen) {
       previousScreen.current = route.screen;
+      setMenu(false);
       focusRoute(document.getElementById("main"));
     }
   }, [route.screen]);
+
+  useLayoutEffect(() => showCurrent(document.querySelector<HTMLElement>("header.top .nav")), [route.screen, lang]);
 
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -273,11 +285,9 @@ export function App({ worker }: { worker: Worker }) {
             </a>
           ))}
         </nav>
-        {route.screen === "plant" && (
-          <button id="header-menu" type="button" aria-expanded={menu} aria-controls="header-controls" onKeyDown={menuKey} onClick={() => setMenu(!menu)}>
-            <T k="controls.menu" />
-          </button>
-        )}
+        <button id="header-menu" type="button" aria-expanded={menu} aria-controls="header-controls" onKeyDown={menuKey} onClick={() => setMenu(!menu)}>
+          <T k="controls.menu" />
+        </button>
         <div class="controls" id="header-controls" data-menu={menu ? "open" : "closed"} onKeyDown={menuKey}>
           <SiteLink />
           <button id="lang-toggle" type="button" lang={other} aria-label={text(lang, "controls.lang.label")} onClick={() => setLang(other)}>

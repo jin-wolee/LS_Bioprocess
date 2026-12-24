@@ -3,7 +3,7 @@ import { gradeOf, isProvisional } from "../ledger.ts";
 import { T } from "./T.tsx";
 
 /** An input (invariant 3, lab_ui.md section 6): its value and unit as the scenario file gives them, its ledger id, the grade word of that id and, when any source it follows to is
- *  below main-reread, a dashed provisional chip. A grade-A id with no source reads "assumed" and is not provisional. */
+ *  below main-reread, the word "provisional". A grade-A id with no source reads "assumed" and is not provisional. */
 export function Ref({ ids, children }: { ids: readonly string[]; children: ComponentChildren }) {
   const grade = gradeOf(ids);
   const provisional = ids.some(isProvisional);

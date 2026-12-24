@@ -27,9 +27,9 @@ export const enNotes = {
   "notes.breakout.hold": "A hold is a state of the record: it stops no culture and no spread of a contamination. A containment figure is the effect of tracking and holding on the record, not of a control of the culture or of how a contamination spreads.",
   "notes.breakout.tests": "A confirming test is judged by coverage, not by a sensitivity: the model has no false negative of a test and no limit of detection.",
 
-  "notes.grades.heading": "Grades and the provisional chip",
+  "notes.grades.heading": "Grades and the word \"provisional\"",
   "notes.grades.lead": "Every input carries the id of its entry in the assumption ledger and the grade of that entry:",
-  "notes.grades.provisional": "A dashed chip marks a figure that rests on a source the project has not re-read in full yet. The chip stays until that source is re-read.",
+  "notes.grades.provisional": "The word \"provisional\" marks a figure that rests on a source the project has not re-read in full yet. It stays until that source is re-read.",
   "notes.grades.assumed": "A figure of grade assumed has no source: it is a choice of the simulation, and a result that depends on it says so by carrying the id.",
 
   "notes.dialect.heading": "Device formats",

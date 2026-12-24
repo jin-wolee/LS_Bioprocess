@@ -58,7 +58,7 @@ const koBase: Record<keyof typeof enBase, string> = {
   "home.run.pending": "실행을 기다리는 중입니다.",
   "home.about.summary": "이 실행에 대해: 검사와 입력값",
   "home.inputs.heading": "기본 시나리오의 입력",
-  "home.inputs.lead": "모든 입력에는 가정 원장에서의 항목 id와 그 항목의 등급이 붙습니다. 점선 칩은 출처를 아직 다 다시 읽지 않은 입력을 뜻합니다.",
+  "home.inputs.lead": "모든 입력에는 가정 원장에서의 항목 id와 그 항목의 등급이 붙습니다. \"잠정\"이라는 말은 출처를 아직 다 다시 읽지 않은 입력이라는 뜻입니다.",
 
   "result.label": "시뮬레이션 결과",
   "result.scenario": "시나리오",

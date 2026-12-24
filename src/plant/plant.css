@@ -1,28 +1,6 @@
-/* The route of the plant (docs/design/plant_ui.md section 13.2): the header in one row, the box of the scene with its three places for the interface (the rail, the bar, the column of the guided scene), the labels
+/* The route of the plant (docs/design/plant_ui.md section 13.2): the box of the scene with its three places for the interface (the rail, the bar, the column of the guided scene), the labels
    in the scene, the clock of the bar, and the text under the scene. The scene is one cell of a grid and nothing else stands in that cell, so nothing covers it. Shape and text carry meaning, colour only repeats
-   it. The rail is plant_rail.css, the actions plant_act.css, the guided scene plant_tour.css, the tokens plant_tokens.css. */
-
-/* the header of this route: one row, as wide as the window */
-body:has(main[data-screen="plant"]) .top { position: relative; flex-wrap: nowrap; max-width: none; gap: 0 1.5rem; padding: 6px 1rem; border-bottom: 1px solid var(--line); }
-body:has(main[data-screen="plant"]) .logo { flex: 0 0 auto; }
-body:has(main[data-screen="plant"]) .brand { font-size: var(--t-body); font-weight: 650; }
-body:has(main[data-screen="plant"]) .mark .lm-l { fill: var(--pen1); }
-body:has(main[data-screen="plant"]) .nav { flex: 1 1 auto; flex-wrap: nowrap; gap: 0 1.1rem; min-width: 0; overflow-x: auto; }
-body:has(main[data-screen="plant"]) .nav a { flex: 0 0 auto; color: var(--fg-2); font-size: var(--t-small); padding: 6px 1px 4px; }
-body:has(main[data-screen="plant"]) .nav a[aria-current="page"] { color: var(--fg); border-bottom-color: var(--fg); }
-body:has(main[data-screen="plant"]) .controls { flex: 0 0 auto; flex-wrap: nowrap; gap: 0 1rem; font-size: var(--t-small); }
-body:has(main[data-screen="plant"]) .top :is(button, select) { min-height: 30px; padding: 2px 8px; font-size: var(--t-small); background: var(--bg); border-color: var(--line-2); border-radius: 3px; }
-#header-menu { display: none; }
-@media (max-width: 1199px) {
-  body:has(main[data-screen="plant"]) .top { gap: 0 .9rem; }
-  #header-menu { display: block; flex: 0 0 auto; }
-  body:has(main[data-screen="plant"]) .controls { position: absolute; top: 100%; right: 0; z-index: 6; flex-direction: column; align-items: stretch; gap: .75rem; padding: .9rem 1rem; background: var(--bg); border: 1px solid var(--line); border-top: 0; }
-  body:has(main[data-screen="plant"]) .controls[data-menu="closed"] { display: none; }
-}
-@media (max-width: 599px) {
-  body:has(main[data-screen="plant"]) .brand { position: static; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  body:has(main[data-screen="plant"]) .logo { gap: 0; }
-}
+   it. The rail is plant_rail.css, the actions plant_act.css, the guided scene plant_tour.css, the header and the tokens the lab's (src/ui/style.css and tokens.css). */
 
 /* the box of the scene */
 main[data-screen="plant"] { max-width: none; padding: 0 0 32px; }

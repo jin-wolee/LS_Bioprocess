@@ -100,10 +100,10 @@ describe("the rail at the first paint", () => {
   });
 });
 
-describe("the header on the route of the plant", () => {
+describe("the header, the same on every route", () => {
   const app = readFileSync(new URL("../ui/App.tsx", import.meta.url), "utf8");
-  it("Given a narrow window Then a button of this route opens the explainer link, the language and the theme, and says whether they are open", () => {
-    expect(app).toMatch(/route\.screen === "plant" && \(\s*<button[^>]*id="header-menu"[^>]*aria-expanded=\{menu\}[^>]*aria-controls="header-controls"/);
+  it("Given a narrow window Then a button opens the explainer link, the language and the theme, and says whether they are open", () => {
+    expect(app).toMatch(/<\/nav>\s*<button[^>]*id="header-menu"[^>]*aria-expanded=\{menu\}[^>]*aria-controls="header-controls"/);
     expect(app).toMatch(/id="header-controls"/);
   });
 });

@@ -55,7 +55,7 @@ export const enLineage = {
   "lineage.stub": "no link stored",
   "lineage.errors.heading": "Errors the injector realised on this sample in this record",
   "lineage.errors.none": "none",
-  "lineage.legend.edges": "A line runs from the row a key comes from to the row it joins, in the direction of derivation. A dashed line joins the sample to its process context by the time the record used. A short line that ends in a gap is a key the record does not store.",
+  "lineage.legend.edges": "A line runs from the row a key comes from to the row it joins, in the direction of derivation. A dashed line joins the sample to its process context by the time the record used, blue for the draw time and vermilion for the measurement time. A short line that ends in a gap is a key the record does not store.",
   "lineage.legend.answers": "An answer with a solid outline is correct; a heavy outline with a cross is wrong, and the truth is written beside it; a dashed hollow outline is a field the record does not store, so it cannot answer.",
   "lineage.svg.title": "Rows of the record {architecture} for one sample, joined by their keys",
   "lineage.svg.answer": "Answer to: {question}",

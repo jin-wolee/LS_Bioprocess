@@ -20,7 +20,7 @@ A static page in which a reader runs the synthetic plant in the browser, records
 ## 2. Stack and layout
 
 - Preact 11.0.1, exact (ADR-0018; the newest release at least two weeks old on 2026-10-30; 11.0.2 is newer than that, so it is not used). Vite 8.3.5 is already pinned and compiles Preact JSX by itself: the spike built a Preact page with `oxc: { jsx: { runtime: "automatic", importSource: "preact" } }` in its Vite config and no plugin, so no Vite plugin is added. TypeScript needs `jsx: react-jsx` and `jsxImportSource: preact`; the spike page passed `tsc` 6.0.3 with the options of the repository's `tsconfig.json` and passed `eslint` with the existing `eslint.config.js` unchanged.
-- No other UI dependency: no router (hash routes, a few lines), no state library (hooks and one reducer in context; the signals package of ADR-0018 is not added), no chart library (range bars and the lineage view are SVG drawn by the page), no font files and no external request: a system font stack. The end-to-end test fails on any request to another origin.
+- No other UI dependency: no router (hash routes, a few lines), no state library (hooks and one reducer in context; the signals package of ADR-0018 is not added), no chart library (range bars and the lineage view are SVG drawn by the page), no external request, and until 2026-12-24 no font files: a system font stack (since then the two files of section 31.3). The end-to-end test fails on any request to another origin.
 - Layout. Names are the executor's call, the zones are not.
 
 | Path | Role |
@@ -191,7 +191,7 @@ Every number the page shows is in exactly one of three places, and a number anyw
 
 | Class | Marker | What it shows |
 |---|---|---|
-| Input | `<Ref ids>` renders `data-ref="A001"` | The value and unit from the scenario, profile, architecture or evaluation file, its `S###`/`A###`, the grade word (sourced, proxy, derived, assumed) and, when any source that the id follows to is not `main-reread`, a dashed `provisional` chip. A grade-A id with no source reads "assumed" and is not provisional. |
+| Input | `<Ref ids>` renders `data-ref="A001"` | The value and unit from the scenario, profile, architecture or evaluation file, its `S###`/`A###`, the grade word (sourced, proxy, derived, assumed) and, when any source that the id follows to is not `main-reread`, a dashed `provisional` chip (since section 31.4 the word alone, in `--warn`). A grade-A id with no source reads "assumed" and is not provisional. |
 | Output | `<ResultBlock>` renders `data-result` | The label "Simulation result", then the scenario id, the seed list (or its count and ends), the engine version, the architecture ids and the browser-check state; the inputs the metrics used (SLA threshold A097, staffed window A098, hold limit A046 (provisional), seed minimum A103) with their ids. Outputs have no id of their own; their thresholds do. |
 | Label | `data-label` | Identifiers and counts of things on screen: seed values, sample ids, row counts, clock stamps of a record, version strings. They sit inside a result block or a list the screen names. |
 
@@ -375,7 +375,7 @@ Not in the first version: the routine feed decision as a target (Open, item 9), 
   > Without `system_issued_id`, a label error is not detected here. A conflict of the duplicate-file check (VR-008b) cannot tell a replayed file from two analyses that a label error gave the same label, and the double-label check (VR-009) looks for two different ids, so the error appears as false alarms of the type `duplicate_replay`. The numbers are shown as they are.
 
 - The dialect sentence of ADR-0014 rule R3, verbatim, on every screen that describes a dialect or the capture path (Setup, Notes): "synthetic formats modeled on public documentation". The English dictionary contains none of the words "supports", "compatible" or "certified" (a test), so nothing refers to a real instrument that way.
-- Themes: tokens on `:root`; light and dark follow `prefers-color-scheme`, a manual toggle sets `data-theme`; no neon (ADR-0011 applies it to the infographic; the lab adds no extra theme, YAGNI). Status shapes and text as in section 8. No motion, so `prefers-reduced-motion` needs no branch. Focus is visible and every control is reachable by keyboard; each SVG has a `<title>` and a text alternative.
+- Themes: tokens on `:root` (since 2026-12-24 the explainer's, section 31.2); light and dark follow `prefers-color-scheme`, a manual toggle sets `data-theme`; no neon (ADR-0011 applies it to the infographic; the lab adds no extra theme, YAGNI). Status shapes and text as in section 8. No motion, so `prefers-reduced-motion` needs no branch. Focus is visible and every control is reachable by keyboard; each SVG has a `<title>` and a text alternative.
 
 ## 11. The flags in every place that lists them
 
@@ -395,7 +395,7 @@ The end-to-end check `flags` marks each of these with `data-flag-list` and fails
 
 ## 12. Budgets, the spike and the tests
 
-**Budgets** (00 section 4; a breach is a major finding). First load of the lab at most 300 KB gzip, measured with `gzip -c <file> | wc -c` over the files the browser fetches on a cold first load of `dist/lab/index.html`; the engine run of the default scenario, one seed, at most 1 s in a Web Worker in headless Chromium. The infographic budget (150 KB) is unchanged and not touched.
+**Budgets** (00 section 4; a breach is a major finding). First load of the lab at most 370 KB gzip (300 KB until 2026-12-24, when its font files came into it: section 31.8), measured with `gzip -c <file> | wc -c` over the files the browser fetches on a cold first load of `dist/lab/index.html`; the engine run of the default scenario, one seed, at most 1 s in a Web Worker in headless Chromium. The infographic budget (150 KB) is unchanged and not touched.
 
 **Spike, 2026-10-30** (scratch project outside the repository, deleted after measuring; macOS arm64, Node v25.6.1, Vite 8.3.5, Preact 11.0.1, pure-rand 8.4.2, headless Chromium 156.0.8078.4; the engine files were copies of the repository's `engine/src`, the repository's `package.json`, lockfile and `node_modules` untouched). A minimal page ran the default scenario in a module Worker and showed one number; a second build gave the Worker the realistic lab surface (scenario run, injector, recorders, review, evaluator, `runOpenLoop`, `buildReport`, the raw layer and the experiment report).
 
@@ -417,7 +417,7 @@ The engine is 41,015 B of the 47,329 B and the budget is not near, so no further
 - ADR-0019 removes the cause: the engine's own `log`, `exp` and `cos` replace the native ones (batch S3m), so the strict hash is expected to agree in every engine. The lab's `engines` check (Firefox and WebKit, headless, below) is now expected to read `identical` in both, and a difference there is a new finding about the engine.
 
 **How each budget is measured in the gate.**
-1. Size. A Vitest test builds the lab into a temporary directory with Vite's JS API and sums `gzip -c <file> | wc -c` (run through `child_process`) over the files of the first load; it fails above the budget. Since P3 the plant is a dynamically imported chunk, so the test builds with the manifest on and separates the static imports of the page from the dynamic one (first load at most 300 KB, the loader chunk at most 4 KB, the plant chunk with its styles and fonts at most 280 KB: `docs/design/plant_ui.md` sections 8 and 12). It sits in `npm run check`, so the Stop hook catches a regression early. The end-to-end script repeats the sum over exactly the files in the page's request log of a cold load and fails on any request to another origin.
+1. Size. A Vitest test builds the lab into a temporary directory with Vite's JS API and sums `gzip -c <file> | wc -c` (run through `child_process`) over the files of the first load; it fails above the budget. Since P3 the plant is a dynamically imported chunk, so the test builds with the manifest on and separates the static imports of the page from the dynamic one (first load at most 370 KB, the loader chunk at most 4 KB, the plant chunk with its styles and fonts at most 280 KB: `docs/design/plant_ui.md` sections 8 and 12). It sits in `npm run check`, so the Stop hook catches a regression early. The end-to-end script repeats the sum over exactly the files in the page's request log of a cold load and fails on any request to another origin.
 2. Time. The end-to-end script reads `detail.runs_ms` (the five timed runs of seed 1) from the `check` message of the built page in headless Chromium and takes the median; it fails above 1 s. This is the I12 marks: START the line before `runScenario(cfg)` with the scenario loaded, STOP the line after it returns the complete truth log and observable events; not measured: sensor-tick serialisation, canonical JSONL, hashing.
 
 **End-to-end tests** are headless only, in Python Playwright through `uv` as `scripts/qa/qa_infographic.py` does (no new Node dependency, the Chromium build already installed, the same pure helpers): `scripts/qa/qa_lab.py` (CLI, server, report to `qa_out/`) and `scripts/qa/qa_lab_checks.py` (checks and pure helpers), with pytest unit tests of the helpers in `tests/test_qa_lab.py`. Command: `uv run python scripts/qa/qa_lab.py` (it runs `npm run build:lab` first unless `--no-build`). AHA: the contrast, viewport and gzip helpers are imported from `qa_checks.py`; the second copy of a sweep is allowed, a third is extracted. Checks:
@@ -433,6 +433,7 @@ The engine is 41,015 B of the 47,329 B and the budget is not near, so no further
 | `numbers`, `flags` | Sections 6 and 11. |
 | `ko` | Section 10; no horizontal scroll at the narrow viewport. |
 | `matrix`, `contrast` | The two viewports of `qa_checks.VIEWPORTS` by light and dark by English and Korean; contrast per theme. |
+| `lab_look` (section 31) | The seven screens in four cells: Archivo and IBM Plex Mono where each belongs, no container with a shadow, a corner, a frame or a ground, every colour a token of the theme, AA, one `h1` first, the plant's header in one row, no overflow. |
 | `engines` (default; skip with `--no-engines`) | Given Firefox and WebKit headless, the page loads and the check state is `identical` (expected under ADR-0019; a `failed` is reported as a finding about the engine, never tolerated). Pages uses `--no-engines` and records the check as skipped. |
 | `sc12` (Step 6) | The walk-back and the retro-flag per architecture; direction 3 unreachable without `material_lot_links`. |
 | `breakout_public` | Builds the public build and checks the Break-out link, address and Worker against the public-offer rule (section 20). |
@@ -470,7 +471,7 @@ Actions are pinned by full commit SHA with the release in a comment, each releas
 
 **The check on a pull request** (item 13 of the 2026-12-15 review). `.github/workflows/check.yml` runs on every pull request and on a push to `main`, with `contents: read`, no secret and no deploy step, so it runs unchanged on a pull request from a fork. It installs from the two lock files and runs lint, types, the Vitest files of the representative row, the evaluator, the records, the lab's Worker side and the page, and the Python tests with `tests/user_track/` included. The browser and media tests skip themselves and a skip for any other reason fails the run; `tests/test_lab_reflow.py` and `tests/test_r7_scene_css.py` are left out by name because every test there drives Chromium; the banned-token check stays in the Pages workflow, which has the secret. `tests/test_check_workflow.py` holds these rules.
 
-**The folder without GitHub.** `uv run python scripts/assemble_site.py` writes the same `dist/site/` the workflow uploads (the workflow runs this script), and `uv run python scripts/qa/qa_site.py` checks it in headless Chromium: the file list (page, `fonts/` with every font the page names and the two licence texts, `media/` with the picture the page names (P10: the hero picture of the plant, `scripts/media/make_media.py --only hero`), `lab/`, empty `.nojekyll`, nothing else at the top), a cold load of the page (`infographic_origin`: no request to another origin or outside the path of the site, both font families loaded from `fonts/`, the picture loaded from `media/`), the click path infographic, lab, infographic (the browser check of the lab reads `identical`, no request leaves the path of the site), the link texts in English and Korean, the budgets of section 12 over the assembled pages, the public-build refusal of the Break-out screen, and (P9, `scripts/qa/qa_site_plant.py`) the plant route under `/LS_Bioprocess/lab/`: `plant_route` (Home asks for no plant chunk, entering asks for it once, the scene is drawn, every request stays under the path of the site, the page offers no case link, no link to the Break-out screen and no way in from it, and a plant link that names a case falls back on the default plant), `plant_size` (the first load at most 300 KB gzip, the loader chunk and the plant chunk against their limits of `plant_ui.md` section 8) and `plant_text` (WebGL off: the text alternative, no request for the plant chunk). It serves the folder under `/LS_Bioprocess/` (the repository's name, which is the path of its project site on Pages), so a root-absolute address fails there.
+**The folder without GitHub.** `uv run python scripts/assemble_site.py` writes the same `dist/site/` the workflow uploads (the workflow runs this script), and `uv run python scripts/qa/qa_site.py` checks it in headless Chromium: the file list (page, `fonts/` with every font the page names and the two licence texts, `media/` with the picture the page names (P10: the hero picture of the plant, `scripts/media/make_media.py --only hero`), `lab/`, empty `.nojekyll`, nothing else at the top), a cold load of the page (`infographic_origin`: no request to another origin or outside the path of the site, both font families loaded from `fonts/`, the picture loaded from `media/`), the click path infographic, lab, infographic (the browser check of the lab reads `identical`, no request leaves the path of the site), the link texts in English and Korean, the budgets of section 12 over the assembled pages, the public-build refusal of the Break-out screen, and (P9, `scripts/qa/qa_site_plant.py`) the plant route under `/LS_Bioprocess/lab/`: `plant_route` (Home asks for no plant chunk, entering asks for it once, the scene is drawn, every request stays under the path of the site, the page offers no case link, no link to the Break-out screen and no way in from it, and a plant link that names a case falls back on the default plant), `plant_size` (the first load at most 370 KB gzip, the loader chunk and the plant chunk against their limits of `plant_ui.md` section 8) and `plant_text` (WebGL off: the text alternative, no request for the plant chunk). It serves the folder under `/LS_Bioprocess/` (the repository's name, which is the path of its project site on Pages), so a root-absolute address fails there.
 
 **The explainer's fonts (FONT1).** The explainer loads no font, stylesheet or preconnect from another origin: a visitor's address goes to no third party. `site/infographic/fonts/` holds the woff2 files of Archivo (one variable file per subset, weight 400 to 800, width 62% to 125%) and IBM Plex Mono (weights 400, 500, 600, 700) in the subsets latin and latin-ext, the two SIL Open Font License 1.1 texts beside them and a `README.md` with the source, the version and the SHA-256 of each file (Hangul stays with the system fonts, as before). `site/infographic/build.py` writes the `@font-face` rules (relative addresses, `font-display: swap`, the `unicode-range` of the Google stylesheet the page used before, so the look does not change); the Artifact fragment, which cannot reach local files, carries the same files as data addresses. `assemble_site.py` copies the folder to `fonts/` of `dist/site/`. The lab keeps its system font stack (section 2). `qa_infographic.py` (`origin`) and `qa_site.py` (`infographic_origin`) fail on any request to another origin.
 
@@ -745,3 +746,109 @@ The review of 2026-12-15 found that the card's link to all results opens Setup, 
 5. **After a reload.** The card's result is held in memory only. Loaded again, `#/results?from=card` says that the result is no longer held and that restoring the settings and running again brings it back, with a link that opens Setup with those settings filled. The page runs nothing by itself.
 6. **Texts.** `oneflag.link` keeps its words and changes its target. New: `oneflag.edit` (the Setup link), `results.card.note`, `results.card.gone` and `results.card.restore`, English and Korean (section 10). No new text holds a digit, an id, a ranking word or a result.
 7. **Tests.** Vitest, red first: the two targets; Results drawn on the card's address holds the card's footer, report and utilisation as the same objects; the Worker of the test, whose `run` messages are counted, has been sent the card's own and no other after the link is followed; Setup's last result is untouched and `#/results` still shows it; the words of the reload case in both languages. The lab QA `one_flag` follows the link in headless Chromium, counts the `run` messages the page posts (none between the card's answer and Results, and none with an architecture on loading that address again), reads the scenario, the seeds, the engine version and the records of Results against the card's, goes back to the card, and reads the reload case in both languages.
+
+## 31. One look with the explainer and the plant (2026-12-24)
+
+Written before the code and brought up to date with it (the measurements of 31.8 came last), for the third step of the visual rework: the explainer first (`explainer_ui.md`), then the plant (`plant_ui.md` sections 13 and 14), now Home, Setup, Results, Lineage, Challenge, Break-out and Notes, with the header and the footer they share. The author ruled "겉모습 + 구조" for the rework and "2차뒤에하자" for the place of this step. No flow, request, text of a result, operator action or engine rule changes, and no simulation result is stated here.
+
+### 31.1 What was wrong
+
+| Cause | On the screens of 2026-12-24, before this section |
+|---|---|
+| A palette and a face of their own | The system font stack and a second set of colours, with a blue that meant "you can press this". On the explainer and on the plant blue means the draw time. A reader who came from either met a third product. |
+| A box round everything | Cards in cards: the result block, in it the truth block, in it a chip. Figures, inputs, picks, folds and notices all had the same rounded border on a tinted ground, whatever they were. |
+| A chip after every number | The id, the grade and the word "provisional" stood in two or three boxes of their own beside each input. |
+| Two headers | Two rows on every screen and one on the plant; four rows at 390 px. |
+
+### 31.2 One source of tokens
+
+`src/ui/tokens.css` is the one place where a colour, a family or a size of the lab is written: the explainer's tokens with their names and values (`explainer_ui.md` sections 1.3 and 1.4), on `:root`, in the light theme, the dark theme and the system's dark. Until this day they were laid over the route of the plant only (`plant_tokens.css`), and the lab's own names (`--accent`, `--muted`, `--surface`, `--border`, the `-fg` and `-bg` pairs, `--info-bg`) stood under them. Those names are gone. `plant_tokens.css` keeps what is the plant's alone: the size of its clock and the rule that names its literals. A test holds the values to the explainer's, and another fails on a colour written anywhere else in the style sheets of the lab.
+
+A colour is a state and has one meaning on every screen:
+
+| Token | Meaning | On these screens |
+|---|---|---|
+| `--pen1` | The draw time | The instant of the draw in the truth block; in a drawing of a record `sampled_at`, and the join of the process context by it; the liquid in the mark (section 13) |
+| `--pen2` | The measurement time | In a drawing of a record `measured_at`, and the join of the process context by it |
+| `--ok` | Passed, equal, correct | The browser check that passed; an answer that is correct |
+| `--warn` | Needs a look | A warning of a form; a check that is running or could not run; an answer the record cannot give; the word "provisional" |
+| `--dev` | Failed, wrong, refused | The browser check that failed; a problem; a wrong answer |
+
+Everything else is neutral (`--bg`, `--surface-2`, `--fg`, `--fg-2`, `--line`, `--line-2`): links are ink and underlined, the primary action is solid ink, the focus ring, the ticks of a checkbox and the bar of a progress are ink, and the bar of a range is a neutral band with an ink tick. Shape and text carry every meaning as before (section 8, ADR-0011); the two pens repeat what the words `sampled_at` and `measured_at` already say.
+
+### 31.3 Type
+
+Archivo sets all text and all interface. IBM Plex Mono sets literals only: an id, the name of a field, a flag or a record, a clock reading or a stamp, a seed, a version, the count column of the table of events. One rule of `style.css` names every selector that carries it. A figure of a result ("median, range") is text and stays in Archivo with figures of one width.
+
+| Token | Size | For |
+|---|---|---|
+| `--t-h1` | 2 rem (1.625 rem under 600 px) | The heading of the screen, one on each |
+| `--t-h2` | 1.375 rem | A section, the legend of a set of choices; the clock of the plant |
+| `--t-h3` | 1.0625 rem | A part of a section, the name of a fold |
+| `--t-body` | 0.9375 rem | Text, controls, the table at the top of Results; the fourth and fifth level of heading, by weight |
+| `--t-small` | 0.8125 rem | The header, the other tables, a source reference, a note, the footer |
+| `--t-label` | 0.6875 rem | The labels of the plant's scene only |
+
+A literal in a sentence is 0.92 of the text about it. Text in a drawing is sized in the units of the drawing. Headings are told apart by size and weight and never by a colour; nothing is in capitals or spaced out, and no small label stands above a heading.
+
+*The font files.* The lab carries two files of the explainer in its first load (`src/ui/fonts.css`): Archivo and the regular weight of IBM Plex Mono, by the rules of the explainer's page (`font-display: swap`, the latin subset, the same faces after them for a file that has not come and for Korean). The plant's chunk keeps only the semibold weight of IBM Plex Mono, for the clock and the ids of its scene. On every other screen a literal is in the regular weight, in a heading as well, so the browser draws no false bold and a screen looks the same before a visit to the plant and after it.
+
+### 31.4 Boxes
+
+The rule of `explainer_ui.md` section 1.6, in a form that a check can read. A *control* is a `button`, a `select`, an `input`, a `progress`, or a link drawn as the primary button (`a.primary-link`). Everything else in the content area, outside a drawing, is a *container*, and a container has
+
+1. no shadow;
+2. no round corner;
+3. no frame: a visible border on at most two of its four sides;
+4. no ground of its own: its background is transparent or that of the page.
+
+What groups is a heading, a hairline and space. A section starts with one hairline. Tables have horizontal rules only. A figure and an input are rows under a hairline; the hairline of a figure that has no number is dashed, as its border was. A callout has a rule at its left: neutral for a notice and for the note of a zero by construction, `--warn` for a warning, `--dev` for a problem. A control has a border because it is a control, with corners of 3 px at most, as on the plant (a radio button is a disc).
+
+A source reference has the explainer's form (`explainer_ui.md` section 1.7): the value, the id in mono, the grade in words and, where a source is below `main-reread`, the word "provisional" in `--warn`, with commas between them and no box. This replaces the dashed chip of section 6; the attributes (`data-ref`, `data-grade`, `data-status`) and the rule of what is provisional do not change. The two texts that explained the dashed chip now explain the word.
+
+### 31.5 Structure
+
+Nothing moves between screens and no part leaves one. Every screen has one `h1`, first, and its lead.
+
+| Screen | What changed in its order or its layout |
+|---|---|
+| All with a result block | The scenario, the seeds, the engine version, the records and the check stand side by side above the result from 48 rem up (one under the other before), so a result of a few seeds starts higher; a long list of seeds wraps in its column |
+| Home | The entry to the plant, the check, the experiment and the fold are four sections under hairlines; the order is that of section 3 |
+| Setup | The bays, the analyzers and the inputs are rows; the sections stand under hairlines |
+| Results | The table at the top is the largest thing on the screen; section 29 stands (each cell repeats the id of its record, the note of a zero by construction) |
+| Lineage | The columns keep their layout; the drawing takes the two pens (31.2) |
+| Challenge | The buttons of a row are quiet (underlined text), so the ids of the table are read first |
+| Break-out, Notes | Hairlines and rows in place of boxes |
+
+### 31.6 The header
+
+One header on every route, the plant's (`plant_ui.md` section 13.2): one row as wide as the window, the mark and the name, the screens, the link to the explainer, the language, the theme. Under 1200 px the last three open from the button "Menu"; under 600 px the name is left to the mark and the screens scroll sideways inside the row. New with it: following a link of the header closes the menu, and the row of screens scrolls so that the screen on view is in it.
+
+### 31.7 Tests
+
+Static (Vitest, `src/ui/look_css.test.ts`): the tokens against the explainer's in each theme; no colour, family or size written outside `tokens.css`; the names of the old palette gone; one rule for the mono face; no capitals, no letter spacing, no shadow, no corner over 3 px; the header rules bound to no route. End to end, `lab_look` in `scripts/qa/qa_lab_look.py` (pure rules in `qa_lab_look_helpers.py`, unit-tested in `tests/test_qa_lab_look.py` with a planted defect for each): the seven screens, each with something on it, in four cells (1440 by 900 in English and light and in Korean and dark, 390 by 844 in Korean and dark and in English and light), and for each the family of every text and of the literals, the four rules of 31.4, every colour against the tokens of the theme, contrast, the header against the plant's, and the overflow.
+
+### 31.8 Measured
+
+The project's own measurements of its page (gzip, as the size test of section 12 counts the build it makes, which is the largest of the three below), so they carry no ledger id. The author ruled "늘려잇" on the same trade for the plant (2026-12-24). The limit of the first load is what was measured and about 10 KB of room, rounded up to ten, by the rule of `plant_ui.md` section 14.11.
+
+| gzip | Before | After | Limit |
+|---|---|---|---|
+| First load | 257.2 KB over 7 files | 355.2 KB over 9 files | 300 KB, now 370 KB |
+| of it Archivo and the regular weight of IBM Plex Mono | none | 97.9 KB | |
+| of it the style sheet | 8.8 KB | 8.8 KB | |
+| All that entering the plant adds | 269.2 KB over 5 files | 171.3 KB over 3 files | 280 KB |
+| Both together | 526.4 KB | 526.5 KB | |
+
+The two files moved from the plant's chunk to the first load, so a visitor who goes on to the plant fetches what they fetched before, and one who stays on the other screens fetches 98 KB more. The files a browser asks for in a cold load, as the check `size` counts them: 255.2 KB before and 353.3 KB after on the local build, 238.6 KB and 336.7 KB on the assembled public site.
+
+### 31.9 What this replaces
+
+| Earlier text | Replaced by |
+|---|---|
+| Section 2, "a system font stack"; section 10, the tokens of the lab's own | 31.2 and 31.3 |
+| Section 6 and Open, item 3: the dashed provisional chip | 31.4: the word; what is provisional is unchanged |
+| Section 17, item 6: "The figures are cards that wrap" (Home's experiment, utilisation and the pool sections; section 29 had replaced it for Results) | 31.4: rows under a hairline that wrap in the same way |
+| Section 26: the card on Home | 31.5: a section under a hairline; its content and order stand, and the texts still call it the card |
+| `plant_ui.md` section 13.2, "The other screens keep their header as it was" | 31.6 |
+| `plant_ui.md` section 14.11, "no other screen fetches it or names it" | 31.3 |

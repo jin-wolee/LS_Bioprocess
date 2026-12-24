@@ -1,23 +1,6 @@
-/* The faces of the plant (docs/design/plant_ui.md sections 13.3 and 14.11): Archivo and two weights of IBM Plex Mono, the files of the explainer (site/infographic/fonts/, SIL Open Font License 1.1; the licence texts
-   are beside them and in fonts/ of the published site) by the rules of its page. They come with the chunk of the scene and count in its budget, so no other screen fetches them. Until a file has come, or when it does
-   not, the text stands in the next face of the stack (plant_tokens.css). */
-@font-face {
-  font-family: "Archivo";
-  font-style: normal;
-  font-weight: 400 800;
-  font-stretch: 62% 125%;
-  font-display: swap;
-  src: url("../../../site/infographic/fonts/archivo-latin.woff2") format("woff2");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: "IBM Plex Mono";
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url("../../../site/infographic/fonts/ibm-plex-mono-400-latin.woff2") format("woff2");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
+/* The one font file that comes with the scene (docs/design/plant_ui.md sections 13.3 and 14.11, docs/design/lab_ui.md section 31.3): the semibold weight of IBM Plex Mono, for the clock and the ids of the scene. Archivo
+   and the regular weight are in the first load of the lab (src/ui/fonts.css), so they are not fetched or counted twice. The file is the explainer's (site/infographic/fonts/, SIL Open Font License 1.1) by the rule of
+   its page. */
 @font-face {
   font-family: "IBM Plex Mono";
   font-style: normal;

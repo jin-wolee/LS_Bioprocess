@@ -19,7 +19,7 @@ HASH = "a" * 64
 
 # ---------- the budgets are the author's (plant_ui.md section 8 and section 12, item 3) ----------
 def test_the_budgets_are_the_ones_of_the_design():
-    assert qp.FIRST_LOAD_LIMIT == 300 * 1024
+    assert qp.FIRST_LOAD_LIMIT == 370 * 1024
     assert qp.LOADER_LIMIT == 4 * 1024
     assert qp.PLANT_LIMIT == 280 * 1024
     assert (qp.FRAMES, qp.FRAMES_DROPPED) == (300, 5)
@@ -99,8 +99,8 @@ def test_requests_are_split_by_role_and_deduplicated():
 
 
 @pytest.mark.parametrize("first, loader, plant, expected", [
-    (300 * 1024, 4096, 280 * 1024, 0),  # on the limits
-    (300 * 1024 + 1, 4096, 280 * 1024, 1),
+    (370 * 1024, 4096, 280 * 1024, 0),  # on the limits
+    (370 * 1024 + 1, 4096, 280 * 1024, 1),
     (160_000, 4097, 140_000, 1),
     (160_000, 1044, 280 * 1024 + 1, 1),
     (160_000, None, 140_000, 1),  # the loader was not asked for

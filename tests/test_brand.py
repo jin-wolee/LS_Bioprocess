@@ -28,6 +28,7 @@ import qa_checks as qc  # noqa: E402
 MARK = REPO / "docs" / "media" / "mark.svg"
 LAB_INDEX = REPO / "src" / "index.html"
 LAB_CSS = REPO / "src" / "ui" / "style.css"
+LAB_TOKENS = REPO / "src" / "ui" / "tokens.css"  # the one source of the lab's colours (docs/design/lab_ui.md section 31.2)
 LAB_APP = REPO / "src" / "ui" / "App.tsx"
 EXPLAINER = REPO / "site" / "infographic"
 NAME = "Sample Lineage Lab"
@@ -103,7 +104,7 @@ def test_the_palette_of_the_file_is_legible_on_a_light_and_on_a_dark_page():
     text = mark()
     light = block(text, ".lm")
     dark = re.search(r"prefers-color-scheme:dark\)\{\.lm\{([^}]*)\}", text).group(1)
-    white, night = (255, 255, 255), token(block(LAB_CSS.read_text(encoding="utf-8"), ':root[data-theme="dark"]'), "--bg")
+    white, night = (255, 255, 255), token(block(LAB_TOKENS.read_text(encoding="utf-8"), ':root[data-theme="dark"]'), "--bg")
     for name in ("--ink", "--accent"):
         assert qc.contrast_ratio(token(light, name), white) >= 3.0, name
         assert qc.contrast_ratio(token(dark, name), night) >= 3.0, name
@@ -114,11 +115,11 @@ def test_the_lab_colours_the_mark_from_its_tokens_and_the_tokens_hold_3_to_1_in_
     css = LAB_CSS.read_text(encoding="utf-8")
     assert re.search(r"\.mark \.lm-i\s*\{\s*stroke:\s*var\(--fg\);\s*\}", css)
     assert re.search(r"\.mark \.lm-k\s*\{\s*fill:\s*var\(--fg\);\s*\}", css)
-    assert re.search(r"\.mark \.lm-l\s*\{\s*fill:\s*var\(--accent\);\s*\}", css)
+    assert re.search(r"\.mark \.lm-l\s*\{\s*fill:\s*var\(--pen1\);\s*\}", css)
     assert re.search(r"\.mark svg\s*\{\s*width:\s*24px;\s*height:\s*24px;\s*\}", css)
     for opening in (":root", ':root[data-theme="dark"]'):
-        tokens = block(css, opening)
-        for name in ("--fg", "--accent"):
+        tokens = block(LAB_TOKENS.read_text(encoding="utf-8"), opening)
+        for name in ("--fg", "--pen1"):
             assert qc.contrast_ratio(token(tokens, name), token(tokens, "--bg")) >= 3.0, (opening, name)
 
 

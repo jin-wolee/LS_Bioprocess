@@ -30,7 +30,7 @@ Write `docs/design/lab_ui.md`: the screens and what each shows, from which data;
 
 ## Step 2 — the lab shell (TDD + E2E)
 
-The build of `src/` with Vite and Preact; the engine in a Web Worker; the browser check of ADR-0016; import zones that keep `src/` away from truth modules (only the Worker entry may import the engine assembly, as the design says); the headless end-to-end harness; the budgets measured in the gate: first load at most 300 KB gzip (`gzip -c <file> | wc -c` over the built files), the default scenario's engine run at most 1 s in the Worker in headless Chromium.
+The build of `src/` with Vite and Preact; the engine in a Web Worker; the browser check of ADR-0016; import zones that keep `src/` away from truth modules (only the Worker entry may import the engine assembly, as the design says); the headless end-to-end harness; the budgets measured in the gate: first load at most 370 KB gzip (`gzip -c <file> | wc -c` over the built files; 300 KB until 2026-12-24, `docs/design/lab_ui.md` section 31.8), the default scenario's engine run at most 1 s in the Worker in headless Chromium.
 
 ## Step 3 — presets, controls and results
 

@@ -59,9 +59,13 @@ def test_the_limit_is_the_one_of_the_design():
     assert f"at most {h.COVER_LIMIT:.0%} of what is under the header" in text
 
 
-def test_the_plant_asks_for_the_latin_archivo_and_sets_it():
-    mono, loaded = "ibm-plex-mono-400-latin-A1.woff2", [{"family": "Archivo", "status": "loaded"}]
-    assert h.archivo_problems([mono, "archivo-latin-B2.woff2"], loaded) == []
-    assert len(h.archivo_problems([mono], [{"family": "IBM Plex Mono", "status": "loaded"}])) == 2
-    assert len(h.archivo_problems(["archivo-latin-B2.woff2", "archivo-latin-ext-C3.woff2"], loaded)) == 1
-    assert len(h.archivo_problems(["archivo-latin-B2.woff2"], [{"family": "Archivo", "status": "unloaded"}])) == 1
+def test_home_asks_for_the_latin_archivo_once_and_the_plant_does_not_ask_again():
+    regular, semibold, archivo = "ibm-plex-mono-400-latin-A1.woff2", "ibm-plex-mono-600-latin-C3.woff2", "archivo-latin-B2.woff2"
+    loaded = [{"family": "Archivo", "status": "loaded"}]
+    assert h.archivo_problems([archivo, regular], [semibold], loaded) == []
+    assert h.archivo_problems([regular], [semibold, archivo], loaded) == [  # the rule until 2026-12-24: the file came with the plant
+        "Home asked for the Archivo files [], expected the latin one, once", "entering the plant asked for ['archivo-latin-B2.woff2'] again"]
+    assert len(h.archivo_problems([archivo, archivo], [], loaded)) == 1  # twice on Home
+    assert len(h.archivo_problems([archivo], [archivo], loaded)) == 1  # a second time in the plant
+    assert len(h.archivo_problems([archivo, "archivo-latin-ext-D4.woff2"], [], loaded)) == 1
+    assert len(h.archivo_problems([archivo], [], [{"family": "Archivo", "status": "unloaded"}])) == 1

@@ -3,10 +3,12 @@ import { describe, expect, it } from "vitest";
 
 // The layout contract of the plant (docs/design/plant_ui.md section 13.2): the scene is one cell of a grid and nothing else stands in that cell, so no part of the interface can cover it; the rail, the bar and the
 // column of the guided scene are cells of their own. What may be placed by `position: absolute` is only what is over the scene on purpose (the canvas, its labels, the loading line), the ticks of the scrubber,
-// and three sheets that stand on an edge: a form and the other actions on the bar, and the menu under the header. The check `plant_layout` measures the boxes in a browser.
+// and two sheets that stand on an edge of the bar: a form and the other actions. The third sheet, the menu under the header, is the lab's since the header is one for every route (docs/design/lab_ui.md section
+// 31.6), so its rules are read from the lab's style sheet. The check `plant_layout` measures the boxes in a browser.
 
 const FILES = ["plant_tokens.css", "plant.css", "plant_rail.css", "plant_act.css", "plant_tour.css", "plant_trail.css"];
-const css = FILES.map((name) => readFileSync(new URL(`./${name}`, import.meta.url), "utf8")).join("\n").replace(/\/\*[\s\S]*?\*\//g, "");
+const sheet = (path: string): string => readFileSync(new URL(path, import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+const css = FILES.map((name) => sheet(`./${name}`)).join("\n");
 
 interface Rule { media: string; selector: string; body: string }
 /** The rules of a style sheet with the media query each stands in ("" for none). */
@@ -28,13 +30,14 @@ const rulesOf = (text: string, media = ""): Rule[] => {
   return out;
 };
 const rules = rulesOf(css);
-const body = (selector: string, media = ""): string => rules.filter((r) => r.selector === selector && r.media === media).map((r) => r.body).join(";");
+const lab = rulesOf(sheet("../ui/style.css"));
+const body = (selector: string, media = "", from: Rule[] = rules): string => from.filter((r) => r.selector === selector && r.media === media).map((r) => r.body).join(";");
 const positioned = (kind: "absolute" | "fixed" | "sticky"): string[] => [...new Set(rules.filter((r) => new RegExp(`position:\\s*${kind}\\b`).test(r.body)).map((r) => r.selector))].sort();
 
 describe("the layout of the plant", () => {
-  it("Given the rules that place something by position Then they are the scene's own layers, the ticks of the scrubber and the three sheets on an edge", () => {
+  it("Given the rules that place something by position Then they are the scene's own layers, the ticks of the scrubber and the two sheets on an edge of the bar", () => {
     expect(positioned("absolute")).toEqual([
-      ".plant-act", ".plant-bar-more", ".plant-boot", ".plant-canvas", ".plant-label", ".plant-labels", ".plant-tick", ".plant-tick-label", ".plant-ticks", "body:has(main[data-screen=\"plant\"]) .controls",
+      ".plant-act", ".plant-bar-more", ".plant-boot", ".plant-canvas", ".plant-label", ".plant-labels", ".plant-tick", ".plant-tick-label", ".plant-ticks",
     ]);
     expect(positioned("fixed")).toEqual([]);
     expect(positioned("sticky")).toEqual([]);
@@ -43,7 +46,7 @@ describe("the layout of the plant", () => {
   it("Given a sheet Then it hangs from an edge: a form and the other actions stand on the bar (bottom: 100%), the menu under the header (top: 100%)", () => {
     expect(body(".plant-act")).toMatch(/bottom:\s*100%/);
     expect(body(".plant-bar-more")).toMatch(/bottom:\s*100%/);
-    expect(body("body:has(main[data-screen=\"plant\"]) .controls", "@media (max-width: 1199px)")).toMatch(/top:\s*100%/);
+    expect(body(".controls", "@media (max-width: 1199px)", lab)).toMatch(/top:\s*100%/);
   });
 
   it("Given the grid Then the scene has the middle cell, the rail the right one, the guided scene the left one and the bar the row under them", () => {
@@ -69,9 +72,9 @@ describe("the layout of the plant", () => {
     }
   });
 
-  it("Given the header of this route Then it is one row: it does not wrap at any width", () => {
-    expect(body("body:has(main[data-screen=\"plant\"]) .top")).toMatch(/flex-wrap:\s*nowrap/);
-    expect(rules.filter((r) => /\.top\b/.test(r.selector) && /flex-wrap:\s*wrap\b/.test(r.body))).toEqual([]);
+  it("Given the header of every route Then it is one row: it does not wrap at any width", () => {
+    expect(body(".top", "", lab)).toMatch(/flex-wrap:\s*nowrap/);
+    expect([...rules, ...lab].filter((r) => /\.top\b/.test(r.selector) && /flex-wrap:\s*wrap\b/.test(r.body))).toEqual([]);
   });
 });
 

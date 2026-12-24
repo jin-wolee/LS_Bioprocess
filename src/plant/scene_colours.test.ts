@@ -16,10 +16,9 @@ const tokensOf = (css: string, selector: string): Record<string, string> => {
   const body = css.slice(css.indexOf("{", at) + 1, css.indexOf("}", at));
   return Object.fromEntries([...body.matchAll(/--([\w-]+):\s*([^;]+);/g)].map((m) => [m[1] as string, (m[2] as string).trim()]));
 };
-const PLANT = read("./plant_tokens.css");
+const PAGE = read("../ui/tokens.css");
 const EXPLAINER = read("../../site/infographic/src/style.css");
-const HERE: Record<Theme, string> = { light: "body:has(main[data-screen=\"plant\"])", dark: ":root[data-theme=\"dark\"] body:has(main[data-screen=\"plant\"])" };
-const THERE: Record<Theme, string> = { light: ":root", dark: ":root[data-theme=\"dark\"]" };
+const THEME: Record<Theme, string> = { light: ":root", dark: ":root[data-theme=\"dark\"]" };
 
 const channels = (hex: string): number[] => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 const chroma = (hex: string): number => Math.max(...channels(hex)) - Math.min(...channels(hex));
@@ -30,8 +29,8 @@ describe("the colours of the scene", () => {
   });
 
   it.each(["light", "dark"] as const)("Given the %s theme Then each state has the value of the page's token, and the token the value of the explainer's", (theme) => {
-    const page = tokensOf(PLANT, HERE[theme]);
-    const explainer = tokensOf(EXPLAINER, THERE[theme]);
+    const page = tokensOf(PAGE, THEME[theme]);
+    const explainer = tokensOf(EXPLAINER, THEME[theme]);
     for (const c of STATE_COLOURS) {
       expect(COLOURS[theme][c], c).toBe(page[c]);
       expect(page[c], c).toBe(explainer[c]);
@@ -41,8 +40,8 @@ describe("the colours of the scene", () => {
   });
 
   it("Given the system's dark scheme Then its tokens are those of the dark theme", () => {
-    const system = PLANT.slice(PLANT.indexOf("@media (prefers-color-scheme: dark)"));
-    expect(tokensOf(system, ":root:not([data-theme=\"light\"]) body:has(main[data-screen=\"plant\"])")).toEqual(tokensOf(PLANT, HERE.dark));
+    const system = PAGE.slice(PAGE.indexOf("@media (prefers-color-scheme: dark)"));
+    expect(tokensOf(system, ":root:not([data-theme=\"light\"])")).toEqual(tokensOf(PAGE, THEME.dark));
   });
 
   it.each(["light", "dark"] as const)("Given the %s theme Then everything that is no state is neutral (its channels lie within 26 of 255), and every state is not", (theme) => {

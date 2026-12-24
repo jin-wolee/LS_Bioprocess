@@ -57,7 +57,7 @@ export const enBase = {
   "home.run.pending": "Waiting for the run.",
   "home.about.summary": "About this run: checks and inputs",
   "home.inputs.heading": "Inputs of the default scenario",
-  "home.inputs.lead": "Every input carries the id of its entry in the assumption ledger and the grade of that entry. A dashed chip marks an input whose sources have not all been re-read.",
+  "home.inputs.lead": "Every input carries the id of its entry in the assumption ledger and the grade of that entry. The word \"provisional\" marks an input whose sources have not all been re-read.",
 
   "result.label": "Simulation result",
   "result.scenario": "Scenario",

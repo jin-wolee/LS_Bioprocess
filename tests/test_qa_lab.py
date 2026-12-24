@@ -33,7 +33,7 @@ def test_median_of_one_value_and_of_nothing():
 
 
 def test_the_budgets_are_the_ones_of_the_design():
-    assert qc.SIZE_LIMIT == 300 * 1024
+    assert qc.SIZE_LIMIT == 370 * 1024
     assert qc.TIME_LIMIT_MS == 1000
 
 
@@ -46,8 +46,8 @@ def test_time_verdict_reports_the_median():
     assert qc.time_verdict([30, 10, 20, 50, 40]) == (30, True)
 
 
-@pytest.mark.parametrize("total, ok", [(0, True), (307200, True), (307201, False)])
-def test_size_verdict_is_a_limit_of_300_kb_in_bytes(total, ok):
+@pytest.mark.parametrize("total, ok", [(0, True), (378880, True), (378881, False)])
+def test_size_verdict_is_a_limit_of_370_kb_in_bytes(total, ok):
     assert qc.size_verdict(total) is ok
 
 

@@ -157,17 +157,31 @@ def prepare_page(page) -> None:
         show_breakout(page)
 
 
+@contextmanager
+def header_controls(page):
+    """The language and the theme within reach: in a narrow window they are behind the button Menu of the header (docs/design/lab_ui.md section 31.6), which is opened for the time and closed again."""
+    menu = page.query_selector("#header-menu")
+    behind = menu is not None and menu.is_visible() and menu.get_attribute("aria-expanded") == "false"
+    if behind:
+        page.click("#header-menu")
+    yield
+    if behind:
+        page.click("#header-menu")
+
+
 def set_lang(page, lang: str) -> None:
     if not (page.evaluate("document.documentElement.lang") or "").lower().startswith(lang):
-        page.click("#lang-toggle")
+        with header_controls(page):
+            page.click("#lang-toggle")
     page.wait_for_function("l => document.documentElement.lang.toLowerCase().startsWith(l)", arg=lang, timeout=3000)
 
 
 def apply_state(page, theme: str, lang: str) -> list[str]:
     """Drive the controls like a reader; return the contract violations seen on the way."""
     problems = []
-    page.select_option("#theme-select", theme)
-    set_lang(page, lang)
+    with header_controls(page):
+        page.select_option("#theme-select", theme)
+        set_lang(page, lang)
     page.wait_for_timeout(150)
     shown = page.evaluate("document.documentElement.dataset.theme || ''")
     if theme in ("light", "dark") and shown != theme:

@@ -69,7 +69,7 @@ export const enSetup = {
   "setup.flags.capture": "Capture path of the preset",
 
   "setup.inputs.heading": "Inputs of the scenario",
-  "setup.inputs.lead": "Every input carries the id of its entry in the assumption ledger and the grade of that entry. A dashed chip marks an input whose sources are not all re-read yet.",
+  "setup.inputs.lead": "Every input carries the id of its entry in the assumption ledger and the grade of that entry. The word \"provisional\" marks an input whose sources are not all re-read yet.",
 
   "setup.run.complete": "Results are ready.",
   "setup.run.heading": "Run the engine",

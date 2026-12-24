@@ -21,7 +21,7 @@ TOUR_SEEN_JS = "try { localStorage.setItem('plant.tour', 'seen'); } catch (e) { 
 
 # Budgets (docs/design/plant_ui.md section 8 and section 12, item 3, set by the author): the first load of the lab, the loader chunk inside it, and what entering the plant adds: the chunk of the scene with its
 # styles and font files (raised from 200 KB on 2026-12-24 for Archivo, section 14.11).
-FIRST_LOAD_LIMIT = 300 * 1024
+FIRST_LOAD_LIMIT = 370 * 1024  # 300 KB until the font files of the lab came into the first load (docs/design/lab_ui.md section 31.8)
 LOADER_LIMIT = 4 * 1024
 PLANT_LIMIT = 280 * 1024
 # Frame interval in software WebGL at 1280 by 720: median and 95th percentile, over at least 300 frames after the first five are dropped (section 8).

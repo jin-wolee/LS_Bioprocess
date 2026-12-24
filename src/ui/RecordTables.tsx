@@ -80,7 +80,7 @@ export function DecisionTables({ record, actions }: { record: DecisionRecordView
       <T as="p" k="challenge.decisions.lead" />
       <RowTable
         name="decisions" title="challenge.record.decisions" rows={record.decisions} idOf={(r) => r.decision_id}
-        columns={[{ head: "decision_id", cell: (r) => r.decision_id }, { head: "unit_id", cell: (r) => r.unit_id }, { head: "t", cell: (r) => r.t }, { head: "decision", cell: (r) => <Decision d={r} /> }]}
+        columns={[{ head: "decision_id", cell: (r) => r.decision_id }, { head: "unit_id", cell: (r) => r.unit_id }, { head: "t", cell: (r) => r.t }, { head: "decision", cell: (r) => <Decision d={r} />, words: true }]}
         actions={(r) => (
           <>
             {r.read && (

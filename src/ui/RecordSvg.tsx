@@ -32,6 +32,12 @@ const shown = (lang: Lang, question: Question["question"], value: unknown): stri
 const truthOf = (lang: Lang, question: Question["question"], truth: LineageView["truth"]): string =>
   question === "unit" ? (truth.unit_id ?? "") : question === "sampled_at" ? clockText(lang, truth.sampled_at) : question === "origin" ? (truth.origin ?? []).join(", ") : truth.context === null ? "" : contextText(lang, truth.context);
 
+/** The pen of a clock (lab_ui.md section 31.2): what is stamped or joined by the draw time, and what by the measurement time. The words beside it say the same. */
+const PEN: Readonly<Record<string, string>> = { sampled_at: "draw", measured_at: "measure" };
+const penOf = (clock: string | null | undefined): string => PEN[clock ?? ""] ?? "";
+const arrowOf = (pen: string): string => (pen === "" ? "lg-arrow" : `lg-arrow-${pen}`);
+const withPen = (cls: string, pen: string): string => (pen === "" ? cls : `${cls} lg-${pen}`);
+
 const clip = (s: string, n: number): string => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
 function Answer({ a, y, truth, architecture, lang }: { a: Question; y: number; truth: LineageView["truth"]; architecture: string; lang: Lang }) {
@@ -41,7 +47,7 @@ function Answer({ a, y, truth, architecture, lang }: { a: Question; y: number; t
   return (
     <g class={`lg-answer v-${a.verdict}`} data-answer={JSON.stringify(a.answer)} data-question={a.question} data-verdict={a.verdict} data-architecture={architecture} transform={`translate(${BOX_X} ${y})`}>
       <title>{text(lang, "lineage.svg.answer", { question: text(lang, QUESTION_KEY[a.question]) })}</title>
-      <rect class="lg-answer-box" width={BOX_W} height={ANSWER_H} rx="6" />
+      <rect class="lg-answer-box" width={BOX_W} height={ANSWER_H} rx="2" />
       <text class="lg-muted" x="8" y="16" data-i18n={QUESTION_KEY[a.question]}>{clip(text(lang, QUESTION_KEY[a.question]), 46)}</text>
       <text class="lg-value" x="8" y="33" data-label>{a.verdict === "unanswerable" ? "" : clip(answer ?? "", 40)}</text>
       <text class={`lg-verdict lg-verdict-${a.verdict}`} x="8" y="47" {...(a.verdict === "wrong" && { "data-label": "" })} data-i18n={a.verdict === "wrong" ? "lineage.verdict.wrong.truth" : a.verdict === "unanswerable" ? "lineage.null" : `lineage.verdict.${a.verdict}`}>{clip(body, 46)}</text>
@@ -55,23 +61,28 @@ export function RecordSvg({ column, sample, truth }: { column: SampleRecord & Pa
   const laid = layoutRecord(column);
   const answers = column.answers ?? [];
   const top = laid.height + 30;
+  // the pen of the clock that a process context was joined by, for its own lines and for the line that comes to it
+  const joinPen = new Map(laid.boxes.map((b) => [b.id, penOf(b.lines.find((l) => l.name === "join_basis")?.value)]));
+  const linePen = (box: string, field: string): string => (field === "join_basis" || field === "join_time" ? (joinPen.get(box) ?? "") : penOf(field));
   const height = answers.length > 0 && truth ? top + answers.length * (ANSWER_H + ANSWER_GAP) : laid.height + 4;
   return (
     <svg class="lg-svg" viewBox={`0 0 ${COL_W} ${Math.max(height, 20)}`} role="img" data-lineage-column={column.architecture} data-sample={sample} aria-labelledby={`lg-t-${column.architecture}`}>
       <title id={`lg-t-${column.architecture}`}>{text(lang, "lineage.svg.title", { architecture: column.architecture })}</title>
       <defs>
-        <marker id="lg-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
-          <path class="lg-arrow" d="M0 0 L8 4 L0 8 z" />
-        </marker>
+        {["", ...Object.values(PEN)].map((pen) => (
+          <marker key={pen} id={arrowOf(pen)} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+            <path class={withPen("lg-arrow", pen)} d="M0 0 L8 4 L0 8 z" />
+          </marker>
+        ))}
       </defs>
       {laid.edges.map((e, i) => (
-        <path key={i} class={`lg-edge${e.dashed ? " lg-edge-dashed" : ""}`} data-relation={e.relation} data-from={e.from} data-to={e.to} marker-end="url(#lg-arrow)" d={`M${BOX_X} ${e.y1} H${e.laneX} V${e.y2} H${BOX_X - 1}`} />
+        <path key={i} class={withPen(`lg-edge${e.dashed ? " lg-edge-dashed" : ""}`, joinPen.get(e.to) ?? "")} data-relation={e.relation} data-from={e.from} data-to={e.to} marker-end={`url(#${arrowOf(joinPen.get(e.to) ?? "")})`} d={`M${BOX_X} ${e.y1} H${e.laneX} V${e.y2} H${BOX_X - 1}`} />
       ))}
       {laid.boxes.map((b) => (
         <g key={b.id} class={`lg-node lg-node-${b.table}`} data-node={b.id} data-table={b.table} transform={`translate(${b.x} ${b.y})`}>
           <title data-label>{`${b.table} ${b.key}`}</title>
           {b.incoming !== "" && <text class="lg-muted lg-incoming" x="0" y="-7">{clip(b.incoming, 46)}</text>}
-          <rect class="lg-box" width={b.w} height={b.h} rx="5" />
+          <rect class="lg-box" width={b.w} height={b.h} rx="2" />
           <text class="lg-head" x="8" y="15" data-label>{clip(`${b.table} · ${b.key}`, 42)}</text>
           {b.lines.map((l, i) => (
             <g key={l.name} data-field={l.name} {...(l.value === null && { "data-null": "" })} transform={`translate(0 ${28 + i * 15})`}>
@@ -79,7 +90,7 @@ export function RecordSvg({ column, sample, truth }: { column: SampleRecord & Pa
               {l.value === null ? (
                 <text class="lg-null" x="132" y="0" data-i18n={l.no_value ? "lineage.no_value" : "lineage.null"}>{text(lang, l.no_value ? "lineage.no_value" : "lineage.null")}</text>
               ) : (
-                <text class="lg-value" x="132" y="0" data-label>{clip(l.value, 24)}</text>
+                <text class={withPen("lg-value", linePen(b.id, l.name))} x="132" y="0" data-label>{clip(l.value, 24)}</text>
               )}
             </g>
           ))}

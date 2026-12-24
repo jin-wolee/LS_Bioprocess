@@ -28,9 +28,9 @@ export const koNotes: Record<keyof typeof enNotes, string> = {
   "notes.breakout.hold": "보류는 기록의 상태입니다. 배양도 오염의 확산도 멈추지 않습니다. 격리 수치는 추적과 보류가 기록에 미치는 효과이며, 배양 관리나 오염이 퍼지는 방식의 효과가 아닙니다.",
   "notes.breakout.tests": "확인 검사는 민감도가 아니라 포괄 범위로 판정합니다. 이 모형에는 검사의 위음성도 검출 한계도 없습니다.",
 
-  "notes.grades.heading": "등급과 잠정 칩",
+  "notes.grades.heading": "등급과 \"잠정\" 표시",
   "notes.grades.lead": "모든 입력에는 가정 원장에서의 항목 id와 그 항목의 등급이 붙습니다.",
-  "notes.grades.provisional": "점선 칩은 프로젝트가 아직 다 다시 읽지 않은 출처에 기대는 수치를 뜻합니다. 그 출처를 다시 읽을 때까지 칩이 남아 있습니다.",
+  "notes.grades.provisional": "\"잠정\"이라는 말은 프로젝트가 아직 다 다시 읽지 않은 출처에 기대는 수치라는 뜻입니다. 그 출처를 다시 읽을 때까지 남아 있습니다.",
   "notes.grades.assumed": "등급이 가정인 수치는 출처가 없습니다. 시뮬레이션의 선택이며, 그것에 기대는 결과는 id를 달아 그 사실을 밝힙니다.",
 
   "notes.dialect.heading": "장치 형식",

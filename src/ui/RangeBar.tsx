@@ -25,7 +25,7 @@ export function RangeBar({ row, max, name }: { row: ReportRow; max: number; name
       {at && <rect class="bar-spread" x={at.lo} y="3" width={Math.max(at.hi - at.lo, 1)} height={HEIGHT - 6} />}
       {at && <line class="bar-median" x1={at.median} y1="0" x2={at.median} y2={HEIGHT} />}
     </svg>
-    <div aria-hidden="true" style={{ display: "flex", justifyContent: "space-between", fontSize: "0.75em" }}>
+    <div aria-hidden="true" class="range-ends">
       <span data-axis-end="min">0</span>
       <span data-axis-end="max">{fmt(max)}</span>
     </div>

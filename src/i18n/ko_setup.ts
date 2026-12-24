@@ -70,7 +70,7 @@ export const koSetup: Record<keyof typeof enSetup, string> = {
   "setup.flags.capture": "프리셋의 수집 경로",
 
   "setup.inputs.heading": "시나리오의 입력",
-  "setup.inputs.lead": "모든 입력에는 가정 원장에서의 항목 id와 그 항목의 등급이 붙습니다. 점선 칩은 출처를 아직 다 다시 읽지 않은 입력을 뜻합니다.",
+  "setup.inputs.lead": "모든 입력에는 가정 원장에서의 항목 id와 그 항목의 등급이 붙습니다. \"잠정\"이라는 말은 출처를 아직 다 다시 읽지 않은 입력이라는 뜻입니다.",
 
   "setup.run.complete": "결과가 준비되었습니다.",
   "setup.run.heading": "엔진 실행",
