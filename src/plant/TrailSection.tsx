@@ -109,8 +109,8 @@ function ReactorBlock({ plan, sample, t, values }: { plan: ScenePlan; sample: nu
   );
 }
 
-/** The rows of the section at the instant `t`: the sample's own, then one for each record. */
-export function TrailFactsList({ plan, sample, t, evaluation, reactor }: { plan: ScenePlan; sample: number; t: number } & Known) {
+/** The rows of the section at the instant `t`: the sample's own, then one for each record. `hint`: what stands where the reactor's values would, while they are not asked for. */
+export function TrailFactsList({ plan, sample, t, evaluation, reactor, hint = null }: { plan: ScenePlan; sample: number; t: number; hint?: ComponentChildren } & Known) {
   const facts = factsAt(plan, sample, t, holdLimit(evaluation));
   return (
     <>
@@ -123,6 +123,7 @@ export function TrailFactsList({ plan, sample, t, evaluation, reactor }: { plan:
         ))}
       </dl>
       <ReactorBlock plan={plan} sample={sample} t={t} values={reactor} />
+      {hint}
       <T as="h3" k="plant.trail.records" />
       <dl class="plant-trail-records">
         {facts.records.map((r) => (
@@ -187,11 +188,13 @@ function Go({ plan, sample, playback }: { plan: ScenePlan; sample: number; playb
   );
 }
 
-/** The section of the rail. `byReader`: the reader entered the mode here and now, so the section takes the focus; `covered`: a panel or a record is open over it, which takes the first Escape. */
-export function TrailSection({ plan, playback, sample, evaluation, reactor, drill, byReader, covered, onLeave }: Known & {
+/** The section of the rail. `truthOn`: the reader's switch of the overlay; while it is off, one line says that it shows how much the reactor changed (section 15.2). `byReader`: the reader entered the mode here and
+ *  now, so the section takes the focus; `covered`: a panel or a record is open over it, which takes the first Escape. */
+export function TrailSection({ plan, playback, sample, evaluation, reactor, truthOn, drill, byReader, covered, onLeave }: Known & {
   plan: ScenePlan;
   playback: Playback;
   sample: number;
+  truthOn: boolean;
   drill: Drill;
   byReader: boolean;
   covered: boolean;
@@ -200,7 +203,8 @@ export function TrailSection({ plan, playback, sample, evaluation, reactor, dril
   const lang = useContext(LangContext);
   const root = useRef<HTMLElement>(null);
   const at = Math.floor(useSlowClock(playback, 1).t);
-  const { id } = useMemo(() => trailOf(plan, sample), [plan, sample]);
+  const { id, skipped, first } = useMemo(() => trailOf(plan, sample), [plan, sample]);
+  const hint = !truthOn && !skipped && first !== null && <T as="p" k="plant.trail.reactor.off" class="plant-note" data-reactor-hint parts={{ name: <T k="plant.rail.truth" /> }} />;
 
   useEffect(() => {
     if (!byReader) return;
@@ -232,7 +236,7 @@ export function TrailSection({ plan, playback, sample, evaluation, reactor, dril
         </button>
       </div>
       <TrailTimeline plan={plan} sample={sample} t={at} evaluation={evaluation} />
-      <TrailFactsList plan={plan} sample={sample} t={at} evaluation={evaluation} reactor={reactor} />
+      <TrailFactsList plan={plan} sample={sample} t={at} evaluation={evaluation} reactor={reactor} hint={hint} />
       <div class="plant-panel-actions"><Go plan={plan} sample={sample} playback={playback} /></div>
       {drill.lineage && (
         <ul class="plant-object-list plant-trail-links">

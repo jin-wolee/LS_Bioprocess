@@ -15,12 +15,15 @@
 .plant-act { position: absolute; left: 0; bottom: 100%; z-index: 4; width: min(28rem, 100%); padding: .75rem 1rem .9rem; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-width: 1px 1px 0 0; font-size: var(--t-small); }
 .plant-act-form fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .plant-act-form legend { font-weight: 650; font-size: var(--t-body); padding: 0; }
-.plant-act-body { max-height: min(38vh, 17rem); overflow-y: auto; }
+/* the room at the sides and at the foot is the focus ring's: a box that scrolls cuts what stands out of it */
+.plant-act-body { max-height: min(38vh, 17rem); overflow-y: auto; margin: 0 -6px; padding: 0 6px 6px; }
 .plant-act-about, .plant-act-note { margin: 2px 0 6px; color: var(--fg-2); }
 .plant-act-grid { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: flex-end; }
+.plant-act-grid + .plant-act-note { margin-top: 8px; }
 .plant-act-field { display: flex; flex-direction: column; gap: 2px; }
 .plant-act-field input[type="number"] { width: 6rem; }
 .plant-act-key, .plant-act-refs { color: var(--fg-2); }
+.plant-act-pair { display: inline-flex; align-items: baseline; gap: 6px; }
 .plant-act-refs { margin: 6px 0 0; }
 .plant-act-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .plant-act-buttons button[type="submit"] { background: var(--fg); color: var(--bg); border-color: var(--fg); font-weight: 600; }

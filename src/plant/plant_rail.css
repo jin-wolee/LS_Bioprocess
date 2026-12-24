@@ -5,6 +5,10 @@
 .plant-rail:has(.plant-record) { width: 27rem; }
 .plant-rail:has(.plant-record[data-record-truth="on"]) { width: min(50rem, 56vw); }
 .plant-rail > * { flex: 0 0 auto; }
+.plant-rail-notices:empty { display: none; }
+.plant-rail-notices { padding: .2rem 0 .4rem; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.plant-link-notes > summary { cursor: pointer; font-weight: 600; }
+.plant-link-notes ul { margin: 4px 0; padding-left: 1.2em; }
 .plant-rail-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; padding: .7rem 0 .6rem; }
 .plant-rail-head p { margin: 0; }
 .plant-clock { font-size: var(--t-clock); font-weight: 600; line-height: 1.2; white-space: nowrap; }
@@ -21,7 +25,7 @@
 @media (min-width: 600px) {
   .plant-rail[data-rail="closed"]:not(:has(.plant-side > *)) { width: 3rem; padding: 0 .4rem; overflow: hidden; }
   .plant-rail[data-rail="closed"]:not(:has(.plant-side > *)) .plant-rail-head { display: block; }
-  .plant-rail[data-rail="closed"]:not(:has(.plant-side > *)) :is(.plant-clock, .plant-run-state, .plant-recomputing, .plant-tour-line) { display: none; }
+  .plant-rail[data-rail="closed"]:not(:has(.plant-side > *)) :is(.plant-clock, .plant-run-state, .plant-recomputing, .plant-rail-notices, .plant-tour-line) { display: none; }
 }
 
 .plant-sheet[hidden] { display: none; }
@@ -108,6 +112,7 @@
   .plant-recomputing:not(:empty) { flex: 1 0 100%; margin: 0; }
   .plant-tour-line { font-size: var(--t-small); padding: 4px .75rem; }
   .plant-rail > .plant-tour-line { grid-area: 4 / 1; }
+  .plant-rail-notices { grid-area: 2 / 1; max-height: 10rem; overflow-y: auto; padding: 0 .75rem; font-size: var(--t-small); }
   .plant-sheet, .plant-side { grid-area: 2 / 1; max-height: 22rem; overflow-y: auto; padding: 0 .75rem .5rem; background: var(--bg); border-top: 1px solid var(--line); font-size: var(--t-small); line-height: 1.45; }
   .plant-side > * { border-top: 0; }
 }

@@ -19,12 +19,13 @@ const answered = run([{ type: "plant_started", id: 7, epoch: 1, spec: SPEC }, re
 const acted = run([{ type: "plant_acted", id: 8, epoch: 2, spec: WITH_FEED, play: true }], answered);
 
 describe("the reader acts", () => {
-  it("Given an action Then the spec the page asks for has the list with it, the epoch is the newest, the plan on screen stays and the request is pending with the spec before it", () => {
+  it("Given an action Then the spec the page asks for has the list with it, the epoch is the newest, the plan on screen stays and the request is pending with the spec of the plan on screen kept", () => {
     expect(acted.epoch).toBe(2);
     expect(acted.spec).toEqual(WITH_FEED);
     expect(acted.running).toBe(8);
     expect(acted.ready?.epoch).toBe(1);
-    expect(acted.act).toEqual({ pending: { epoch: 2, prior: SPEC, play: true }, refusal: null, resume: null });
+    expect(acted.shown).toEqual(SPEC);
+    expect(acted.act).toEqual({ pending: { epoch: 2, play: true }, refusal: null, resume: null });
     expect(acted.problem).toBeNull();
   });
 
@@ -71,7 +72,7 @@ describe("the Worker refuses the action", () => {
     expect(refused.act).toEqual({ pending: null, refusal: { kind: "error", problem: { code: "refused", message: "U03 is in culture after 1 s", reason: "outside_window", index: 0 } }, resume: null });
   });
 
-  it("Given a refusal Then the route wants the spec it already has and asks for no new run (no retry loop)", () => {
+  it("Given a refusal Then the route wants the spec it already has and asks for no new run", () => {
     expect(needsRun(refused, SPEC)).toBe(false);
   });
 

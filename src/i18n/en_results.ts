@@ -16,6 +16,8 @@ export const enResults = {
   "results.interval.label": "What the range is",
   "results.interval.text": "spread across seeds: the fifth to the ninety-fifth percentile, each an observed value; not a confidence interval",
   "results.actions.heading": "Operator actions applied to every seed",
+  "results.actions.window.moved": "In the plant {analyzer} finished the run in progress first and went down at {opens}. This result applies the action at the instant entered, {from}, and not after that run, so its truth differs from the plant's at seed {seed}.",
+  "results.actions.window.unknown": "This result applies the action at the instant entered. The plant lets an analyzer finish a run in progress first, so at a seed where it was measuring then, the truth here differs from the plant's.",
   "results.actions.lead": "This result applied these actions from the plant in every seed. Each instant is an assumed input, listed again with the other inputs below.",
   "results.inputs.heading": "Inputs of this result",
   "results.inputs.lead": "The inputs the metrics used and the settings that were changed from the scenario.",

@@ -190,6 +190,22 @@ describe("the link: the spec in the hash, never a result", () => {
     expect(form).toMatchObject({ scenario: "default", archs: ["a_manual"], seeds: "5", capture: "", n: "24" });
   });
 
+  it("Given what the page could not use of a link Then each is named with the value given (bug B11), and a link that was read as it stands has no notes", () => {
+    const { notes } = fromQuery("scenario=nope&bays=foo&analyzers=bar,allinone_atline&arch=zzz,a_manual&capture=xyz&actions=feed", READY);
+    expect(notes).toEqual([
+      { field: "scenario", given: "nope" }, { field: "bays", given: "foo" }, { field: "analyzers", given: "bar" }, { field: "arch", given: "zzz" }, { field: "capture", given: "xyz" }, { field: "actions", given: "feed" },
+    ]);
+    expect(fromQuery(toQuery(fresh(), READY), READY).notes).toEqual([]);
+    expect(fromQuery("", READY).notes).toEqual([]);
+  });
+
+  it("Given a list with an action Results does not carry Then it is named by its kind and the others stay", () => {
+    const actions = JSON.stringify([{ kind: "add_feed", at: 60, unit_id: "U01" }, { kind: "move_draw", at: 60, sample_id: "U01-D01-1", to: 120 }]);
+    const { form, notes } = fromQuery(`actions=${encodeURIComponent(actions)}`, READY);
+    expect(form.actions.map((a) => a.kind)).toEqual(["add_feed"]);
+    expect(notes).toEqual([{ field: "actions", given: "move_draw" }]);
+  });
+
   it("Given a link made with another engine version Then the version it was made with is reported", () => {
     expect(fromQuery("engine=0.1.0", READY).engine).toBe("0.1.0");
     expect(fromQuery("", READY).engine).toBeNull();

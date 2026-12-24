@@ -34,6 +34,11 @@ export function Instant({ t }: { t: number }) {
   );
 }
 
+/** An analyzer taken down while it is measuring (section 5.3): the run is finished first, and the window opens at `t`. */
+export function Finishes({ analyzer, t }: { analyzer: string; t: number }) {
+  return <T k="plant.act.finishes" data-act-finishes parts={{ analyzer: <Label>{analyzer}</Label>, opens: <ClockReading t={t} /> }} />;
+}
+
 /** The entries behind an action; the flag switch has none (its entry is the flag's decision record, which the notes screen states). */
 export function ActionRefs({ kind }: { kind: ActionKind }) {
   const lang = useContext(LangContext);

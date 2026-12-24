@@ -14,7 +14,7 @@ const SCREENS: readonly Screen[] = ["lineage", "setup", "results", "notes", "bre
 
 export function PlantOrigin({ origin, plant, engine, screen }: { origin: Origin; plant: PlantState; engine: string; screen: Screen }) {
   if (!SCREENS.includes(screen)) return null;
-  const { spec, t: linked } = origin.link;
+  const { spec, t: linked, follow } = origin.link;
   const t = sameSpec(plant.spec, spec) && plant.view ? plant.view.t : linked;
   return (
     <OriginBar
@@ -23,7 +23,7 @@ export function PlantOrigin({ origin, plant, engine, screen }: { origin: Origin;
       actions={spec.actions.length}
       carried={resultsKept(spec.actions).length}
       t={t}
-      backHref={backLink(spec, engine, t)}
+      backHref={backLink(spec, engine, t, follow)}
       results={screen === "setup" || screen === "results"}
       utilisation={origin.focus === "utilisation"}
     />

@@ -10,6 +10,7 @@ export const enLineage = {
   "lineage.pick.rule": "The sample picked by the rule of the single-sample trace",
   "lineage.pick.rule.note": "The rule picks the lowest sample id whose interval from the draw to the start of its run contains a feed of its own unit and batch. It reads the truth log only, and it is stated for the scenario with a scripted feed in the gap.",
   "lineage.pick.pool": "The first pool sample of the run",
+  "lineage.pick.pool.none": "No scenario of this build has a pool, so there is no pool sample to follow.",
   "lineage.pick.pool.note": "The pool sample with the lowest id, in a scenario that has a downstream block. It has no unit; it is asked which batches it is from and when it was drawn.",
   "lineage.pick.reader": "A sample I choose",
   "lineage.pick.id": "Sample id",

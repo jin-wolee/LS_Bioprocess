@@ -172,20 +172,44 @@ export const toQuery = (form: Form, ready: ReadyInfo): string => {
   return pairs.map(([k, v]) => `${k}=${encode(v)}`).join("&");
 };
 
-/** The actions a link carries: the JSON of a list, of which the page keeps the kinds Results carries (its own copy of the filter) and the Worker checks the rest; anything else is none. */
-const actionsOf = (carried: string | null): PlantAction[] => {
+/** What the page could not use of a Setup link, by the part of the form it was for, and the value as given (lab_ui.md section 32.2). A count or a list of seeds the form cannot use is in its field, which says so. */
+export interface SetupNote {
+  field: "scenario" | "settings" | "bays" | "analyzers" | "arch" | "capture" | "actions";
+  given: string;
+}
+
+/** The actions a link carries: the JSON of a list, of which the page keeps the kinds Results carries (its own copy of the filter) and the Worker checks the rest; anything else is none, and is named. */
+const actionsOf = (carried: string | null): { kept: PlantAction[]; dropped: string } => {
+  if (carried === null) return { kept: [], dropped: "" };
   try {
-    const parsed: unknown = carried === null ? [] : carried.length <= 65536 ? JSON.parse(carried) : null;
-    const objects = safeActions(parsed) ? parsed.filter((x) => typeof x.kind === "string") : [];
-    return resultsKept(objects);
+    const parsed: unknown = carried.length <= 65536 ? JSON.parse(carried) : null;
+    if (safeActions(parsed)) {
+      const kept = resultsKept(parsed);
+      return { kept, dropped: [...new Set(parsed.filter((a) => !kept.includes(a)).map((a) => String(a.kind)))].join(",") };
+    }
   } catch {
-    return [];
+    // not JSON: named below
   }
+  return { kept: [], dropped: carried };
 };
 
-/** The form a link describes, and the engine version it was made with. A key, scenario, architecture or capture path the page does not know is ignored: a link is user input. */
-export const fromQuery = (query: string, ready: ReadyInfo): { form: Form; engine: string | null } => {
+/** The form a link describes, the engine version it was made with, and what the page could not use of it. A key the page does not know is ignored; a value it does not know falls back and is named: a link is user input. */
+export const fromQuery = (query: string, ready: ReadyInfo): { form: Form; engine: string | null; notes: SetupNote[] } => {
   const q = new URLSearchParams(query);
+  const notes: SetupNote[] = [];
+  const note = (field: SetupNote["field"], given: string): void => {
+    if (given !== "") notes.push({ field, given: given.slice(0, 64) });
+  };
+  const unknownOf = (key: string, ids: readonly string[]): string => (q.get(key) ?? "").split(",").filter((id) => id !== "" && !ids.includes(id)).join(",");
+  const idsOf = (kind: "bioreactor" | "analyzer"): string[] => ready.profiles.filter((p) => p.kind === kind).map((p) => p.id);
+  note("scenario", unknownOf("scenario", ready.scenarios.map((s) => s.id)));
+  note("settings", [...q.keys()].filter((key) => key.startsWith("set.") && !(Object.values(COUNT_SETTINGS) as string[]).includes(key.slice(4))).map((key) => `${key}=${q.get(key)}`).join(","));
+  note("bays", unknownOf("bays", idsOf("bioreactor")));
+  note("analyzers", unknownOf("analyzers", idsOf("analyzer")));
+  note("arch", unknownOf("arch", ready.presets.map((p) => p.id)));
+  note("capture", unknownOf("capture", CAPTURE));
+  const actions = actionsOf(q.get("actions"));
+  note("actions", actions.dropped);
   const scenario = ready.scenarios.find((s) => s.id === q.get("scenario"))?.id ?? ready.scenarios[0]?.id ?? "";
   let form = defaultForm(ready, scenario);
   const typed: Partial<Pick<Form, Count>> = {};
@@ -195,7 +219,7 @@ export const fromQuery = (query: string, ready: ReadyInfo): { form: Form; engine
   }
   form = withCounts(form, ready, typed);
   const list = (key: string, kind: "bioreactor" | "analyzer", current: string[], fallback: string): string[] => {
-    const ids = ready.profiles.filter((p) => p.kind === kind).map((p) => p.id);
+    const ids = idsOf(kind);
     return resizeList((q.get(key) ?? "").split(",").map((id) => (ids.includes(id) ? id : "")), current.length, fallback).map((id, i) => (id === "" ? (current[i] ?? fallback) : id));
   };
   const d = profileDefaults(ready, scenario);
@@ -209,8 +233,8 @@ export const fromQuery = (query: string, ready: ReadyInfo): { form: Form; engine
   if (capture) form = { ...form, capture };
   const seeds = q.get("seeds");
   if (seeds !== null) form = { ...form, seeds: seeds.split(/[\s,]+/).filter((t) => t !== "").join(", ") };
-  form = { ...form, actions: actionsOf(q.get("actions")) };
-  return { form, engine: q.get("engine") };
+  form = { ...form, actions: actions.kept };
+  return { form, engine: q.get("engine"), notes };
 };
 
 /** The ledger range of an id when a typed value lies outside it; null inside the range, or when the ledger gives no numeric range. */

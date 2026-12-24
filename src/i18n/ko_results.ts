@@ -16,6 +16,8 @@ export const koResults: Record<keyof typeof enResults, string> = {
   "results.interval.label": "범위의 뜻",
   "results.interval.text": "시드 전반의 산포: 다섯 번째에서 아흔다섯 번째 백분위수, 각각 관측된 값이며 신뢰구간이 아님",
   "results.actions.heading": "모든 시드에 적용한 운영자 조작",
+  "results.actions.window.moved": "공장에서는 {analyzer} 분석기가 진행 중인 측정을 끝낸 뒤 {opens}에 멈췄습니다. 이 결과는 그 측정이 끝난 뒤가 아니라 입력한 시각인 {from}에 조작을 적용하므로, 시드 {seed}에서 참값이 공장과 다릅니다.",
+  "results.actions.window.unknown": "이 결과는 입력한 시각에 조작을 적용합니다. 공장은 분석기가 진행 중인 측정을 먼저 끝내게 하므로, 그 시각에 측정 중이던 시드에서는 여기의 참값이 공장과 다릅니다.",
   "results.actions.lead": "이 결과는 공장에서 가져온 아래 조작을 모든 시드에 적용했습니다. 각 시각은 가정 입력이며, 아래 다른 입력과 함께 다시 나열됩니다.",
   "results.inputs.heading": "이 결과의 입력",
   "results.inputs.lead": "지표가 사용한 입력과 시나리오에서 바꾼 설정입니다.",

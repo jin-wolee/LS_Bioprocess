@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { eventTimes, logBetween, nextEvent, previousEvent } from "./events.ts";
+import { eventTimes, logBetween, newestAt, nextEvent, previousEvent } from "./events.ts";
 import { handPlan } from "./fixture.ts";
 
 // P4 (docs/design/plant_ui.md sections 4.2, 4.3 and 9): the instants of the plan that the floor draws (the steps of "next event"), and the lines of the event log of the text alternative. Both are
@@ -108,5 +108,19 @@ describe("The event log", () => {
     long.windows.push({ analyzer: 1, kind: "closed", from_s: 39000, to_s: 50000 });
     const items = logBetween(long, 38999, 60000);
     expect(items.map((i) => i.key)).toEqual(["window.closed.start"]);
+  });
+});
+
+describe("the newest event at an instant (bug B10: the log named an event of the instant the clock had left)", () => {
+  const plan = handPlan();
+  it("Given an instant with an event Then that event, the last of them in the order of the log", () => {
+    expect(newestAt(plan, 3970)).toMatchObject({ t: 3970, key: "finished", sample: "U01-D00-3", analyzer: "AN-1" });
+  });
+  it("Given an instant long after the last event Then that event still: the log is never later than the clock and never empty after the first event", () => {
+    expect(newestAt(plan, 19_999)).toMatchObject({ t: 15_240, key: "finished", sample: "U02-D00-4" });
+    expect(newestAt(plan, 40_000)).toMatchObject({ t: 30_000, key: "window.closed.end" });
+  });
+  it("Given an instant before the first event Then none", () => {
+    expect(newestAt(plan, -1)).toBeNull();
   });
 });

@@ -3,7 +3,7 @@
 export const enChallenge = {
   "challenge.heading": "Find the error in the record",
   "challenge.lead": "One error from the catalogue is planted in a simulated run and recorded by the architecture you choose. The type is announced; the sample, or the decision, is not. Search the record, make one guess, then see the truth and what each architecture would have shown of the same error.",
-  "challenge.honour": "This is a game on the honour system, not a security boundary: the engine runs in your browser and the seed is in the link, so a determined reader could work out the plant. Please play it as a puzzle.",
+  "challenge.honour": "This is a game on the honour system, not a security boundary: the engine runs in your browser and the seed is on the page, so a determined reader could work out the plant. Please play it as a puzzle.",
   "challenge.variant.heading": "Kind of error",
   "challenge.variant.sample": "A sample whose record is wrong",
   "challenge.variant.decision": "A decision made on a wrong input",
@@ -40,6 +40,7 @@ export const enChallenge = {
   "challenge.guess": "Guess this one",
   "challenge.giveup": "Give up and show the truth",
   "challenge.opened.heading": "Rows of the sample {sample} in this record",
+  "challenge.opened.back": "Back to the row in the table",
   "challenge.opened.none": "Open a sample to see the rows the record stores for it, joined by their keys.",
   "challenge.inputs.heading": "Inputs of the loop",
   "challenge.inputs.lead": "The decisions below are taken by the readjustment of the online pH probe onto the newest offline value (the pH re-standardisation scenario). These are its inputs.",

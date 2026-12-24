@@ -1,4 +1,4 @@
-import { useContext } from "preact/hooks";
+import { useContext, useEffect, useRef } from "preact/hooks";
 import { hasKey, text } from "../i18n/index.ts";
 import type { ResultFooter } from "../protocol.ts";
 import { canShow, challengeStart, formFor, seedChoices } from "./challenge_form.ts";
@@ -119,11 +119,40 @@ export function UbiquitousNote({ types }: { types: string[] }) {
   );
 }
 
+/** Bring the heading of what a press asked for to the top of the window, with the focus on it: the record between the button and its result is thousands of pixels long (lab_ui.md section 32.1). */
+const bring = (id: string): void => {
+  const heading = document.getElementById(id);
+  heading?.scrollIntoView({ block: "start" });
+  heading?.focus({ preventScroll: true });
+};
+
 function Playing({ ready, state, active, actions }: { ready: ReadyInfo; state: State; active: ActiveChallenge; actions: ChallengeActions }) {
   const footer: ResultFooter = { kind: "simulation_result", scenario: active.scenario, seeds: [active.seed], engine_version: ready.engine_version, architectures: [active.shown], inputs: active.inputs, check: state.check.state };
   const busy = state.challenge.busy !== null;
   const decision = active.variant === "decision";
-  const tableActions = { disabled: busy || active.reveal !== null, onOpen: actions.onOpen, onGuess: actions.onGuess };
+  // what had the focus when the opened rows were asked for: the button of the row, for the way back
+  const from = useRef<Element | null>(null);
+  const onOpen = (sample_id: string): void => {
+    from.current = document.activeElement;
+    actions.onOpen(sample_id);
+  };
+  const tableActions = { disabled: busy || active.reveal !== null, onOpen, onGuess: actions.onGuess };
+  // only what arrives while the screen is on view is brought: entering the screen again leaves the focus to its heading
+  const entered = useRef(false);
+  useEffect(() => {
+    if (entered.current && active.opened) bring("challenge-opened-heading");
+  }, [active.opened]);
+  useEffect(() => {
+    if (entered.current && active.reveal) bring("reveal-heading");
+    entered.current = true;
+  }, [active.reveal]);
+  const back = (): void => {
+    // the very button when it is still there, else the row of the sample (the screen was left and entered again; a browser that gives a pressed button no focus)
+    const button = from.current?.isConnected && from.current.matches(".row-open") ? from.current : document.querySelector(`tr[data-row="${CSS.escape(active.opened?.sample_id ?? "")}"] .row-open`);
+    if (!(button instanceof HTMLElement)) return;
+    button.scrollIntoView({ block: "center" });
+    button.focus({ preventScroll: true });
+  };
   return (
     <ResultBlock footer={footer} check={displayedCheck(footer.check, state.check.state)}>
       <div id="challenge-play" data-challenge={active.challenge} data-variant={active.variant}>
@@ -164,11 +193,16 @@ function Playing({ ready, state, active, actions }: { ready: ReadyInfo; state: S
             </button>
           </p>
         )}
-        <section id="challenge-opened" aria-live="polite">
+        <section id="challenge-opened">
           {active.opened ? (
             <>
-              <T as="h3" k="challenge.opened.heading" parts={{ sample: <Label>{active.opened.sample_id}</Label> }} />
+              <T as="h3" k="challenge.opened.heading" id="challenge-opened-heading" tabIndex={-1} parts={{ sample: <Label>{active.opened.sample_id}</Label> }} />
               <RecordSvg column={active.opened.sample} sample={active.opened.sample_id} />
+              <p>
+                <button type="button" data-opened-back onClick={back}>
+                  <T k="challenge.opened.back" />
+                </button>
+              </p>
             </>
           ) : (
             <T as="p" k="challenge.opened.none" />

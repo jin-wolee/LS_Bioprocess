@@ -28,6 +28,7 @@ export function T({ k, as: Element = "span", params, parts, id, class: className
   class?: string;
   value?: string;
   for?: string;
+  tabIndex?: number;
   "data-note"?: string;
   "data-warn"?: string;
 }) {

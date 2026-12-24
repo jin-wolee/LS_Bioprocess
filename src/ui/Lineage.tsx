@@ -27,7 +27,7 @@ export function Lineage({ ready, state, waiting, form, setForm, onShow }: { read
   const { answer, running } = lineageShown(lineage, waiting);
   const footer: ResultFooter | null =
     answer && lineage.asked
-      ? { kind: "simulation_result", scenario: lineage.asked.scenario, seeds: [lineage.asked.seed], engine_version: ready.engine_version, architectures: lineage.asked.architectures, inputs: answer.inputs ?? [], check: state.check.state }
+      ? { kind: "simulation_result", scenario: lineage.asked.scenario, seeds: [lineage.asked.seed], engine_version: ready.engine_version, architectures: answer.view.columns.map((c) => c.architecture), inputs: answer.inputs ?? [], check: state.check.state }
       : null;
   return (
     <>
@@ -61,9 +61,9 @@ export function Lineage({ ready, state, waiting, form, setForm, onShow }: { read
           </label>
           <T as="p" k="lineage.pick.rule.note" class="pick-note" />
           <label class="check-option">
-            <input id="lineage-pick-pool" type="radio" name="lineage-pick" checked={form.pick === "pool"} onChange={() => update({ pick: "pool" })} /> <T k="lineage.pick.pool" />
+            <input id="lineage-pick-pool" type="radio" name="lineage-pick" disabled={ready.pool === null} checked={form.pick === "pool"} onChange={() => update({ pick: "pool" })} /> <T k="lineage.pick.pool" />
           </label>
-          <T as="p" k="lineage.pick.pool.note" class="pick-note" />
+          <T as="p" k={ready.pool === null ? "lineage.pick.pool.none" : "lineage.pick.pool.note"} class="pick-note" {...(ready.pool === null && { "data-reason": "pool" })} />
           <label class="check-option">
             <input id="lineage-pick-reader" type="radio" name="lineage-pick" checked={form.pick === "reader"} onChange={() => update({ pick: "reader" })} /> <T k="lineage.pick.reader" />
           </label>

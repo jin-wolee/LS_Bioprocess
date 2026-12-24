@@ -29,9 +29,9 @@ const actions = { onStart: () => {}, onOpen: () => {}, onGuess: () => {}, onGive
 const tree = Challenge({ ready: READY, state, form: defaultChallengeForm(READY), setForm: () => {}, actions });
 
 describe("the honour-system sentence", () => {
-  it("Given the English text Then it says a game on the honour system, not a security boundary, that the engine runs in the browser and that the seed is in the link", () => {
+  it("Given the English text Then it says a game on the honour system, not a security boundary, that the engine runs in the browser and that the seed is on the page", () => {
     const text = en["challenge.honour"];
-    for (const part of ["honour system", "not a security boundary", "runs in your browser", "seed is in the link"]) expect(text).toContain(part);
+    for (const part of ["honour system", "not a security boundary", "runs in your browser", "seed is on the page"]) expect(text).toContain(part);
   });
 
   it("Given the Korean text Then it exists and says the same without a number", () => {

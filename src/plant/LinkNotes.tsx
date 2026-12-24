@@ -3,7 +3,8 @@ import { Label, T } from "../ui/T.tsx";
 import type { LinkNote } from "./link.ts";
 
 // What the page says about the plant link it was opened with (docs/design/plant_ui.md section 7, "As built in P5c"): each key it could not use and fell back on, an instant outside the run (known once the
-// plan has arrived) and an engine version other than the build's. Nothing is said about a link that was read as it stood.
+// plan has arrived) and an engine version other than the build's. Nothing is said about a link that was read as it stood. The notes stand at the head of the
+// rail (section 16.2), open; the reader can fold them.
 
 const KEY: Record<LinkNote["field"], Key> = {
   case: "plant.link.case",
@@ -34,8 +35,8 @@ export function LinkNotes({ notes, fallbackSeed, outside, horizon, unknown = nul
   const range = outside !== null && horizon !== null;
   if (notes.length === 0 && !range && unknown === null && !differs) return null;
   return (
-    <section class="plant-link-notes notice" role="note" aria-labelledby="plant-link-heading" data-plant-link-notes>
-      <T as="h2" k="plant.link.heading" id="plant-link-heading" />
+    <details open class="plant-link-notes notice" data-plant-link-notes>
+      <T as="summary" k="plant.link.heading" id="plant-link-heading" />
       <ul>
         {notes.map((n) => (
           <li key={n.field + n.given} data-link-note={n.field}>
@@ -58,6 +59,6 @@ export function LinkNotes({ notes, fallbackSeed, outside, horizon, unknown = nul
           </li>
         )}
       </ul>
-    </section>
+    </details>
   );
 }

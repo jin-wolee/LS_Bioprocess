@@ -25,7 +25,7 @@ const targetOf = (a: PlantAction): string => {
 /** JSON with the keys sorted at every depth, as the engine writes it. */
 const sorted = (value: unknown): unknown =>
   Array.isArray(value) ? value.map(sorted) : value !== null && typeof value === "object" ? Object.fromEntries(Object.keys(value).sort().map((k) => [k, sorted((value as Record<string, unknown>)[k])])) : value;
-const canonicalJson = (value: unknown): string => JSON.stringify(sorted(value));
+export const canonicalJson = (value: unknown): string => JSON.stringify(sorted(value));
 
 const byCode = (a: string | number, b: string | number): number => (a < b ? -1 : a > b ? 1 : 0);
 const byKey = (a: readonly (string | number)[], b: readonly (string | number)[]): number => {

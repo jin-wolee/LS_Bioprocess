@@ -38,6 +38,12 @@ describe("the texts of the guided scene", () => {
     }
   });
 
+  it("Given the step of the feed Then it points at what the scene draws, a line that comes down to the reactor, and at no station (bug B12)", () => {
+    expect(en["plant.tour.feed.text"]).toMatch(/the line that comes down to the reactor/);
+    expect(ko["plant.tour.feed.text"]).toMatch(/위에서 바이오리액터로 내려오는 선/);
+    for (const d of [en, ko]) for (const text of Object.values(d)) expect(text).not.toMatch(/feed station|피드 스테이션/i);
+  });
+
   it("Given the offer and the buttons Then the English words are the ones the design names", () => {
     expect(en["plant.tour.button"]).toBe("Take the tour");
     expect(en["plant.tour.offer.take"]).toBe("Take the tour");

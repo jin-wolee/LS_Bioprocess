@@ -116,6 +116,26 @@ def test_a_status_keeps_its_colour_in_the_marked_record_and_in_the_others(visit)
         assert page.evaluate(colour, "#rec-table .cell-ok") == want["--ok"] and page.evaluate(colour, "#rec-table .cell-dev") == want["--dev"]
 
 
+# The cells of the load table: the text as the reader sees it (a no-break space reads as a space) and the number of lines it takes.
+LOAD_CELLS = """() => [...document.querySelectorAll('#load tbody td')].map(td => {
+  const r = document.createRange(); r.selectNodeContents(td);
+  return [td.textContent.replace(/\\u00a0/g, ' '), new Set([...r.getClientRects()].map(b => Math.round(b.bottom))).size];
+})"""
+
+
+@pytest.mark.parametrize("width", [390, 1280])
+def test_a_number_of_the_load_table_stays_on_one_line_with_its_unit_and_the_korean_writes_the_unit_as_its_text_does(visit, width):
+    page = visit(width)
+    page.evaluate("document.querySelector('#load').open = true")
+    english = [["1200 min", 1], ["172.8 min", 1], ["14.4 %", 1], ["2880 min", 1], ["172.8 min", 1], ["6.0 %", 1]]
+    assert page.evaluate(LOAD_CELLS) == english
+    page.click("#lang-toggle")
+    # the paragraph over the table says 172.8분 (c.load), and a share is written 65% (c.hyp)
+    assert page.evaluate(LOAD_CELLS) == [["1200분", 1], ["172.8분", 1], ["14.4%", 1], ["2880분", 1], ["172.8분", 1], ["6.0%", 1]]
+    page.click("#lang-toggle")
+    assert page.evaluate(LOAD_CELLS) == english
+
+
 OPEN = "() => [...document.querySelectorAll('details[open]')].map(d => d.id)"
 
 

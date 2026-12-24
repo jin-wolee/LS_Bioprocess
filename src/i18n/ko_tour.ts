@@ -24,7 +24,7 @@ export const koTour: Record<keyof typeof enTour, string> = {
   "plant.tour.draw.title": "채취",
   "plant.tour.draw.text": "{clock}에 바이오리액터 {unit}에서 시료 하나를 채취합니다. 그 시료는 {sample}입니다. 바이오리액터 곁에서 시험관을 손에 든 운영자를 보세요. 바닥은 채취 순간을 일어난 그대로 보여 줍니다.",
   "plant.tour.feed.title": "측정 전에 들어간 피드",
-  "plant.tour.feed.text": "{clock}에 바이오리액터 {unit}에 피드가 들어갑니다. 시료 {sample}의 시험관은 아직 분석기로 가는 중입니다. 피드 스테이션에서 바이오리액터로 이어지는 선을 보세요. 시료가 측정되기 전에 바이오리액터의 공정 맥락이 바뀝니다.",
+  "plant.tour.feed.text": "{clock}에 바이오리액터 {unit}에 피드가 들어갑니다. 시료 {sample}의 시험관은 아직 분석기로 가는 중입니다. 위에서 바이오리액터로 내려오는 선을 보세요. 시료가 측정되기 전에 바이오리액터의 공정 맥락이 바뀝니다.",
   "plant.tour.run.title": "시험관이 분석기에 닿다",
   "plant.tour.run.text": "{clock}에 시험관이 분석기 {analyzer} 안에 있고 측정이 시작됩니다. 시료 패널을 보세요. 채취, 접수대 도착, 측정 시작이 서로 다른 순간으로 나열됩니다.",
   "plant.tour.records.title": "세 기록이 남긴 것",

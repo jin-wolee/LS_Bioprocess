@@ -94,6 +94,7 @@ The sample, the scenario, the seed and the records in the first address are held
 English in the markup, Korean in `i18n.js` under the same keys (ADR-0006). No new text holds a digit, an id or a result.
 
 - New: the readings (`r.draw`, `r.gap`, `r.agree`), the doors (`d.records`, `d.plant`, and the lines `d.sample.line` and `d.records.line`; the third door keeps `p.cta`), the summaries of the folds that had no heading (`f.*`), `ui.display`.
+- New on 2026-12-24: the two units of the load table (`c.t.min`, `c.t.pct`). A number there stays on one line with its unit, and the Korean writes the unit as its text does (172.8분, 14.4%). The numbers stay in the markup.
 - Renamed: the section links (`nav.*`), five in place of seven. Four of them are also the heading of their section; the fifth, "Three ways to record it", is part of the heading that section had.
 - Reworded: the note on how to read a figure (`p.k.readd`, `fig.grade`), which described the chip; three labels inside figures that were in capitals (`l.p1`, `l.p2`, `ly.truth`).
 - Gone: the line above the headline (`p.eyebrow`), the second link to the lab (`p.cta.lab`; the header has it), the label of the old group of controls (`ui.opts`).

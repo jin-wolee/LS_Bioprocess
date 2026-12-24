@@ -6,7 +6,8 @@ import { all, expand, having, textOf } from "../ui/vnode_tree.ts";
 import type { Tree } from "../ui/vnode_tree.ts";
 import { handPlan, indexOf } from "./fixture.ts";
 import type { Playback } from "./playback.ts";
-import { TrailFactsList, TrailTable, TrailTimeline } from "./TrailSection.tsx";
+import type { Drill } from "./drill.ts";
+import { TrailFactsList, TrailSection, TrailTable, TrailTimeline } from "./TrailSection.tsx";
 import { SAYS } from "./trail.ts";
 
 // The section "This sample" of the rail and the table of the text version (docs/design/plant_ui.md sections 14.3 and 14.5), read as the elements they draw (no DOM). The sample is U01-D00-3 of the hand plan: drawn at
@@ -90,6 +91,9 @@ describe("a hold over the limit (section 15.3)", () => {
     const tree = facts(9000, "en", { evaluation: LIMIT(10) });
     expect(field(tree, "hold")).toMatch(/^11\.7 min, over the 10 min.*A046.* limit by 1\.7 min$/);
     expect(having(tree, "data-ref").map((n) => n.props["data-ref"])).toEqual(["A046"]);
+    // its source is below main-reread, so the page says provisional, as the design file does (invariant 3)
+    expect(having(tree, "data-status").map((n) => n.props["data-status"])).toEqual(["provisional"]);
+    expect(field(tree, "hold")).toContain(en["grade.provisional"]);
     expect(having(tree, "data-over").length).toBe(1);
     expect(field(facts(9000, "ko", { evaluation: LIMIT(10) }), "hold")).toMatch(/11\.7분.*한도.*10 min.*A046.*1\.7분/);
   });
@@ -108,6 +112,26 @@ describe("a hold over the limit (section 15.3)", () => {
     // 288 px with 8 px at each end for 1510 s: from 600 to 700 s after the draw are 100 / 1510 of 272 px
     expect(over(line(9000, 10))[0]).toBeCloseTo((100 / 1510) * 272, 6);
     expect(having(line(9000, 10), "data-trail-limit").length).toBe(1);
+  });
+});
+
+describe("the way to what the reactor held, while the switch is off (section 15.2)", () => {
+  const section = (t: number, truthOn: boolean, lang: "en" | "ko" = "en", of = sample): Tree => {
+    page.t = t;
+    page.lang = lang;
+    return expand(TrailSection({ plan, sample: of, playback: {} as Playback, evaluation: [], reactor: null, truthOn, drill: { lineage: null } as unknown as Drill, byReader: false, covered: false, onLeave: () => undefined }));
+  };
+  const hint = (tree: Tree): string[] => having(tree, "data-reactor-hint").map(textOf);
+
+  it("Given the switch off Then one line where the block would stand says which switch shows how much the reactor changed, by the name the rail gives it, and no value", () => {
+    expect(hint(section(9000, false))).toEqual([`“${en["plant.rail.truth"]}” shows how much the reactor changed between the draw and the run, once it is switched on.`]);
+    expect(hint(section(9000, false, "ko"))[0]).toContain(ko["plant.rail.truth"]);
+    expect(hint(section(9000, false)).join()).not.toMatch(/\d/);
+    expect(having(section(9000, false), "data-overlay")).toEqual([]);
+  });
+  it("Given the switch on, or a sample no analyzer ran Then there is no such line", () => {
+    expect(hint(section(9000, true))).toEqual([]);
+    expect(hint(section(9000, false, "en", indexOf(handPlan(), "U02-D00-2")))).toEqual([]);
   });
 });
 

@@ -1,17 +1,18 @@
 import type { ComponentChildren } from "preact";
 import type { Key } from "../i18n/index.ts";
-import { T } from "../ui/T.tsx";
+import { Label, T } from "../ui/T.tsx";
 import type { ScenePlan } from "../protocol.ts";
-import { ActionRefs, Instant } from "./ActionRefs.tsx";
+import { ActionRefs, Finishes, Instant } from "./ActionRefs.tsx";
 import { BoardRows } from "./BoardList.tsx";
-import { CAPTURE_PATHS, LABEL_METHODS, actionOf, flagOnFor, instantOf } from "./act_form.ts";
+import { CAPTURE_PATHS, LABEL_METHODS, actionOf, instantOf } from "./act_form.ts";
 import type { ActionKind, Fields } from "./act_form.ts";
-import { boardsAt } from "./board.ts";
+import { movableAt } from "./board.ts";
 import { isLabKind } from "./action_list.ts";
 import { hallOf } from "./flags_board.ts";
 import type { ActRefusal } from "./plant_state.ts";
 import { Refusal } from "./Refusal.tsx";
 import { clockOf } from "./view.ts";
+import { finishesAt } from "./window_moved.ts";
 
 // The small form an action opens (docs/design/plant_ui.md section 5.1, "As built in P6a"): native controls with labels, the targets the plan and `ready` have, the instant the action acts at and every
 // instant the reader chooses printed as assumed (A228), the ledger entries behind the action, and the refusal, if there was one, below the buttons. The form is complete when every field has a value; whether
@@ -67,8 +68,10 @@ function Chosen({ label, f, set }: { label: "plant.act.field.from" | "plant.act.
       <Field label="plant.act.field.time">
         <input type="time" name="time" step="60" value={f.time ?? ""} onInput={(e) => set({ time: e.currentTarget.value })} />
       </Field>
-      <T as="span" k={label} class="plant-act-key" />
-      <span data-act-instant>{t === null ? "–" : <Instant t={t} />}</span>
+      <span class="plant-act-pair">
+        <T as="span" k={label} class="plant-act-key" />
+        <span data-act-instant>{t === null ? "–" : <Instant t={t} />}</span>
+      </span>
     </>
   );
 }
@@ -77,7 +80,9 @@ export function ActionForm(p: FormProps) {
   const { kind, plan, flags, halls, fields: f, set } = p;
   const unitIds = plan.units.map((u) => u.id);
   const analyzerIds = plan.analyzers.map((a) => a.id);
-  const complete = actionOf(kind, f, p.at, plan) !== null;
+  const action = actionOf(kind, f, p.at, plan);
+  const complete = action !== null;
+  const finishes = action?.kind === "analyzer_down" ? finishesAt(plan, action) : null;
   return (
     <form
       class="plant-act-form"
@@ -94,9 +99,11 @@ export function ActionForm(p: FormProps) {
         <div class="plant-act-body">
           <T as="p" k={`plant.act.about.${kind}`} class="plant-act-about" />
           <div class="plant-act-grid">
-            <T as="span" k="plant.act.field.at" class="plant-act-key" />
-            <span data-act-at>
-              <Instant t={p.at} />
+            <span class="plant-act-pair">
+              <T as="span" k="plant.act.field.at" class="plant-act-key" />
+              <span data-act-at>
+                <Instant t={p.at} />
+              </span>
             </span>
             {(kind === "add_feed" || kind === "raise_alarm") && (
               <Field label="plant.act.field.unit">
@@ -107,7 +114,7 @@ export function ActionForm(p: FormProps) {
               <>
                 <T as="span" k="plant.act.field.sample" class="plant-act-key" />
                 <BoardRows
-                  boards={boardsAt(plan, p.now)}
+                  boards={movableAt(plan, p.now, p.at)}
                   sample={f.sample}
                   first={p.bay}
                   onPick={(row) => set({ sample: row.id, time: clockOf(row.planned_s).time })}
@@ -139,15 +146,19 @@ export function ActionForm(p: FormProps) {
                     value={f.architecture}
                     options={halls}
                     shown={(id) => hallOf(plan, halls, id)}
-                    onChange={(architecture) => set({ architecture, on: flagOnFor(plan, halls, architecture, f.flag ?? "") })}
+                    onChange={(architecture) => set({ architecture, on: "" })}
                   />
                 </Field>
                 <Field label="plant.act.field.flag">
-                  <Choice name="flag" value={f.flag} options={flags} onChange={(flag) => set({ flag, on: flagOnFor(plan, halls, f.architecture ?? "", flag) })} />
+                  <Choice name="flag" value={f.flag} options={flags} onChange={(flag) => set({ flag, on: "" })} />
                 </Field>
-                <Field label="plant.act.field.on">
-                  <Choice name="on" value={f.on} options={["true", "false"]} onChange={(on) => set({ on })} words={(v) => p.word(v === "true" ? "plant.act.state.on" : "plant.act.state.off")} />
-                </Field>
+                {f.on === "" ? (
+                  <T as="span" k="plant.lens.pending" class="plant-act-note" data-flag-pending parts={{ name: <Label>{hallOf(plan, halls, f.architecture ?? "")}</Label> }} />
+                ) : (
+                  <Field label="plant.act.field.on">
+                    <Choice name="on" value={f.on} options={["true", "false"]} onChange={(on) => set({ on })} words={(v) => p.word(v === "true" ? "plant.act.state.on" : "plant.act.state.off")} />
+                  </Field>
+                )}
               </>
             )}
             {kind === "set_capture_path" && (
@@ -161,6 +172,11 @@ export function ActionForm(p: FormProps) {
               </Field>
             )}
           </div>
+          {finishes !== null && (
+            <p class="plant-act-note">
+              <Finishes analyzer={f.analyzer ?? ""} t={finishes} />
+            </p>
+          )}
           {isLabKind(kind) && <T as="p" k="plant.act.whole_run" class="plant-act-note" />}
           <ActionRefs kind={kind} />
         </div>

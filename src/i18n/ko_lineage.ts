@@ -11,6 +11,7 @@ export const koLineage: Record<keyof typeof enLineage, string> = {
   "lineage.pick.rule": "단일 시료 추적의 규칙이 고른 시료",
   "lineage.pick.rule.note": "규칙은 채취부터 분석 시작까지의 구간에 자기 유닛과 배치의 피드가 들어 있는 시료 중 id가 가장 앞선 것을 고릅니다. 진실 로그만 읽으며, 틈 사이 피드가 스크립트된 시나리오에 대해서만 정의됩니다.",
   "lineage.pick.pool": "이 실행의 첫 풀 시료",
+  "lineage.pick.pool.none": "이 빌드에는 풀이 있는 시나리오가 없어서 따라갈 풀 시료가 없습니다.",
   "lineage.pick.pool.note": "하류 블록이 있는 시나리오에서 id가 가장 앞선 풀 시료입니다. 유닛이 없으므로, 어느 배치에서 왔는지와 언제 채취했는지를 묻습니다.",
   "lineage.pick.reader": "내가 고른 시료",
   "lineage.pick.id": "시료 id",

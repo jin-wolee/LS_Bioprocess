@@ -43,7 +43,7 @@ export const enAct = {
   "plant.act.method.issued_at_draw.to": "issued at the draw",
   "plant.act.same_day": "The new time is on the day of the sample's planned instant.",
   "plant.act.whole_run": "Applies to the whole run: the cards of the records change from the start as well, and the view still resumes at the instant you act.",
-  "plant.act.board.none": "No sample is left on the boards at this instant.",
+  "plant.act.board.none": "No draw is left to move at this instant.",
   "plant.act.board.bay": "Board {board}",
   "plant.act.board.row": "{sample} on {unit}, planned {planned}",
 
@@ -80,6 +80,7 @@ export const enAct = {
   "plant.act.words.raise_alarm": "At {at}: raise an alarm on reactor {unit}.",
   "plant.act.words.move_draw": "At {at}: move the draw of {sample} to {to}.",
   "plant.act.words.analyzer_down": "At {at}: take analyzer {analyzer} down from {from} for {length} minutes.",
+  "plant.act.finishes": "{analyzer} finishes the run in progress and goes down at {opens}.",
   "plant.act.words.change_lot": "At {at}: change the reagent lot of analyzer {analyzer}, effective {effective}.",
   "plant.act.words.set_flag": "At {at}: switch the flag {flag} {state} in the hall {architecture}.",
   "plant.act.words.set_capture_path": "At {at}: set the capture path to {path}.",
@@ -94,6 +95,7 @@ export const enAct = {
   "plant.refusal.locked": "A challenge is open on this run, so the plant takes no action until the challenge is revealed or given up.",
   "plant.refusal.other": "The Worker did not accept the action.",
   "plant.refusal.engine": "The Worker says:",
+  "plant.refusal.close": "Close",
   "plant.refusal.index": "Action {number} of the list that was sent.",
   "plant.refusal.causality": "Causality check failed ({check}): the new run was not drawn, and the plan and your list are as they were. This is a defect to report.",
 

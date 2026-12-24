@@ -44,5 +44,5 @@
 }
 @media (max-width: 599px) {
   .plant-tour[data-tour="step"] { grid-area: 2 / 1; width: auto; height: 22rem; border-right: 0; border-top: 1px solid var(--line); }
-  .plant-wrap:has(.plant-tour[data-tour="step"]) .plant-side { display: none; }
+  .plant-wrap:has(.plant-tour[data-tour="step"]) :is(.plant-side, .plant-rail-notices) { display: none; }
 }

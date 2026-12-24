@@ -2,8 +2,8 @@ import { useEffect, useRef } from "preact/hooks";
 import type { Request } from "../protocol.ts";
 import type { AskLink, Known } from "../plant/link.ts";
 import { askFromQuery } from "../plant/link.ts";
-import { breakoutAsk, needsRun, reactorAsk } from "../plant/plant_state.ts";
-import { DEFAULT_PLANT, isCase } from "../plant/spec.ts";
+import { breakoutAsk, needsRun, reactorAsk, wantedSpec } from "../plant/plant_state.ts";
+import { isCase } from "../plant/spec.ts";
 import type { PlantAsk } from "../plant/spec.ts";
 import type { Route } from "./route.ts";
 import type { Action, State } from "./state.ts";
@@ -32,12 +32,16 @@ export function usePlant(
   const ready = state.ready;
 
   // entering the plant asks for its run when the route wants a spec the page has not asked for: the link's, or else the plant it already has, or else the default one. Back, the navigation and the same
-  // link again want the spec of the newest request, so they ask for nothing (plant_ui.md section 7); a failed run is not asked for again under the same spec (no retry loop)
+  // link again want the spec of the newest request, so they ask for nothing (plant_ui.md section 7); a run that failed is asked for again at the next entry, which is when a challenge may have closed,
+  // and at no other moment (the effect follows the route and not the answers, so there is no retry loop)
   const link: AskLink | null = route.screen === "plant" && known && route.query !== "" ? askFromQuery(route.query, known) : null;
   useEffect(() => {
     if (route.screen !== "plant" || !ready) return;
-    const spec = link ? link.spec : (state.plant.spec ?? DEFAULT_PLANT);
-    if (!needsRun(state.plant, spec)) return;
+    const spec = wantedSpec(state.plant, link?.spec ?? null);
+    if (!needsRun(state.plant, spec)) {
+      if (state.plant.problem !== null) dispatch({ type: "plant_problem_closed" });
+      return;
+    }
     const id = take();
     const epoch = ++epochs.current;
     dispatch({ type: "plant_started", id, epoch, spec });
@@ -82,7 +86,7 @@ export function usePlant(
     const id = take();
     const epoch = ++epochs.current;
     dispatch({ type: "plant_acted", id, epoch, spec, play });
-    send({ type: "plant_run", id, epoch, spec } satisfies Request);
+    send({ type: "plant_run", id, epoch, spec, acted: true } satisfies Request);
   };
 
   return {

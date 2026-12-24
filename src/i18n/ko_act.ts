@@ -43,7 +43,7 @@ export const koAct: Record<keyof typeof enAct, string> = {
   "plant.act.method.issued_at_draw.to": "채취 시점 발급으로",
   "plant.act.same_day": "새 시각은 그 시료의 계획된 시점과 같은 날입니다.",
   "plant.act.whole_run": "실행 전체에 적용됩니다. 기록 보관실의 카드도 처음부터 바뀌며, 화면은 조작한 시점에서 이어집니다.",
-  "plant.act.board.none": "지금 시점에 계획판에 남은 시료가 없습니다.",
+  "plant.act.board.none": "지금 시점에 옮길 수 있는 채취가 없습니다.",
   "plant.act.board.bay": "계획판 {board}",
   "plant.act.board.row": "{unit}의 {sample}, 계획 {planned}",
 
@@ -80,6 +80,7 @@ export const koAct: Record<keyof typeof enAct, string> = {
   "plant.act.words.raise_alarm": "{at}: 바이오리액터 {unit}에 경보.",
   "plant.act.words.move_draw": "{at}: {sample}의 채취를 {to}로 이동.",
   "plant.act.words.analyzer_down": "{at}: 분석기 {analyzer}를 {from}부터 {length}분 동안 중지.",
+  "plant.act.finishes": "{analyzer}: 진행 중인 측정을 끝낸 뒤 {opens}에 멈춥니다.",
   "plant.act.words.change_lot": "{at}: 분석기 {analyzer}의 시약 로트 교체, {effective}부터 적용.",
   "plant.act.words.set_flag": "{at}: 보관실 {architecture}의 플래그 {flag}를 {state} 전환.",
   "plant.act.words.set_capture_path": "{at}: 수집 경로를 {path} 설정.",
@@ -94,6 +95,7 @@ export const koAct: Record<keyof typeof enAct, string> = {
   "plant.refusal.locked": "이 실행에 챌린지가 열려 있어서, 챌린지가 공개되거나 포기되기 전에는 공장이 조작을 받지 않습니다.",
   "plant.refusal.other": "Worker가 이 조작을 받아들이지 않았습니다.",
   "plant.refusal.engine": "Worker의 메시지:",
+  "plant.refusal.close": "닫기",
   "plant.refusal.index": "보낸 목록의 {number}번째 조작입니다.",
   "plant.refusal.causality": "인과 검사 실패({check}): 새 실행을 그리지 않았고, 계획과 내 목록은 그대로입니다. 보고해야 할 결함입니다.",
 

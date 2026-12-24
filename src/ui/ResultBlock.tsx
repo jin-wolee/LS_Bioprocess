@@ -1,7 +1,10 @@
 import type { ComponentChildren } from "preact";
 import { ActionWords } from "../plant/ActionList.tsx";
 import { ClockReading } from "../plant/ActionRefs.tsx";
-import type { CheckState, ResultFooter, RunSummary } from "../protocol.ts";
+import { initialPlant } from "../plant/plant_state.ts";
+import type { PlantState } from "../plant/plant_state.ts";
+import { windowHere } from "../plant/window_moved.ts";
+import type { CheckState, PlantAction, ResultFooter, RunSummary } from "../protocol.ts";
 import { Ref } from "./Ref.tsx";
 import { instantOf } from "./results_view.ts";
 import { Label, T } from "./T.tsx";
@@ -63,9 +66,24 @@ export function ResultBlock({ footer, summary, check, report = false, children }
   );
 }
 
+/** An analyzer taken down (section 22, item 9): the window is written at the instant entered, which is not what the plant does when the analyzer is measuring then. */
+function WindowNote({ plant, scenario, action }: { plant: PlantState; scenario: string; action: PlantAction }) {
+  const here = windowHere(plant, scenario, action);
+  if (here === null || action.kind !== "analyzer_down") return null;
+  if (here === "unknown") return <T as="p" k="results.actions.window.unknown" data-window-note="unknown" />;
+  return (
+    <T
+      as="p"
+      k="results.actions.window.moved"
+      data-window-note="moved"
+      parts={{ analyzer: <Label>{action.analyzer}</Label>, opens: <ClockReading t={here.opened} />, from: <ClockReading t={action.from} />, seed: <Label>{here.seed}</Label> }}
+    />
+  );
+}
+
 /** The inputs printed with a result (lab_ui.md sections 4 and 6): the inputs of the metrics and the settings that were changed, each with its ledger id; then the two profile lists and the
  *  capture path when the spec named them (a list left out means the scenario default for every position). */
-export function FooterInputs({ footer }: { footer: ResultFooter }) {
+export function FooterInputs({ footer, plant = initialPlant }: { footer: ResultFooter; plant?: PlantState }) {
   const list = (key: "results.inputs.bays" | "results.inputs.analyzers", ids: string[] | undefined) => (
     <>
       <T as="dt" k={key} />
@@ -82,6 +100,7 @@ export function FooterInputs({ footer }: { footer: ResultFooter }) {
             {footer.actions.map((a, i) => (
               <li key={`${i}${JSON.stringify(a)}`} data-results-action={a.kind}>
                 <ActionWords action={a} />
+                <WindowNote plant={plant} scenario={footer.scenario} action={a} />
               </li>
             ))}
           </ol>

@@ -67,7 +67,7 @@ export function Report({ state, ready }: { state: State; ready: ReadyInfo }) {
       )}
       <Interval />
       <Comparison key={result.id} report={report} ids={footer.architectures} ready={ready} />
-      <FooterInputs footer={footer} />
+      <FooterInputs footer={footer} plant={state.plant} />
       <Utilisation report={report} view={result.utilisation} ready={ready} />
       {result.pool_genealogy && <PoolSection pool={result.pool_genealogy} />}
     </ResultBlock>

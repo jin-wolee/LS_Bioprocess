@@ -17,6 +17,7 @@ export const enTrail = {
   "plant.trail.reactor.draw": "at the draw",
   "plant.trail.reactor.run": "when the run started",
   "plant.trail.reactor.change": "change",
+  "plant.trail.reactor.off": "“{name}” shows how much the reactor changed between the draw and the run, once it is switched on.",
   "plant.trail.reactor.step": "The value at the run is the last step the model stored before the run started, less than a minute old.",
   "plant.trail.planned": "Not drawn yet. It will be drawn at {clock}.",
   "plant.trail.skipped": "The draw at {clock} is skipped at the volume cap, so there is no sample and no path.",

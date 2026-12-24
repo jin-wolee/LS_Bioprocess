@@ -18,12 +18,14 @@ import { usePlayback } from "./usePlayback.ts";
 const SCRUB_ID = "plant-time-scrub";
 const NOTE_ID = "plant-time-note";
 
-export function TimeBar({ plan, playback, times }: { plan: ScenePlan; playback: Playback; times?: readonly number[] }) {
+/** `still`: there is no scene, whose frames are what a playing clock runs on (section 4.2), so the bar has the slider and the steps and offers no play and no speed (section 16.3). */
+export function TimeBar({ plan, playback, times, still = false }: { plan: ScenePlan; playback: Playback; times?: readonly number[]; still?: boolean }) {
   const lang = useContext(LangContext);
   const playing = usePlayback(playback, (c) => c.playing);
   const speed = usePlayback(playback, (c) => c.speed);
   const minute = usePlayback(playback, (c) => Math.floor(c.t / 60));
   const t = minute * 60;
+  const note = still ? "plant.time.text.note" : "plant.time.note";
   const boundaries = Math.max(0, Math.ceil(plan.horizon_s / DAY) - 1); // the day boundaries inside the run
   return (
     <div class="plant-time" role="group" aria-label={text(lang, "plant.time.label")} data-plant-time>
@@ -31,21 +33,25 @@ export function TimeBar({ plan, playback, times }: { plan: ScenePlan; playback: 
         <button type="button" class="plant-step" data-time="prev" title={text(lang, "plant.time.prev")} aria-label={text(lang, "plant.time.prev")} onClick={() => playback.step(-1, times)}>
           «
         </button>
-        <button type="button" class="plant-play" data-time="play" aria-pressed={playing} onClick={() => playback.toggle()}>
-          <T k={playing ? "plant.time.pause" : "plant.time.play"} />
-        </button>
+        {!still && (
+          <button type="button" class="plant-play" data-time="play" aria-pressed={playing} onClick={() => playback.toggle()}>
+            <T k={playing ? "plant.time.pause" : "plant.time.play"} />
+          </button>
+        )}
         <button type="button" class="plant-step" data-time="next" title={text(lang, "plant.time.next")} aria-label={text(lang, "plant.time.next")} onClick={() => playback.step(1, times)}>
           »
         </button>
       </div>
-      <div class="plant-speeds" role="group" aria-label={text(lang, "plant.time.speed")}>
-        {SPEEDS.map((s) => (
-          <button key={s} type="button" data-speed={s} aria-pressed={s === speed} aria-label={text(lang, "plant.time.speed.set", { speed: String(s) })} onClick={() => playback.setSpeed(s)}>
-            <Label>×{s}</Label>
-          </button>
-        ))}
-      </div>
-      <div class="plant-scrub-box" title={text(lang, "plant.time.note")}>
+      {!still && (
+        <div class="plant-speeds" role="group" aria-label={text(lang, "plant.time.speed")}>
+          {SPEEDS.map((s) => (
+            <button key={s} type="button" data-speed={s} aria-pressed={s === speed} aria-label={text(lang, "plant.time.speed.set", { speed: String(s) })} onClick={() => playback.setSpeed(s)}>
+              <Label>×{s}</Label>
+            </button>
+          ))}
+        </div>
+      )}
+      <div class="plant-scrub-box" title={text(lang, note)}>
         <div class="plant-scrub-head">
           <T as="label" k="plant.time.scrub" for={SCRUB_ID} class="plant-scrub-name" />
           <span class="plant-scrub-reading" aria-hidden="true">
@@ -79,7 +85,7 @@ export function TimeBar({ plan, playback, times }: { plan: ScenePlan; playback: 
           ))}
         </div>
         <span id={NOTE_ID} hidden>
-          <T k="plant.time.note" />
+          <T k={note} />
         </span>
       </div>
     </div>

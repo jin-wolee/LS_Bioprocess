@@ -91,11 +91,17 @@ export const actionOf = (kind: ActionKind, f: Fields, at: number, plan: ScenePla
 };
 
 /**
- * The switch a flag form offers: the opposite of what the hall has, as the plan has it ("true" when the hall's record has not arrived or has the flag off). `architecture` is the record the run began with and
+ * The switch a flag form offers: the opposite of what the hall has, as the plan has it; null while the hall's record has not arrived, because what it has is not known then. `architecture` is the record the run began with and
  * `halls` are those of the spec (`spec.run.architectures`), because the hall the plan shows for it may carry a derived id (`hallOf`).
  */
-export const flagOnFor = (plan: ScenePlan, halls: readonly string[], architecture: string, flag: string): "true" | "false" =>
-  plan.records.find((r) => r.architecture === hallOf(plan, halls, architecture))?.flags_on.includes(flag) ? "false" : "true";
+export const flagOnFor = (plan: ScenePlan, halls: readonly string[], architecture: string, flag: string): "true" | "false" | null => {
+  const record = plan.records.find((r) => r.architecture === hallOf(plan, halls, architecture));
+  return record === undefined ? null : record.flags_on.includes(flag) ? "false" : "true";
+};
+
+/** The fields of a flag form with the switch it offers, where the reader has chosen none: "" until the record of the hall arrives, and from then on the opposite of what the hall has. Any other form is left as it is. */
+export const withOffer = (f: Fields, plan: ScenePlan, halls: readonly string[]): Fields =>
+  f.architecture === undefined || f.flag === undefined || (f.on ?? "") !== "" ? f : { ...f, on: flagOnFor(plan, halls, f.architecture, f.flag) ?? "" };
 
 /** What a form opens with (`halls` are the records of the spec, which a `set_flag` names): the picked object where there is one (a reactor for a feed or an alarm, an analyzer for a window or a lot change), the clock's day and time for an instant, and no length of window. */
 export const initialFields = (kind: ActionKind, { plan, flags, halls, picked, at }: { plan: ScenePlan; flags: readonly string[]; halls: readonly string[]; picked: Picked | null; at: number }): Fields => {
@@ -110,7 +116,7 @@ export const initialFields = (kind: ActionKind, { plan, flags, halls, picked, at
     case "set_flag": {
       const architecture = halls[0] ?? "";
       const flag = flags[0] ?? "";
-      return { architecture, flag, on: flagOnFor(plan, halls, architecture, flag) };
+      return { architecture, flag, on: flagOnFor(plan, halls, architecture, flag) ?? "" };
     }
     case "set_capture_path": return { path: CAPTURE_PATHS[0] };
     case "set_labelling": return { method: LABEL_METHODS[0] };

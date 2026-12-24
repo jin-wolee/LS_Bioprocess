@@ -90,5 +90,13 @@ export const enSetup = {
   "setup.actions.why.draw": "A draw names the sample of one seed, so it means nothing in the other seeds.",
   "setup.actions.why.lab_setting": "A lab setting is a choice of this page's own, made in the form below.",
 
+  "setup.link.notes": "The link was read with changes:",
+  "setup.link.note.scenario": "The scenario {given} is not one this build offers, so the form starts from the default scenario.",
+  "setup.link.note.settings": "The setting {given} has no field in this form and was left out.",
+  "setup.link.note.bays": "The bioreactor profile {given} is not one this build has, so its bay keeps the profile of the scenario.",
+  "setup.link.note.analyzers": "The analyzer profile {given} is not one this build has, so its place keeps the profile of the scenario.",
+  "setup.link.note.arch": "The record architecture {given} is not one this build offers and was left out.",
+  "setup.link.note.capture": "The capture path {given} is not one of the two this build offers, so each record keeps its own.",
+  "setup.link.note.actions": "Of the actions, {given} is nothing Results can carry and was left out.",
   "setup.link.engine": "This link was made with engine version {made}; this page runs engine version {current}. The run goes ahead with the current engine.",
 } as const;

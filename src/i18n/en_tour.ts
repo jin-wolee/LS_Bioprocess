@@ -22,7 +22,7 @@ export const enTour = {
   "plant.tour.draw.title": "The draw",
   "plant.tour.draw.text": "Sample {sample} is drawn from reactor {unit} at {clock}. Look at the operator at the reactor with the tube in hand: the floor shows the moment of the draw as it happened.",
   "plant.tour.feed.title": "A feed in the gap",
-  "plant.tour.feed.text": "At {clock} reactor {unit} is fed, while the tube of sample {sample} is still on its way to the analyzer. Look at the line from the feed station to the reactor: the process context of the reactor moves on before the sample is measured.",
+  "plant.tour.feed.text": "At {clock} reactor {unit} is fed, while the tube of sample {sample} is still on its way to the analyzer. Look at the line that comes down to the reactor: the process context of the reactor moves on before the sample is measured.",
   "plant.tour.run.title": "The tube reaches the analyzer",
   "plant.tour.run.text": "At {clock} the tube is in analyzer {analyzer} and its run starts. Look at the panel of the sample: the draw, the arrival at the lane and the run are separate moments.",
   "plant.tour.records.title": "What the three records kept",

@@ -6,7 +6,7 @@ import { ErrorBlock } from "./ErrorBlock.tsx";
 import { fleetView } from "./fleet_view.ts";
 import { FlagMatrix } from "./Flags.tsx";
 import { defaultForm, parseSeeds, rangeWarning, specOf, toQuery, whole, withCounts } from "./form.ts";
-import type { Form } from "./form.ts";
+import type { Form, SetupNote } from "./form.ts";
 import { PoolRefused } from "./PoolReport.tsx";
 import { Ref } from "./Ref.tsx";
 import { RunStatus } from "./RunStatus.tsx";
@@ -94,7 +94,7 @@ function Seeds({ ready, form, update, reason }: { ready: ReadyInfo; form: Form; 
   );
 }
 
-export function Setup({ ready, form, setForm, state, link, linkEngine, leftOut, onRun, onCancel }: {
+export function Setup({ ready, form, setForm, state, link, linkEngine, linkNotes = [], leftOut, onRun, onCancel }: {
   ready: ReadyInfo;
   form: Form;
   setForm: (form: Form) => void;
@@ -103,6 +103,8 @@ export function Setup({ ready, form, setForm, state, link, linkEngine, leftOut, 
   link: string;
   /** The engine version a link was made with, when the page was opened from a link. */
   linkEngine: string | null;
+  /** What the page could not use of that link (section 32.2). */
+  linkNotes?: readonly SetupNote[];
   /** The plant's actions that this screen left out, with the reason, when it was opened from the plant (P6b). */
   leftOut: readonly { action: PlantAction; why: LeftOutWhy }[];
   onRun: (form: Form) => void;
@@ -122,6 +124,18 @@ export function Setup({ ready, form, setForm, state, link, linkEngine, leftOut, 
       <section aria-labelledby="setup-heading">
         <T as="h1" k="setup.heading" id="setup-heading" />
         <T as="p" k="setup.lead" />
+        {linkNotes.length > 0 && (
+          <div class="notice" role="note" data-link-notes>
+            <T as="p" k="setup.link.notes" />
+            <ul>
+              {linkNotes.map((n) => (
+                <li key={n.field} data-link-note={n.field}>
+                  <T k={`setup.link.note.${n.field}`} parts={{ given: <Label>{n.given}</Label> }} />
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         {linkEngine !== null && linkEngine !== ready.engine_version && (
           <T as="p" k="setup.link.engine" class="notice" data-note="link-engine" parts={{ made: <Label>{linkEngine}</Label>, current: <Label>{ready.engine_version}</Label> }} />
         )}

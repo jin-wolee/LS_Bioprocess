@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ScenePlan } from "../protocol.ts";
-import { boardsAt } from "./board.ts";
+import { boardsAt, movableAt } from "./board.ts";
 import { handPlan } from "./fixture.ts";
 
 // P6a (docs/design/plant_ui.md section 3.2, "As built in P6a"): the sampling board of each bay at an instant. The hand plan (fixture.ts) has one bay with U01 and U02 and eight samples whose planned
@@ -45,6 +45,22 @@ describe("what is on a sampling board at an instant", () => {
   it("Given a row Then it names its unit (not its index) and points at its sample in the plan", () => {
     const row = boardsAt(plan, 2500)[0]?.rows[0];
     expect(row).toEqual({ sample: 2, id: "U01-D00-3", unit: "U01", planned_s: 2990 });
+  });
+});
+
+describe("the rows the move form offers", () => {
+  const offered = (now: number, at: number): string[] => (movableAt(handPlan(), now, at)[0]?.rows ?? []).map((r) => r.id);
+
+  it("Given a draw whose planned instant is at or before the action Then it is not offered, though the board still lists it until it is drawn; the Worker refuses it as past", () => {
+    // U02-D00-2 is planned at 4990 and drawn at 5000: the clock at 4981 acts at 5040, the next whole minute
+    expect(rowsOf(handPlan(), 4981)[0]?.[0]).toBe("U02-D00-2");
+    expect(offered(4981, 5040)).toEqual(["U01-D00-4", "U02-D00-3", "U02-D00-4"]);
+    expect(offered(4981, 4990)).not.toContain("U02-D00-2");
+    expect(offered(4981, 4989)).toContain("U02-D00-2");
+  });
+
+  it("Given nothing left to move on a bay Then its board has no rows, and the form says so when no bay has any", () => {
+    expect(movableAt(handPlan(), 13980, 14040)).toEqual([{ id: "B1", bay: 0, rows: [] }]);
   });
 });
 

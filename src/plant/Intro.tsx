@@ -1,10 +1,9 @@
 import type { PlantProblem } from "./plant_state.ts";
-import { refusalKey } from "./refusal.ts";
-import { ErrorBlock } from "../ui/ErrorBlock.tsx";
+import { RunProblem } from "./Notices.tsx";
 import { Label, T } from "../ui/T.tsx";
 
 // The text of the plant route (docs/design/plant_ui.md sections 9 and 13.2): the lead, the status line and, without WebGL, the heading and the notice. With WebGL the heading of the page is the first thing in the
-// box of the scene, which stands over this text (PlantRoute). It is part of the first load.
+// box of the scene, which stands over this text (PlantRoute), and so are the problem of a run that did not come and the notes on the link (Notices.tsx, section 16.2). It is part of the first load.
 
 /** What the scene is doing: not asked for, being fetched, drawn, or failed with the message of the error. */
 export type SceneStatus = { kind: "none" | "loading" | "ready" } | { kind: "failed"; message: string; messageKey?: "plant.status.scene.lost" };
@@ -19,18 +18,17 @@ export function Intro({ webgl, planned, breakout, scenario, problem, scene, stat
   planned: boolean;
   problem: PlantProblem | null;
   scene: SceneStatus;
-  /** The value of `data-plant-status`: `text` without WebGL, otherwise the scene's state. */
+  /** The value of `data-plant-status`: `text` without WebGL, `none` when there is no plan to draw, otherwise the scene's state. */
   state: string;
   renderer: string | null;
 }) {
   return (
     <section class="plant-intro" aria-labelledby="plant-heading">
       {!webgl && <T as="h1" k="plant.heading" id="plant-heading" />}
-      <T as="p" k={breakout ? "plant.case.lead" : "plant.lead"} {...(!breakout && { parts: { scenario: <Label>{scenario}</Label> } })} />
-      {problem && <ErrorBlock problem={{ id: null, code: problem.code, message: problem.message }} />}
-      {problem?.code === "refused" && <T as="p" k={refusalKey(problem)} data-note="refusal" />}
+      <T as="p" k={breakout ? "plant.case.lead" : webgl ? "plant.lead" : "plant.lead.text"} {...(!breakout && { parts: { scenario: <Label>{scenario}</Label> } })} />
+      {!webgl && problem && <RunProblem problem={problem} />}
       <p id="plant-status" role="status" data-plant-status={state} class="plant-status">
-        <T k={planned ? "plant.status.plan.ready" : "plant.status.plan.waiting"} />{" "}
+        <T k={planned ? "plant.status.plan.ready" : problem ? "plant.status.plan.none" : "plant.status.plan.waiting"} />{" "}
         {webgl && scene.kind === "loading" && planned && <T k="plant.status.scene.loading" />}
         {webgl && scene.kind === "ready" && <T k="plant.status.scene.ready" />}
         {scene.kind === "failed" && (

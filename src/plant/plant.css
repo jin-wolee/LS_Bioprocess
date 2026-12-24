@@ -8,6 +8,9 @@ main[data-screen="plant"] { max-width: none; padding: 0 0 32px; }
 .plant-gl { grid-area: 1 / 2; position: relative; min-width: 0; min-height: 0; overflow: hidden; }
 .plant-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
 .plant-boot { position: absolute; inset: 0; margin: 0; max-width: none; display: grid; place-items: center; background: var(--bg); color: var(--fg-2); }
+.plant-stopped { padding: 1rem; overflow: auto; color: var(--fg); }
+.plant-stopped > div { max-width: 36rem; }
+.plant-stopped h2 { margin: 0 0 .5rem; }
 .plant-wrap :where(button, select, input[type="number"], input[type="time"]) { font-size: var(--t-small); background: var(--bg); border-color: var(--line-2); border-radius: 3px; min-height: 30px; padding: 2px 9px; }
 .plant-wrap button[aria-pressed="true"], .plant-wrap button[aria-expanded="true"][data-action] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
 .plant-wrap .chip { border-radius: 2px; padding: 0 5px; font-size: var(--t-small); font-weight: 400; }
@@ -55,6 +58,10 @@ main[data-screen="plant"] { max-width: none; padding: 0 0 32px; }
 .plant-scrub input::-moz-range-track { height: 2px; background: var(--line-2); }
 .plant-scrub input::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -7px; border: 0; border-radius: 50%; background: var(--fg); }
 .plant-scrub input::-moz-range-thumb { width: 16px; height: 16px; border: 0; border-radius: 50%; background: var(--fg); }
+/* the ring stands on the thumb: around the whole slider it ran through the texts over and under it */
+.plant-scrub input:focus-visible { outline: none; }
+.plant-scrub input:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--fg); outline-offset: 1px; }
+.plant-scrub input:focus-visible::-moz-range-thumb { outline: 2px solid var(--fg); outline-offset: 1px; }
 .plant-ticks { position: absolute; left: 8px; right: 8px; top: 0; bottom: 0; pointer-events: none; }
 .plant-tick { position: absolute; top: 6px; bottom: 6px; width: 1px; background: var(--line-2); }
 .plant-tick-labels { position: relative; height: 0.8rem; margin: 0 8px; color: var(--fg-2); font-size: var(--t-label); line-height: 1; }
@@ -86,6 +93,7 @@ main[data-screen="plant"] { max-width: none; padding: 0 0 32px; }
 .plant-table thead th { color: var(--fg-2); font-weight: 550; }
 .plant-log-switch { display: block; margin: 4px 0; font-size: var(--t-small); }
 .plant-cards, .plant-tubes { margin-top: 16px; }
+.plant-after > .plant-time { margin: 1.5rem 0; }
 
 /* a phone: the scene on top, then a row for what is open (the sections, a panel, the box of the tour), the head of the rail, the offer of the tour and the bar; nothing covers the scene, which gives the row its room */
 @media (max-width: 599px) {

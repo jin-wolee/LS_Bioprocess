@@ -18,6 +18,7 @@ export const koTrail: Record<keyof typeof enTrail, string> = {
   "plant.trail.reactor.draw": "채취할 때",
   "plant.trail.reactor.run": "실행을 시작할 때",
   "plant.trail.reactor.change": "변화",
+  "plant.trail.reactor.off": "“{name}”을 켜면 채취와 측정 사이에 리액터가 얼마나 달라졌는지 볼 수 있습니다.",
   "plant.trail.reactor.step": "실행 때의 값은 실행이 시작되기 직전에 모델이 저장한 마지막 단계의 값이며, 시차는 일 분이 안 됩니다.",
   "plant.trail.planned": "아직 채취하지 않았습니다. {clock}에 채취합니다.",
   "plant.trail.skipped": "{clock} 채취는 부피 한도 때문에 건너뛰므로 시료도 경로도 없습니다.",

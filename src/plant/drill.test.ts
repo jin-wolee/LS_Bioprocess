@@ -44,6 +44,13 @@ describe("the links", () => {
     expect(notesLink(ctx())).toBe(`#/notes?from=plant&plant=${DEFAULT_PLANT_VALUE}&focus=flag-table`);
   });
 
+  it("Given a sample the reader follows Then the plant of the link has it, and Back returns to it (bug B9)", () => {
+    const link = lineageLink({ ...ctx(), follow: "U03-D10-2" }, "U03-D10-2");
+    expect(link).toBe(`#/lineage?from=plant&sample=U03-D10-2&plant=${DEFAULT_PLANT_VALUE.replace("%26schema", "%26follow%3DU03-D10-2%26schema")}`);
+    expect(drillFromQuery(link.slice(link.indexOf("?") + 1), KNOWN)?.link.follow).toBe("U03-D10-2");
+    expect(backLink(DEFAULT_PLANT, "9.9.9", 305626, "U03-D10-2")).toBe("#/plant?scenario=default&arch=a_manual,b_lims_lite,c_context&seed=1&t=305626&follow=U03-D10-2&schema=1&engine=9.9.9");
+  });
+
   it("Given a leave at an instant Then Back is the plant link with that instant", () => {
     expect(backLink(DEFAULT_PLANT, "9.9.9", 305626)).toBe("#/plant?scenario=default&arch=a_manual,b_lims_lite,c_context&seed=1&t=305626&schema=1&engine=9.9.9");
   });

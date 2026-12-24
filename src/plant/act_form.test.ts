@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { actionOf, atOf, flagOnFor, initialFields, instantOf } from "./act_form.ts";
+import { actionOf, atOf, flagOnFor, initialFields, instantOf, withOffer } from "./act_form.ts";
 import { handPlan } from "./fixture.ts";
 
 // P6a (docs/design/plant_ui.md section 5.1, "As built in P6a"): the instant of an action and the action a form builds. The expected values are typed by hand from the hand fixtures of
@@ -103,7 +103,22 @@ describe("what a form starts with", () => {
     expect(flagOnFor(plan, halls, "a_manual", "audit_trail")).toBe("false"); // on in A: switching means off
     expect(flagOnFor(plan, halls, "a_manual", "available_at")).toBe("true"); // off in A: switching means on
     expect(flagOnFor(plan, halls, "b_lims_lite", "audit_trail")).toBe("true");
-    expect(flagOnFor(plan, halls, "c_context", "audit_trail")).toBe("true"); // the record of C has not arrived: the form offers on
+    expect(flagOnFor(plan, halls, "c_context", "audit_trail")).toBeNull(); // the record of C has not arrived: what it has is not known
+  });
+
+  it("Given a hall whose record has not arrived (bug B7) Then the form holds no state and is not complete; when the record arrives it offers the opposite of what the hall has", () => {
+    const early = { ...plan, records: [] };
+    const fields = initialFields("set_flag", { plan: early, flags: FLAGS, halls, picked: null, at });
+    expect(fields).toEqual({ architecture: "a_manual", flag: "audit_trail", on: "" });
+    expect(actionOf("set_flag", withOffer(fields, early, halls), at, early)).toBeNull();
+    // the record says the flag is on: the open form offers off
+    expect(withOffer(fields, plan, halls).on).toBe("false");
+    expect(actionOf("set_flag", withOffer(fields, plan, halls), at, plan)).toEqual({ kind: "set_flag", at, architecture: "a_manual", flag: "audit_trail", on: false });
+  });
+
+  it("Given the reader's own choice, or another form Then it is left as it is", () => {
+    expect(withOffer({ architecture: "a_manual", flag: "audit_trail", on: "true" }, plan, halls).on).toBe("true");
+    expect(withOffer({ unit: "U01" }, plan, halls)).toEqual({ unit: "U01" });
   });
 
   it("Given the other forms Then the capture path and the labelling start on their first choice and a move starts empty", () => {

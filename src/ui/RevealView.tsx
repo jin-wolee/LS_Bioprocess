@@ -30,7 +30,7 @@ function Score({ score }: { score: Reveal["score"] }) {
 export function RevealView({ reveal, ready, onNew }: { reveal: Reveal; ready: ReadyInfo; onNew: () => void }) {
   return (
     <section class="reveal" data-reveal aria-labelledby="reveal-heading">
-      <T as="h2" k="reveal.heading" id="reveal-heading" />
+      <T as="h2" k="reveal.heading" id="reveal-heading" tabIndex={-1} />
       <T as="p" k="reveal.lead" />
 
       <T as="h3" k="reveal.planted.heading" />

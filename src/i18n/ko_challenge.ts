@@ -4,7 +4,7 @@ import type { enChallenge } from "./en_challenge.ts";
 export const koChallenge: Record<keyof typeof enChallenge, string> = {
   "challenge.heading": "기록 속 오류 찾기",
   "challenge.lead": "카탈로그의 오류 하나가 시뮬레이션 실행에 심어지고, 고른 아키텍처가 그것을 기록합니다. 유형은 알려 주지만 시료(또는 결정)는 알려 주지 않습니다. 기록을 살펴 한 번 추측한 뒤, 진실과 같은 오류를 각 아키텍처가 어떻게 보여 줬을지 확인하세요.",
-  "challenge.honour": "이것은 명예 규칙으로 하는 게임이며 보안 경계가 아닙니다. 엔진이 여러분의 브라우저에서 돌고 시드가 링크에 들어 있어서, 마음먹으면 심어진 것을 계산해 낼 수 있습니다. 퍼즐로 즐겨 주세요.",
+  "challenge.honour": "이것은 명예 규칙으로 하는 게임이며 보안 경계가 아닙니다. 엔진이 여러분의 브라우저에서 돌고 시드가 화면에 보이므로, 마음먹으면 심어진 것을 계산해 낼 수 있습니다. 퍼즐로 즐겨 주세요.",
   "challenge.variant.heading": "오류의 종류",
   "challenge.variant.sample": "기록이 틀린 시료",
   "challenge.variant.decision": "틀린 입력으로 내려진 결정",
@@ -41,6 +41,7 @@ export const koChallenge: Record<keyof typeof enChallenge, string> = {
   "challenge.guess": "이것으로 추측",
   "challenge.giveup": "포기하고 진실 보기",
   "challenge.opened.heading": "이 기록에서 시료 {sample}의 행",
+  "challenge.opened.back": "표의 그 행으로 돌아가기",
   "challenge.opened.none": "시료를 열면 기록이 그 시료에 대해 저장한 행과 이를 잇는 키를 볼 수 있습니다.",
   "challenge.inputs.heading": "루프의 입력",
   "challenge.inputs.lead": "아래 결정은 온라인 pH 프로브를 가장 최근의 오프라인 값에 맞춰 재조정하는 로직(pH 재표준화 시나리오)이 내립니다. 그 입력은 다음과 같습니다.",

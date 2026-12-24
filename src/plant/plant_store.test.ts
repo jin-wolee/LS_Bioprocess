@@ -54,10 +54,10 @@ describe("whether a run is asked for", () => {
     expect(needsRun(asked, spec({ actions: [{ ...FEED, at: 295200 }, FEED] }))).toBe(false);
   });
 
-  it("Given a run that failed under this spec Then it is not asked for again (no retry loop), and a different spec is", () => {
+  it("Given a run that failed Then the page has no run of that spec: an entry to the plant asks for it again (bug B4: a challenge that has closed meanwhile), and for a different one as well", () => {
     const failed = run([{ type: "error", id: 7, epoch: 1, code: "refused", reason: "unknown_target", index: 0, message: "no unit" }], run([{ type: "plant_started", id: 7, epoch: 1, spec: spec({ actions: [FEED] }) }]));
     expect(failed.problem).not.toBeNull();
-    expect(needsRun(failed, spec({ actions: [FEED] }))).toBe(false);
+    expect(needsRun(failed, spec({ actions: [FEED] }))).toBe(true);
     expect(needsRun(failed, SPEC)).toBe(true);
   });
 });

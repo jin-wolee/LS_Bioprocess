@@ -13,7 +13,7 @@ import type { ChallengeForm } from "./challenge_form.ts";
 import { leftOutOf } from "../plant/action_list.ts";
 import { isCase } from "../plant/spec.ts";
 import { defaultForm, fleetKey, fleetRequest, fromQuery, parseSeeds, runRequest } from "./form.ts";
-import type { Form } from "./form.ts";
+import type { Form, SetupNote } from "./form.ts";
 import { ErrorBlock } from "./ErrorBlock.tsx";
 import { Home } from "./Home.tsx";
 import { Lineage } from "./Lineage.tsx";
@@ -30,10 +30,10 @@ import { Setup } from "./Setup.tsx";
 import { SiteLink } from "./SiteLink.tsx";
 import { HOME_ID, globalProblem, initial, reduce, sendWorker } from "./state.ts";
 import { LangContext, T } from "./T.tsx";
+import { saveTheme, savedTheme } from "./theme_store.ts";
+import type { Theme } from "./theme_store.ts";
 import { useOrigin } from "./useOrigin.ts";
 import { usePlant } from "./usePlant.ts";
-
-type Theme = "auto" | "light" | "dark";
 
 /** The Home form of the run request (lab_ui.md section 4): one seed, no architectures. Seed 1 is the first seed of the goldens (spec section 7); the page draws no random number. */
 const HOME_REQUEST: Request = { type: "run", id: HOME_ID, spec: { schema_version: "1", scenario: "default", settings: {}, architectures: [], seeds: [1] } };
@@ -70,7 +70,7 @@ export function focusRoute(main: HTMLElement | null): void {
 export function App({ worker }: { worker: Worker }) {
   const [state, dispatch] = useReducer(reduce, initial);
   const [lang, setLang] = useState<Lang>(savedLang);
-  const [theme, setTheme] = useState<Theme>("auto");
+  const [theme, setTheme] = useState<Theme>(savedTheme);
   const [route, setRoute] = useState<Route>(() => parseHash(window.location.hash));
   // the header is one row on every route (lab_ui.md section 31.6): where the window is narrow, a button opens the controls
   const [menu, setMenu] = useState(false);
@@ -80,6 +80,7 @@ export function App({ worker }: { worker: Worker }) {
   const [form, setForm] = useState<Form | null>(null);
   const previousScreen = useRef(route.screen);
   const [linkEngine, setLinkEngine] = useState<string | null>(null);
+  const [linkNotes, setLinkNotes] = useState<readonly SetupNote[]>([]);
   const ids = useRef(HOME_ID + 1);
   const take = (): number => ids.current++;
   // the forms of the one-seed screens start from the defaults of the build and keep what the reader typed while they visit another screen
@@ -160,6 +161,7 @@ export function App({ worker }: { worker: Worker }) {
       const link = fromQuery(route.query, ready);
       setForm(link.form);
       setLinkEngine(link.engine);
+      setLinkNotes(link.notes);
     } else if (form === null) {
       setForm(defaultForm(ready, ready.scenarios[0]?.id ?? "default"));
     }
@@ -206,10 +208,15 @@ export function App({ worker }: { worker: Worker }) {
     saveLang(lang);
   }, [lang]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (theme === "auto") document.documentElement.removeAttribute("data-theme");
     else document.documentElement.setAttribute("data-theme", theme);
   }, [theme]);
+
+  const chooseTheme = (next: Theme) => {
+    saveTheme(next);
+    setTheme(next);
+  };
 
   const updateSetup = (next: Form) => {
     if (form && next.seeds !== form.seeds) dispatch({ type: "seed_edited" });
@@ -295,7 +302,7 @@ export function App({ worker }: { worker: Worker }) {
           </button>
           <label>
             <T k="controls.theme.label" />{" "}
-            <select id="theme-select" value={theme} onChange={(event) => setTheme(event.currentTarget.value as Theme)}>
+            <select id="theme-select" value={theme} onChange={(event) => chooseTheme(event.currentTarget.value as Theme)}>
               <T as="option" k="controls.theme.auto" value="auto" />
               <T as="option" k="controls.theme.light" value="light" />
               <T as="option" k="controls.theme.dark" value="dark" />
@@ -333,7 +340,7 @@ export function App({ worker }: { worker: Worker }) {
           ))}
         {route.screen === "setup" &&
           (ready && form ? (
-            <Setup ready={ready} form={form} setForm={updateSetup} state={state} link={pageAddress()} linkEngine={linkEngine} leftOut={origin ? leftOutOf(origin.link.spec.actions) : []} onRun={run} onCancel={cancel} />
+            <Setup ready={ready} form={form} setForm={updateSetup} state={state} link={pageAddress()} linkEngine={linkEngine} linkNotes={linkNotes} leftOut={origin ? leftOutOf(origin.link.spec.actions) : []} onRun={run} onCancel={cancel} />
           ) : (
             <T as="p" k="app.loading" />
           ))}

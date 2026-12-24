@@ -11,6 +11,7 @@ import { Panels } from "./Panels.tsx";
 import { RecordPanel } from "./RecordPanel.tsx";
 import { Intro } from "./Intro.tsx";
 import { LinkNotes } from "./LinkNotes.tsx";
+import { RunProblem, Stopped } from "./Notices.tsx";
 import { TextAlternative } from "./TextAlternative.tsx";
 import { Tour } from "./Tour.tsx";
 import { TourText } from "./TourText.tsx";
@@ -224,20 +225,19 @@ export function PlantRoute({ plant, check, link, engine, architectures, flags, e
   };
 
   const locked = plant.truth.on && (plant.truth.halls?.problem?.code === "locked" || plant.truth.sample?.problem?.code === "locked");
-  const waiting = plan === null && plant.problem === null;
-  const state = !webgl ? "text" : scene.kind;
-  const intro = (
-    <>
-      <Intro webgl={webgl} planned={plan !== null} breakout={isCase(spec)} scenario={scenarioOf(spec)} problem={plant.problem} scene={scene} state={state} renderer={renderer} />
-      <LinkNotes notes={link?.notes ?? []} fallbackSeed={link?.spec.seed ?? DEFAULT_PLANT.seed} outside={wanted.fault} horizon={plan?.horizon_s ?? null} unknown={trail.unknown} engine={{ made: link?.engine ?? null, current: engine }} />
-    </>
-  );
-  const drill = drillOf({ spec, engine, architectures }, () => Math.floor(playback?.get().t ?? 0));
+  // a run that did not come and no earlier plan: the place of the scene says why (section 16.2)
+  const stopped = plan === null ? plant.problem : null;
+  const waiting = plan === null && stopped === null;
+  const state = !webgl ? "text" : stopped ? "none" : scene.kind;
+  const intro = <Intro webgl={webgl} planned={plan !== null} breakout={isCase(spec)} scenario={scenarioOf(spec)} problem={plant.problem} scene={scene} state={state} renderer={renderer} />;
+  const notes = <LinkNotes notes={link?.notes ?? []} fallbackSeed={link?.spec.seed ?? DEFAULT_PLANT.seed} outside={wanted.fault} horizon={plan?.horizon_s ?? null} unknown={trail.unknown} engine={{ made: link?.engine ?? null, current: engine }} />;
+  const drill = drillOf({ spec, engine, architectures, follow: followed }, () => Math.floor(playback?.get().t ?? 0));
 
   // the order of the page is the header, the box of the scene (its heading, the scene, the guided scene, the rail, the bar), then the text about it and the lists (section 13.2); without a scene the text comes first
   return (
     <>
       {!webgl && intro}
+      {!webgl && notes}
       {webgl && (
         <div class="plant-wrap">
           <T as="h1" k="plant.heading" id="plant-heading" class="visually-hidden" />
@@ -263,7 +263,8 @@ export function PlantRoute({ plant, check, link, engine, architectures, flags, e
             data-run-hash={answer ? answer.hashes.truth : undefined}
             data-cells-hash={answer ? JSON.stringify(answer.hashes.cells) : undefined}
           />
-          {(waiting || scene.kind === "loading") && (
+          {stopped && <Stopped problem={stopped} linked={link !== null} />}
+          {(waiting || (plan !== null && scene.kind === "loading")) && (
             <p class="plant-boot" role="status">
               <T k="plant.boot" />
             </p>
@@ -272,7 +273,7 @@ export function PlantRoute({ plant, check, link, engine, architectures, flags, e
           {full && playback && (
             <Hud
               plan={full} playback={playback} scenario={scenarioOf(spec)} check={check} lens={lens} onLens={chooseLens} truth={{ on: plant.truth.on, locked }} onTruth={onTruth} spec={spec} busy={busy} onAct={onAct}
-              open={rail} onOpen={setRail} offer={tour.offer} onTour={startTour} onLater={tour.decline}
+              open={rail} onOpen={setRail} notices={<>{plant.problem && <RunProblem problem={plant.problem} />}{notes}</>} offer={tour.offer} onTour={startTour} onLater={tour.decline}
             >
               {plant.record && <RecordPanel record={plant.record} drill={drill} onClose={onCardClose} truth={plant.truth} />}
               {picked && (
@@ -296,7 +297,7 @@ export function PlantRoute({ plant, check, link, engine, architectures, flags, e
                   onFieldsClose={onFieldsClose}
                 />
               )}
-              {trail.sample !== null && <TrailSection plan={full} playback={playback} sample={trail.sample} evaluation={evaluation} reactor={reactor} drill={drill} byReader={trail.byReader} covered={picked !== null || plant.record !== null} onLeave={trail.leave} />}
+              {trail.sample !== null && <TrailSection plan={full} playback={playback} sample={trail.sample} evaluation={evaluation} reactor={reactor} truthOn={plant.truth.on} drill={drill} byReader={trail.byReader} covered={picked !== null || plant.record !== null} onLeave={trail.leave} />}
             </Hud>
           )}
           {full && playback && (
@@ -311,9 +312,10 @@ export function PlantRoute({ plant, check, link, engine, architectures, flags, e
       {webgl && intro}
       {plan && full && playback && (
         <div class="plant-after">
-          <ObjectsList objects={objects} onLook={scene.kind === "ready" ? look : null} onPoint={(key) => mounted.current?.point(key)} matrix={webgl ? flagMatrix(full, flags) : null} onCell={webgl && scene.kind === "ready" ? pickCell : null} />
+          <ObjectsList webgl={webgl} objects={objects} onLook={scene.kind === "ready" ? look : null} onPoint={(key) => mounted.current?.point(key)} matrix={webgl ? flagMatrix(full, flags) : null} onCell={webgl && scene.kind === "ready" ? pickCell : null} />
           {webgl && <TubeList plan={full} playback={playback} onOpen={pickAndLook} onTrail={startTrail} />}
           {webgl && <CardList plan={full} playback={playback} lens={lens} onOpen={(architecture, sample_id) => { choose(null); onCard(architecture, sample_id); }} />}
+          {!webgl && <TimeBar plan={full} playback={playback} still />}
           <TextAlternative plan={full} playback={playback} flags={flags} lens={lens} trail={trail} evaluation={evaluation} reactor={reactor} />
           <TourText plan={full} spec={settled ? spec : null} engine={engine} />
         </div>

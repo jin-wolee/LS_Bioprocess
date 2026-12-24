@@ -13,12 +13,12 @@ const KINDS = ["reactor", "analyzer", "staff", "hall", "board", "flags", "lot", 
 // the three kinds of a break-out case (P7c) have a group only when the plan has one of them
 const ITEMS: readonly string[] = ["lot", "equipment", "confirm"];
 
-export function ObjectsList({ objects, onLook, onPoint, matrix, onCell }: { objects: readonly PlantObject[]; onLook: ((key: string) => void) | null; /** The button that has the focus, or null: its reactor wears its id in the scene (section 13.5). */ onPoint: (key: string | null) => void; matrix: FlagMatrix | null; onCell: ((hall: number, flag: string) => void) | null }) {
+export function ObjectsList({ webgl, objects, onLook, onPoint, matrix, onCell }: { /** Without a scene there is no camera to bring to an object and no panel to open. */ webgl: boolean; objects: readonly PlantObject[]; onLook: ((key: string) => void) | null; /** The button that has the focus, or null: its reactor wears its id in the scene (section 13.5). */ onPoint: (key: string | null) => void; matrix: FlagMatrix | null; onCell: ((hall: number, flag: string) => void) | null }) {
   const lang = useContext(LangContext);
   return (
     <section id="plant-objects" class="plant-objects" aria-labelledby="plant-objects-heading">
       <T as="h2" k="plant.objects.heading" id="plant-objects-heading" />
-      <T as="p" k="plant.objects.lead" />
+      <T as="p" k={webgl ? "plant.objects.lead" : "plant.objects.lead.text"} />
       {KINDS.filter((kind) => !ITEMS.includes(kind) || objects.some((o) => o.kind === kind)).map((kind) => (
         <div key={kind} class="plant-object-group">
           <T as="h3" k={`plant.kind.${kind}`} />

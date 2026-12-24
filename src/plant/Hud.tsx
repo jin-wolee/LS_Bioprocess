@@ -14,7 +14,7 @@ import { usePlayback } from "./usePlayback.ts";
 import { clockOf, onDuty } from "./view.ts";
 
 // The rail of the plant (docs/design/plant_ui.md section 13.2): everything the reader reads or sets that is not the scene and not the bar. Its head is always there (the clock reading, the run state, the button
-// that closes the rail, the line that says the run is recomputing); then the offer of the tour, the panel or the record that is open (`children`), and the sections, each a `details` whose state is the reader's:
+// that closes the rail, the line that says the run is recomputing); then what the page has to say of the run or of the link, the offer of the tour, the panel or the record that is open (`children`), and the sections, each a `details` whose state is the reader's:
 // the lens is open at first and the others are closed, and one that has something to say to the reader opens by itself (the first action, a truth view that was refused). On a phone the head stands under the scene and the button opens the sections as a sheet. The rail follows the clock by the minute. Every number is a label;
 // every word is in the dictionary. The lens (section 3.3) has one button for each record hall and picks the hall the record panel reads; a hall whose record has not arrived is a disabled button that says so.
 
@@ -40,6 +40,8 @@ export interface HudProps {
   /** Whether the rail shows its sections, and the button that changes it. */
   open: boolean;
   onOpen: (open: boolean) => void;
+  /** What the page says of a run that did not come and of the link it was opened with (section 16.2): the first thing under the head. */
+  notices?: ComponentChildren;
   /** The guided scene (P8b): whether it is offered (the first visit), what starts it and what puts the offer off. */
   offer: boolean;
   onTour: () => void;
@@ -61,7 +63,7 @@ function Section({ name, title, aside, open = false, children }: { name: string;
   );
 }
 
-export function Hud({ plan, playback, scenario, check, lens, onLens, truth, onTruth, spec, busy, onAct, open, onOpen, offer, onTour, onLater, children }: HudProps) {
+export function Hud({ plan, playback, scenario, check, lens, onLens, truth, onTruth, spec, busy, onAct, open, onOpen, notices, offer, onTour, onLater, children }: HudProps) {
   const lang = useContext(LangContext);
   const arrived = new Set(plan.records.map((r) => r.architecture));
   const minute = usePlayback(playback, (c) => Math.floor(c.t / 60));
@@ -92,6 +94,7 @@ export function Hud({ plan, playback, scenario, check, lens, onLens, truth, onTr
           )}
         </p>
       </div>
+      <div class="plant-rail-notices">{notices}</div>
       {offer && <TourLine offer onStart={onTour} onLater={onLater} />}
       <div class="plant-side">{children}</div>
       <div class="plant-sheet" id="plant-sheet" hidden={!open}>
@@ -135,7 +138,7 @@ export function Hud({ plan, playback, scenario, check, lens, onLens, truth, onTr
           <T as="p" k="plant.hud.layer" class="plant-note" />
         </Section>
         <Section name="actions" open={spec.actions.length > 0} title={<T k="plant.act.list.heading" />} aside={spec.actions.length > 0 && <Label>{spec.actions.length}</Label>}>
-          <ActionList spec={spec} playback={playback} busy={busy} onAct={onAct} />
+          <ActionList plan={plan} spec={spec} playback={playback} busy={busy} onAct={onAct} />
         </Section>
         <Section name="truth" open={truth.on && truth.locked} title={<T k="plant.rail.truth" />} aside={truth.on && !truth.locked && <T k="plant.rail.truth.on" />}>
           <TruthControl truth={truth} onTruth={onTruth} />

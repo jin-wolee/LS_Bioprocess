@@ -13,10 +13,15 @@ export const enPlant = {
 
   "plant.heading": "The plant",
   "plant.lead": "One seed of the scenario {scenario} as a place to walk through. It opens on the first weekday morning on which every reactor runs and a sample waits for an analyzer, or at the first shift where there is no such morning, and the staff, the tubes and the analyzers move as the log says. Pause it, seek it or step between events with the controls under the floor. The cards on the shelves of the record halls show what each data architecture stored, and any card can be opened to read its record. The bar under the floor takes your actions: the Worker checks each one and recomputes the run from its start.",
+  "plant.lead.text": "One seed of the scenario {scenario}, described as text. It opens on the first weekday morning on which every reactor runs and a sample waits for an analyzer, or at the first shift where there is no such morning. Move the clock of the run with the slider, or step from event to event, and the tables read the plant at that instant. The record halls are listed with what each data architecture stored.",
   "plant.boot": "Loading the plant scene and the first plan.",
   "plant.status.heading": "Status",
   "plant.status.plan.waiting": "Waiting for the plan from the Worker.",
   "plant.status.plan.ready": "The plan is ready.",
+  "plant.status.plan.none": "There is no plan to draw: the run did not come.",
+  "plant.stopped.heading": "This plant did not open",
+  "plant.stopped.challenge": "Go to the challenge",
+  "plant.stopped.default": "Open the default plant",
   "plant.status.scene.loading": "Loading the scene.",
   "plant.status.scene.ready": "The scene is drawn.",
   "plant.status.scene.failed": "The scene is unavailable:",
@@ -77,6 +82,7 @@ export const enPlant = {
   "plant.time.speed.set": "Set the speed to {speed} simulated seconds for each second",
   "plant.time.scrub": "Run time",
   "plant.time.tick": "day {day}",
+  "plant.time.text.note": "The run is computed in advance up to its end. The slider goes to any minute of it.",
   "plant.time.note": "The run is computed in advance up to its end; playback stops there.",
 
   "plant.bar.label": "Operator actions",
@@ -87,6 +93,7 @@ export const enPlant = {
   "plant.bar.set_capture_path": "Change the capture path",
 
   "plant.objects.heading": "Objects of the plant",
+  "plant.objects.lead.text": "Every reactor, analyzer, member of the staff and record hall, in order.",
   "plant.objects.lead": "Every reactor, analyzer, member of the staff and record hall, in order. Choose one to bring the camera to it. The panel of a reactor, an analyzer or an operator opens, and the Escape key closes it.",
   "plant.kind.reactor": "Reactors",
   "plant.kind.analyzer": "Analyzers",

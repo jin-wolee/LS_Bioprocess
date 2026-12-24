@@ -5,11 +5,12 @@ import type { ScenePlan } from "../protocol.ts";
 import { LangContext, T } from "../ui/T.tsx";
 import { ActionForm } from "./ActionForm.tsx";
 import { ActionIcon } from "./ActionIcon.tsx";
-import { CORE, OPTIONAL, actionOf, atOf, flagOnFor, initialFields } from "./act_form.ts";
+import { CORE, OPTIONAL, actionOf, atOf, initialFields, withOffer } from "./act_form.ts";
 import type { ActionKind, Fields } from "./act_form.ts";
 import { plus } from "./action_list.ts";
 import type { ActRefusal } from "./plant_state.ts";
 import type { Playback } from "./playback.ts";
+import { Refusal } from "./Refusal.tsx";
 import { hallsOf, isCase } from "./spec.ts";
 import type { PlantAsk } from "./spec.ts";
 import { usePlayback } from "./usePlayback.ts";
@@ -19,7 +20,8 @@ import "./plant_act.css";
 // The bottom bar of the operator actions (docs/design/plant_ui.md sections 2 and 5, "As built in P6a"): the five core actions as buttons with an icon and a label, the three optional ones in an overflow, and
 // the small form that a button opens: a sheet that stands on the bar at its left edge, as the overflow stands over its button (section 13.2). A form holds the clock paused while it is open, so that the instant it prints is the instant it sends, and gives it back as it was when it closes
 // without sending; a sent action holds the clock at `at` until the Worker answers, and the plan that comes back resumes it (plant_state.ts). The page sends the whole list with the new action and checks
-// nothing the Worker checks; a refusal comes back to the store and is shown at the form. The bar is disabled while a recompute is in flight.
+// nothing the Worker checks; a refusal comes back to the store and is shown at the form, or in the place of a form when none is open (an undo or the guided scene that was refused, section 16.1). The bar is
+// disabled while a recompute is in flight.
 
 export interface BarProps {
   /** The plan with the halls that have arrived. */
@@ -54,6 +56,7 @@ export function BottomBar(p: BarProps) {
 
   const choose = (kind: ActionKind, from: HTMLElement | null, force = false): void => {
     if (open === kind && !force) return close();
+    if (p.refusal !== null) p.onRefusalClose(); // it is about something else than the form that opens now
     if (open === null) {
       held.current = p.playback.get().playing;
       p.playback.pause();
@@ -66,6 +69,7 @@ export function BottomBar(p: BarProps) {
     setOpen(kind);
   };
   const close = (): void => {
+    if (open === null) return p.onRefusalClose();
     if (held.current) p.playback.play();
     held.current = null;
     setOpen(null);
@@ -73,17 +77,18 @@ export function BottomBar(p: BarProps) {
     opener.current?.focus();
   };
 
-  // Escape closes the form, wherever the focus is (the Apply button is disabled while the Worker works, and a disabled button gives up the focus)
+  // Escape closes the form, or the refusal that stands in its place, wherever the focus is (the Apply button is disabled while the Worker works, and a disabled button gives up the focus)
   const closing = useRef(close);
   closing.current = close;
+  const sheet = open !== null || p.refusal !== null;
   useEffect(() => {
-    if (open === null) return;
+    if (!sheet) return;
     const onKey = (e: KeyboardEvent): void => {
       if (e.key === "Escape" && !e.defaultPrevented) closing.current();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open === null]);
+  }, [sheet]);
 
   // the reader asked for a board from the objects list (the move form opens on that bay) or for a cell of the flags board (the flag form opens on that hall and flag, switching the flag to the opposite)
   useEffect(() => {
@@ -91,7 +96,7 @@ export function BottomBar(p: BarProps) {
     if (p.ask.form === "set_flag") {
       const { architecture, flag } = p.ask;
       choose("set_flag", null, true);
-      setFields((f) => ({ ...f, architecture, flag, on: flagOnFor(p.plan, hallsOf(p.spec), architecture, flag) }));
+      setFields((f) => ({ ...f, architecture, flag, on: "" }));
       return;
     }
     choose("move_draw", null, true);
@@ -110,8 +115,10 @@ export function BottomBar(p: BarProps) {
     wasBusy.current = p.busy;
   }, [p.busy]);
 
+  // a flag form opened before the record of its hall has arrived holds no switch: it offers one when the record does
+  const offered = withOffer(fields, p.plan, hallsOf(p.spec));
   const submit = (kind: ActionKind, at: number): void => {
-    const action = actionOf(kind, fields, at, p.plan);
+    const action = actionOf(kind, offered, at, p.plan);
     if (action === null) return;
     sent.current = true;
     p.playback.seek(action.at);
@@ -140,8 +147,18 @@ export function BottomBar(p: BarProps) {
         )}
         {p.busy && <T as="p" k="plant.bar.busy" class="plant-bar-note" />}
       </div>
+      {open === null && p.refusal !== null && (
+        <div class="plant-act">
+          <Refusal refusal={p.refusal} />
+          <div class="plant-act-buttons">
+            <button type="button" data-act-close onClick={close}>
+              <T k="plant.refusal.close" />
+            </button>
+          </div>
+        </div>
+      )}
       {open !== null && (
-        <OpenForm kind={open} bar={p} fields={fields} bay={bay} set={(patch) => setFields((f) => ({ ...f, ...patch }))} onSubmit={(at) => submit(open, at)} onClose={close} />
+        <OpenForm kind={open} bar={p} fields={offered} bay={bay} set={(patch) => setFields((f) => ({ ...f, ...patch }))} onSubmit={(at) => submit(open, at)} onClose={close} />
       )}
     </div>
   );

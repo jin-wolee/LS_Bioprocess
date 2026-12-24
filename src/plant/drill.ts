@@ -12,16 +12,17 @@ import type { PlantAsk } from "./spec.ts";
 //
 // P7c: in a break-out case a panel has the link to the Break-out screen on the case, and none to Lineage or Results, which take a Setup scenario that a case is not (plant_ui.md section 7, "As built in P7c").
 
-/** What a link needs: the plant on screen, the engine version of the build, the instant of the clock and the record architectures the Setup screen offers (the presets and the ablations of C). */
+/** What a link needs: the plant on screen, the engine version of the build, the instant of the clock, the record architectures the Setup screen offers (the presets and the ablations of C) and the sample the reader follows, if any. */
 export interface DrillContext<S extends PlantAsk = PlantSpec> {
   spec: S;
   engine: string;
   t: number;
   architectures: readonly string[];
+  follow?: string | null;
 }
 
 const encode = (value: string): string => encodeURIComponent(value).replaceAll("%2C", ",");
-const plantValue = (c: DrillContext<PlantAsk>): string => encodeURIComponent(plantQuery(c.spec, { engine: c.engine, t: c.t }));
+const plantValue = (c: DrillContext<PlantAsk>): string => encodeURIComponent(plantQuery(c.spec, { engine: c.engine, t: c.t, follow: c.follow ?? null }));
 
 /** Lineage, on one sample of the plant's run. */
 export const lineageLink = (c: DrillContext, sample_id: string): string => hashOf("lineage", `from=plant&sample=${encode(sample_id)}&plant=${plantValue(c)}`);
@@ -47,8 +48,8 @@ export const setupLink = (c: DrillContext, halls: readonly string[], focus?: str
 /** Notes, at the flag table (what the qualification of a record is). */
 export const notesLink = (c: DrillContext<PlantAsk>): string => hashOf("notes", `from=plant&plant=${plantValue(c)}&focus=flag-table`);
 
-/** Back to the plant at an instant: the plant link with `t`. */
-export const backLink = (spec: PlantAsk, engine: string, t: number | null): string => hashOf("plant", plantQuery(spec, { engine, t }));
+/** Back to the plant at an instant, on the sample the reader followed there: the plant link with `t` and `follow`. */
+export const backLink = (spec: PlantAsk, engine: string, t: number | null, follow: string | null = null): string => hashOf("plant", plantQuery(spec, { engine, t, follow }));
 
 /** The Break-out screen, on the case of the plant: the form is filled from the plant link, and the screen asks `breakout` once with the actions of the plant. */
 export const breakoutLink = (c: DrillContext<PlantAsk>): string => hashOf("breakout", `from=plant&plant=${plantValue(c)}`);

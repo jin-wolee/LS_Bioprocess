@@ -29,7 +29,8 @@ export type Request =
   | { type: "challenge_giveup"; id: number; challenge: string }
   | { type: "breakout"; id: number; case: string; architectures: string[]; seed: number; actions?: PlantAction[] }
   // `spec` (P7b, plant_ui.md section 6, rule 11): the run form, or a break-out case, told apart by its `case` key
-  | { type: "plant_run"; id: number; epoch: number; spec: PlantSpec | PlantCaseSpec }
+  // `acted` (plant_ui.md section 5.5): the request is an operator action, so the page does not draw an answer whose check is false, and the Worker does not keep it
+  | { type: "plant_run"; id: number; epoch: number; spec: PlantSpec | PlantCaseSpec; acted?: true }
   | { type: "plant_record"; id: number; epoch: number; architecture: string; sample_id: string }
   // the picks the plant offers (plant_ui.md section 6, rule 8): a pick of a unit waits and the Worker refuses it as `invalid_spec`; `{ breakout: true }` (P7b) is answered for a break-out case only;
   // `{ reactor_of }` (section 15.2): what the reactor of a sample held at its draw and when its first run started

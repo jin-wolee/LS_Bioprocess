@@ -148,8 +148,28 @@ def check_matrix(browser, url, out: Path) -> Result:
     return Result("matrix", not bad, f"{len(cells) - len(bad)}/{len(cells)} cells clean" + (f" | {shown}" if bad else ""), {"cells": cells})
 
 
+def still_clock(page) -> list[str]:
+    """Without a scene the clock can be moved (section 16.3): the slider and the steps are there, the tables follow them, nothing offers to play, and no text sends the reader to a control of the scene."""
+    problems = []
+    if page.query_selector("[data-time=scrub]") is None:
+        return ["without WebGL there is no control that moves the clock"]
+    at = "document.querySelector('#plant-text [data-i18n=\"plant.text.at\"]').textContent"
+    for move, wait in (("the slider", lambda: page.fill("[data-time=scrub]", str(10 * 86400))), ("the next event", lambda: page.click("[data-time=next]"))):
+        before = page.evaluate(at)
+        wait()
+        try:
+            page.wait_for_function(f"(b) => {at} !== b", arg=before, timeout=5_000)
+        except Exception:
+            problems.append(f"without WebGL {move} does not move the text of the plant: '{before}'")
+    if page.query_selector("[data-time=play], [data-speed]") is not None:
+        problems.append("without WebGL the page offers to play a clock that no scene runs")
+    said = page.inner_text("#main")
+    problems += [f"without WebGL the page speaks of '{words}'" for words in ("under the floor", "camera", "can be opened", "takes your actions") if words in said]
+    return problems
+
+
 def check_plant_fallback(pw, url, out: Path) -> Result:
-    """Given WebGL off (`--disable-3d-apis`), Home offers the plant as text, the plant route shows the text alternative and the objects list, and the plant chunk is never requested."""
+    """Given WebGL off (`--disable-3d-apis`), Home offers the plant as text, the plant route shows the text alternative and the objects list with a clock that can be moved, and the plant chunk is never requested."""
     problems: list[str] = []
     browser = pw.chromium.launch(headless=True, args=["--disable-3d-apis"])
     try:
@@ -179,6 +199,7 @@ def check_plant_fallback(pw, url, out: Path) -> Result:
                 problems.append(f"the objects list holds {listed}")
             if page.query_selector("#plant-objects button") is not None:
                 problems.append("the objects list has buttons that bring a camera that is not there")
+            problems += still_clock(page)
             asked = split_requests(served_path(u, url) for u in requests)
             if asked["plant"]:
                 problems.append(f"the plant chunk was requested without WebGL: {asked['plant']}")

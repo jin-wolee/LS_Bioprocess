@@ -91,5 +91,13 @@ export const koSetup: Record<keyof typeof enSetup, string> = {
   "setup.actions.why.draw": "시료 뽑기는 한 시드의 시료를 가리키므로 다른 시드에서는 뜻이 없습니다.",
   "setup.actions.why.lab_setting": "실험실 설정은 이 화면의 아래 폼에서 직접 고르는 항목입니다.",
 
+  "setup.link.notes": "링크를 고쳐서 읽었습니다.",
+  "setup.link.note.scenario": "시나리오 {given}은(는) 이 빌드에 없어 기본 시나리오에서 시작합니다.",
+  "setup.link.note.settings": "설정 {given}은(는) 이 폼에 칸이 없어 뺐습니다.",
+  "setup.link.note.bays": "바이오리액터 프로파일 {given}은(는) 이 빌드에 없어 그 베이는 시나리오의 프로파일을 씁니다.",
+  "setup.link.note.analyzers": "분석기 프로파일 {given}은(는) 이 빌드에 없어 그 자리는 시나리오의 프로파일을 씁니다.",
+  "setup.link.note.arch": "기록 아키텍처 {given}은(는) 이 빌드에 없어 뺐습니다.",
+  "setup.link.note.capture": "수집 경로 {given}은(는) 이 빌드의 두 경로가 아니어서 기록마다 제 경로를 그대로 씁니다.",
+  "setup.link.note.actions": "조작 가운데 {given}은(는) 결과 화면이 실을 수 없어 뺐습니다.",
   "setup.link.engine": "이 링크는 엔진 버전 {made}(으)로 만들어졌고, 이 페이지는 엔진 버전 {current}을(를) 실행합니다. 실행은 현재 엔진으로 진행됩니다.",
 };

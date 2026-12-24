@@ -152,16 +152,28 @@ export const previousEvent = (times: readonly number[], t: number): number | nul
   return lo > 0 ? (times[lo - 1] as number) : null;
 };
 
-/** The lines of the log with `from < t <= to`, in order. */
-export const logBetween = (plan: ScenePlan, from: number, to: number): LogItem[] => {
-  const { items } = buildOf(plan);
+/** The place of the first line of the log after the instant `t`. */
+const firstAfter = (items: readonly LogItem[], t: number): number => {
   let lo = 0;
   let hi = items.length;
   while (lo < hi) {
     const mid = (lo + hi) >> 1;
-    if ((items[mid] as LogItem).t > from) hi = mid;
+    if ((items[mid] as LogItem).t > t) hi = mid;
     else lo = mid + 1;
   }
+  return lo;
+};
+
+/** The newest line of the log at the instant `t`: the last one that is not later than it, or null before the first. */
+export const newestAt = (plan: ScenePlan, t: number): LogItem | null => {
+  const { items } = buildOf(plan);
+  return items[firstAfter(items, t) - 1] ?? null;
+};
+
+/** The lines of the log with `from < t <= to`, in order: how the tests read it. */
+export const logBetween = (plan: ScenePlan, from: number, to: number): LogItem[] => {
+  const { items } = buildOf(plan);
+  const lo = firstAfter(items, from);
   const out: LogItem[] = [];
   for (let i = lo; i < items.length && (items[i] as LogItem).t <= to; i++) out.push(items[i] as LogItem);
   return out;

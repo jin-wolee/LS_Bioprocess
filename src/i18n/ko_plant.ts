@@ -14,10 +14,15 @@ export const koPlant: Record<keyof typeof enPlant, string> = {
 
   "plant.heading": "공장",
   "plant.lead": "시나리오 {scenario}의 시드 하나를 걸어 다닐 수 있는 공간으로 보여 줍니다. 모든 바이오리액터가 가동 중이고 시료가 분석기를 기다리는 첫 평일 아침에서 열리며, 그런 아침이 없으면 첫 근무조가 시작되는 시점에서 열립니다. 직원과 튜브와 분석기는 기록대로 움직입니다. 바닥 아래의 조절 막대로 멈추고, 옮기고, 사건 사이를 넘어 다닐 수 있습니다. 기록 보관실 선반의 카드는 각 데이터 아키텍처가 저장한 내용을 보여 주며, 카드를 열면 그 기록을 읽을 수 있습니다. 바닥 아래의 막대로 조작을 내리면 Worker가 하나씩 검사하고 실행을 처음부터 다시 계산합니다.",
+  "plant.lead.text": "시나리오 {scenario}의 시드 하나를 글로 설명합니다. 모든 바이오리액터가 가동 중이고 시료가 분석기를 기다리는 첫 평일 아침에서 열리며, 그런 아침이 없으면 첫 근무조가 시작되는 시점에서 열립니다. 슬라이더로 실행 시계를 옮기거나 사건 사이를 넘어 다니면 표가 그 시점의 공장을 보여 줍니다. 기록 보관실은 각 데이터 아키텍처가 저장한 내용과 함께 나열합니다.",
   "plant.boot": "공장 장면과 첫 계획을 불러오는 중입니다.",
   "plant.status.heading": "상태",
   "plant.status.plan.waiting": "Worker의 계획을 기다리는 중입니다.",
   "plant.status.plan.ready": "계획이 준비되었습니다.",
+  "plant.status.plan.none": "실행을 받지 못해 그릴 계획이 없습니다.",
+  "plant.stopped.heading": "이 공장을 열지 못했습니다",
+  "plant.stopped.challenge": "챌린지로 가기",
+  "plant.stopped.default": "기본 공장 열기",
   "plant.status.scene.loading": "장면을 불러오는 중입니다.",
   "plant.status.scene.ready": "장면이 그려졌습니다.",
   "plant.status.scene.failed": "장면을 사용할 수 없습니다:",
@@ -78,6 +83,7 @@ export const koPlant: Record<keyof typeof enPlant, string> = {
   "plant.time.speed.set": "속도를 실제 초당 모의 {speed}초로 설정",
   "plant.time.scrub": "실행 시점",
   "plant.time.tick": "{day}일",
+  "plant.time.text.note": "실행은 끝까지 미리 계산되어 있고, 슬라이더로 그 안의 어느 분으로든 갈 수 있습니다.",
   "plant.time.note": "실행은 끝까지 미리 계산되어 있고, 재생은 그 끝에서 멈춥니다.",
 
   "plant.bar.label": "운영자 조작",
@@ -88,6 +94,7 @@ export const koPlant: Record<keyof typeof enPlant, string> = {
   "plant.bar.set_capture_path": "수집 경로 바꾸기",
 
   "plant.objects.heading": "공장의 사물",
+  "plant.objects.lead.text": "모든 바이오리액터, 분석기, 작업자, 기록 보관실을 순서대로 나열합니다.",
   "plant.objects.lead": "모든 바이오리액터, 분석기, 작업자, 기록 보관실을 순서대로 나열합니다. 하나를 고르면 카메라가 그곳으로 가고, 바이오리액터와 분석기와 작업자는 패널이 열리며, Esc 키로 닫습니다.",
   "plant.kind.reactor": "바이오리액터",
   "plant.kind.analyzer": "분석기",

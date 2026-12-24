@@ -23,6 +23,7 @@ from qa_checks import Result
 from qa_infographic import guarded, serve
 from qa_lab_breakout import check_breakout_public, check_sc12
 from qa_lab_checks import check_check, check_engines, check_load, check_size, check_time
+from qa_lab_feedback import check_lab_feedback
 from qa_lab_flags import check_flags
 from qa_lab_look import check_lab_look
 from qa_lab_one_seed import check_challenge, check_lineage_sc3
@@ -93,7 +94,8 @@ def main(argv=None) -> int:
                        guarded("matrix", lambda: check_matrix(browser, url, args.out)),
                        guarded("contrast", lambda: check_contrast(browser, url, args.root)),
                        guarded("lab_look", lambda: check_lab_look(browser, url, args.out)),
-                       guarded("robust", lambda: check_robust(browser, url))]
+                       guarded("robust", lambda: check_robust(browser, url)),
+                       guarded("lab_feedback", lambda: check_lab_feedback(browser, url))]
         finally:
             browser.close()
     print(report(results, args.out))

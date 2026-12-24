@@ -1,16 +1,16 @@
-import { useEffect, useState } from "preact/hooks";
+import { useRef, useState } from "preact/hooks";
 import type { ComponentChildren } from "preact";
 import type { ScenePlan } from "../protocol.ts";
 import { Label, T } from "../ui/T.tsx";
-import { logBetween } from "./events.ts";
+import { newestAt } from "./events.ts";
 import type { LogItem } from "./events.ts";
 import type { Playback } from "./playback.ts";
 import { useSlowClock } from "./usePlayback.ts";
 import { clockOf } from "./view.ts";
 
-// The live region of the text alternative (docs/design/plant_ui.md section 9): while the run plays it says the newest event of the last two seconds of the clock's wall time, one line, at most
-// every two seconds, and a step to an event says that event. A switch turns the reading off (the last line stays). Before the first event it says what the text alternative says first: the plan
-// is ready. Every id is a label, every word is in the dictionary in both languages.
+// The live region of the text alternative (docs/design/plant_ui.md section 9): it says the newest event that is not later than the clock, one line, read at most every two seconds
+// of wall time while the run plays and at once when the clock is moved, so the line is never of another time than the clock (bug B10: it kept the event of the instant the clock had left). A switch turns the
+// reading off (the last line stays). Before the first event it says what the text alternative says first: the plan is ready. Every id is a label, every word is in the dictionary in both languages.
 
 const OUTCOMES = ["qc_passed", "qc_failed", "over_range", "over_range_unresolved"] as const;
 const outcomeOf = (outcome: string | undefined): (typeof OUTCOMES)[number] | "none" => OUTCOMES.find((o) => o === outcome) ?? "none";
@@ -36,13 +36,9 @@ const lineOf = (item: LogItem): ComponentChildren => {
 export function LiveLog({ plan, playback, ready }: { plan: ScenePlan; playback: Playback; ready: () => ComponentChildren }) {
   const clock = useSlowClock(playback, 2);
   const [on, setOn] = useState(true);
-  const [shown, setShown] = useState<LogItem | null>(null);
-  useEffect(() => {
-    if (!on) return;
-    const items = logBetween(plan, clock.t - (clock.playing ? 2 * clock.speed : 60), clock.t);
-    const newest = items[items.length - 1];
-    if (newest) setShown(newest);
-  }, [clock, on, plan]);
+  const said = useRef<LogItem | null>(null);
+  if (on) said.current = newestAt(plan, clock.t);
+  const shown = said.current;
   return (
     <>
       <p id="plant-live" role="status" aria-live="polite" data-plant-live={shown ? "event" : "ready"}>
