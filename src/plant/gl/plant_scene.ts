@@ -3,13 +3,14 @@ import { drag, followGoal, lookKey, tubeScale, zoom } from "../controls.ts";
 import type { View } from "../controls.ts";
 import { focusOf } from "../focus.ts";
 import type { Point } from "../layout.ts";
-import { HEAD } from "../overview.ts";
+import { FOV, HEAD, LENS } from "../overview.ts";
 import { pickNearest, targetsAt } from "../pick.ts";
 import { itemPoint } from "../pick_items.ts";
 import type { Hit, Ray } from "../pick.ts";
 import type { Scene, SceneOptions } from "../scene_types.ts";
 import { sceneAt } from "../scene_at.ts";
 import type { SceneState } from "../scene_at.ts";
+import { trailPoints } from "../trail_path.ts";
 import { taggedVessels } from "../vessel_tags.ts";
 import { pickedOfKey } from "../view.ts";
 import type { Picked } from "../view.ts";
@@ -29,6 +30,7 @@ import { buildRig } from "./rig.ts";
 import { buildShelves } from "./shelves.ts";
 import { buildThings } from "./shapes.ts";
 import { buildStage, disposeStage, shadowsOf } from "./stage.ts";
+import { buildTrail } from "./trail.ts";
 import { buildWalker } from "./walker.ts";
 import "./fonts.css";
 
@@ -39,6 +41,8 @@ export { releaseStage } from "./stage.ts";
 // pure modules (layout, overview, walk, controls, scene_at); this file is the glue to three.js and the DOM. Its frame loop is the one place that passes wall seconds to the clock of the run, and the scene it
 // draws is `sceneAt` at the instant the clock reads (P4). The colours are the paint's (paint.ts), which follows the theme of the page.
 
+/** How far the scene steps back while one sample is followed (section 14.2): the share of the floor mixed into every colour, and what is left of the shadows. Nothing is hidden. */
+const STEP_BACK = { colours: 0.6, shadows: 0.45 };
 const walkingKeys = new Set(["w", "a", "s", "d", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]);
 
 export const mountScene = ({ host, layout, plan, tier, theme, playback, reducedMotion, lens: initialLens, flags, onPick, onPickObject, onPickCell, onFollowEnd }: SceneOptions): Scene => {
@@ -69,6 +73,10 @@ export const mountScene = ({ host, layout, plan, tier, theme, playback, reducedM
   const shelves = buildShelves(host, layout, plan, motion, labels, initialLens);
   // the truth overlay (P5b): the placeholders on the rails of the halls, built when the page hands over the Worker's answer
   const overlay = buildOverlay(host, layout, plan, motion.group, labels, paint, initialLens);
+  // the path of a followed sample (section 14), built when the page asks for one; the metres a pixel shows where the camera looks, to a tenth of themselves, so that its line keeps its width on the screen
+  const trail = buildTrail(host, layout, plan, scene, labels, theme);
+  let trailed: number | null = null;
+  let pixel = 0;
 
   // the object the panel shows, the tube the camera follows, and the state of the floor at the clock reading last drawn
   let picked: Picked | null = null;
@@ -120,7 +128,10 @@ export const mountScene = ({ host, layout, plan, tier, theme, playback, reducedM
   const hover = buildHover(canvas, plan, layout, labels, aim, pointOf);
   const unitOf = plan.samples.map((x) => x.unit);
   let focused: Picked | null = null;
-  const tag = (): void => labels.vessels(taggedVessels(state, unitOf, [hover.over, focused, picked].flatMap((p) => (p?.kind === "reactor" ? [p.index] : []))));
+  const tag = (): void => {
+    const drawnFrom = trailed !== null && (plan.samples[trailed]?.drawn_s ?? Number.POSITIVE_INFINITY) <= state.t ? [unitOf[trailed] as number] : [];
+    labels.vessels(taggedVessels(state, unitOf, [...drawnFrom, ...[hover.over, focused, picked].flatMap((p) => (p?.kind === "reactor" ? [p.index] : []))]));
+  };
 
   const handlers = {
     click(x: number, y: number) {
@@ -186,13 +197,16 @@ export const mountScene = ({ host, layout, plan, tier, theme, playback, reducedM
     playback.tick(dt);
     const t = playback.get().t;
     const grow = Math.round(tubeScale(rig.dist) * 10) / 10;
-    if (t !== drawn || grow !== tubes) {
+    const shown = trailed === null ? pixel : Number(((2 * rig.dist * LENS * Math.tan((FOV * Math.PI) / 360)) / (canvas.clientHeight || 1)).toPrecision(2));
+    if (t !== drawn || grow !== tubes || shown !== pixel) {
+      pixel = shown;
       if (t !== drawn) state = sceneAt(plan, t);
       drawn = t;
       tubes = grow;
       shadows.moved();
       tag();
       motion.update(state, grow);
+      trail.update(state, grow, pixel);
       boards.update(t);
       const count = String(state.tubes.length);
       if (host.dataset.plantTubes !== count) host.dataset.plantTubes = count;
@@ -240,6 +254,12 @@ export const mountScene = ({ host, layout, plan, tier, theme, playback, reducedM
       host.dataset.plantCalls = n;
     }
   };
+  /** After the paint has changed: the instances that bring their own colours are written again with the next frame. */
+  const repaint = (): void => {
+    drawn = Number.NaN;
+    flagsBoard.repaint();
+    items?.repaint();
+  };
   // what the scene built, by kind: the figures of the staff are one for each operator of the plan
   const objects = { ...built.objects, staff: plan.staff.length, flags: 1, ...items?.objects };
   host.dataset.plantObjects = JSON.stringify(objects);
@@ -285,9 +305,17 @@ export const mountScene = ({ host, layout, plan, tier, theme, playback, reducedM
     },
     setTheme(next) {
       paint.set(next);
-      drawn = Number.NaN; // the instances that bring their own colours are written again with the next frame
-      flagsBoard.repaint();
-      items?.repaint();
+      trail.setTheme(next);
+      repaint();
+    },
+    setTrail(data) {
+      const another = (data?.sample ?? null) !== trailed; // the same sample in other words (the language of the page) leaves the camera where it is
+      trailed = data?.sample ?? null;
+      trail.set(data);
+      paint.fade(data === null ? 0 : STEP_BACK.colours);
+      stage.key.shadow.intensity = data === null ? 1 : STEP_BACK.shadows;
+      if (another) rig.frame(data === null ? null : trailPoints(plan, data.sample));
+      repaint();
     },
     point(key) {
       focused = key === null ? null : pickedOfKey(plan, key);

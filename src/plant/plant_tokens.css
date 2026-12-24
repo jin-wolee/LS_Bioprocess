@@ -29,4 +29,4 @@ body:has(main[data-screen="plant"]) {
 }
 
 /* the one rule for a literal: an id, the name of a record, a clock reading, a speed */
-main[data-screen="plant"] :is(code, .plant-label, .plant-clock, .plant-scrub-reading, .plant-speeds button, .plant-lens button, .plant-object-list [data-label], .plant-record-head [data-label], .plant-tour-table th [data-label], .plant-record .lg-svg text) { font-family: var(--font-mono); }
+main[data-screen="plant"] :is(code, .plant-label, .plant-clock, .plant-scrub-reading, .plant-speeds button, .plant-lens button, .plant-object-list [data-label], .plant-record-head [data-label], .plant-tour-table th [data-label], .plant-record .lg-svg text, .plant-trail-reading, .plant-trail-records dt [data-label]) { font-family: var(--font-mono); }

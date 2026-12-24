@@ -2,7 +2,7 @@
 
 Given a first visit at 1440 by 900, in both languages, the plant entered from Home: the page is at its top, the header is one row, the interface takes at most the limit of what is under it and nothing of
 its middle third; at 1280 and 1440 the bar is one row whose parts stand apart, in the faces of the page and in Arial; the rail closes to a strip that gives the scene its room; at 390 by 844 the header is one row and the scene is at least as tall as the screen is
-wide; Tab reaches every control of the header (behind Menu on a phone), of the rail and of the bar, in that order; a vessel wears its id while its button has the focus or the pointer is on it, and at rest only in a state worth reading; and with every section of the rail open no text is below AA in any theme or language. The
+wide; the interface is set in Archivo from the files of the page, which no other screen asks for, and the header, the first paint and the bar are the same in shape while that file has not come and when it never comes; Tab reaches every control of the header (behind Menu on a phone), of the rail and of the bar, in that order; a vessel wears its id while its button has the focus or the pointer is on it, and at rest only in a state worth reading; and with every section of the rail open no text is below AA in any theme or language. The
 screenshots go to `layout/` under the output directory. The pure rules are in qa_plant_layout_helpers.py. A check takes a browser and the URL of the served build and returns a Result; it never exits or prints.
 """
 from __future__ import annotations
@@ -16,7 +16,7 @@ from qa_plant_a11y_helpers import contrast_problems
 from qa_plant_a11y_layout import THEMES
 from qa_plant_browser import apply_plant_state, open_plant, pause, seek, settle, settle_camera, wait_scene
 from qa_plant_helpers import PLANT_VIEWPORTS, SHOT_INSTANTS
-from qa_plant_layout_helpers import BAR, HEADER, RAIL, STRIP_LIMIT, bar_problems, first_paint_problems, phone_problems, reach_problems, share
+from qa_plant_layout_helpers import BAR, HEADER, RAIL, STRIP_LIMIT, archivo_problems, bar_problems, first_paint_problems, phone_problems, reach_problems, share
 
 WIDE = (1440, 900)
 PHONE = PLANT_VIEWPORTS["390"]
@@ -33,6 +33,7 @@ IN_VIEW_JS = """() => { const r = document.querySelector('#plant')?.getBoundingC
 BAR_JS = """() => ['.plant-time-buttons', '.plant-speeds', '.plant-scrub-box', '.plant-bar'].map((s) => { const r = document.querySelector(s).getBoundingClientRect(); return {name: s, x: r.x, y: r.y, w: r.width, h: r.height}; })"""
 TAGGED_JS = "() => [...document.querySelectorAll('.plant-label-vessel')].filter((e) => e.style.visibility === 'visible').map((e) => e.textContent)"
 MET_JS = "(wanted) => { const e = document.activeElement; return e ? wanted.filter((s) => e.matches(s)) : []; }"
+FACES_JS = "() => [...document.fonts].map((f) => ({family: f.family.replaceAll('\"', ''), status: f.status}))"
 OPEN_ALL_JS = "() => document.querySelectorAll('.plant-rail details').forEach((d) => { d.open = true; })"
 
 
@@ -140,6 +141,43 @@ def phone(browser, url, out: Path, lang: str) -> list[str]:
         return problems + [f"console: {e[:140]}" for e in errors]
 
 
+def fonts(browser, url) -> list[str]:
+    """Home asks for no font file and names no Archivo, before the plant and after it; entering the plant asks for one Archivo file and the page sets it."""
+    with open_plant(browser, url, WIDE) as (page, _, requests):
+        before = [u for u in requests if u.endswith(".woff2")]  # the requests so far are those of Home and of the click on its entry
+        wait_scene(page)
+        page.evaluate("document.fonts.ready.then(() => true)")
+        problems = archivo_problems([u.rsplit("/", 1)[-1] for u in requests if u.endswith(".woff2")], page.evaluate(FACES_JS))
+        if any("archivo" in u for u in before):
+            problems.append("Archivo was asked for before the plant was entered")
+        page.click("#nav-home")
+        page.wait_for_selector("#main[data-screen=home]", timeout=10_000)
+        family = page.evaluate("getComputedStyle(document.body).fontFamily")
+        return problems + ([f"Home is set in {family}: the face of the plant went with the reader"] if "Archivo" in family else [])
+
+
+def without_archivo(browser, url, size, lang: str, how: str) -> list[str]:
+    """The first paint with the file of Archivo not there: `late` (asked for and never answered while the check looks) or `failed`."""
+    ctx = browser.new_context(viewport={"width": size[0], "height": size[1]}, locale="en-US")
+    held: list = []
+    try:
+        ctx.add_init_script(f"try {{ localStorage.setItem('sll.lang', '{lang}'); }} catch (e) {{}}")
+        page = ctx.new_page()
+        page.route("**/archivo*.woff2", (lambda route: route.abort()) if how == "failed" else (lambda route: held.append(route)))
+        page.goto(url.rstrip("/") + "/#/plant", wait_until="domcontentloaded")
+        wait_scene(page)
+        page.wait_for_selector("[data-tour=offer]", timeout=15_000)
+        settle(page, 3)
+        problems = [] if not [f for f in page.evaluate(FACES_JS) if f["family"] == "Archivo" and f["status"] == "loaded"] else ["Archivo was loaded: the check did not keep it away"]
+        if size == PHONE:
+            return problems + phone_problems(page.evaluate("scrollY"), page.evaluate(CENTRES_JS), page.evaluate(IN_VIEW_JS), PHONE[0])
+        return problems + first_paint_problems(page.evaluate("scrollY"), page.evaluate(CENTRES_JS), page.evaluate(COVER_JS, False), page.evaluate(COVER_JS, True)) + bar_problems(page.evaluate(BAR_JS), f"{size[0]}")
+    finally:
+        for route in held:
+            route.abort()
+        ctx.close()
+
+
 def menu(browser, url, lang: str) -> list[str]:
     """On a phone the button Menu opens the explainer link, the language and the theme, by the keyboard."""
     with open_plant(browser, url, PHONE, lang=lang) as (page, _, _):
@@ -176,6 +214,12 @@ def check_plant_layout(browser, url, out: Path) -> Result:
         problems += [f"labels: {p}" for p in labels(browser, url)]
     except Exception as e:  # noqa: BLE001 - a part that crashed is a failure of the check
         problems.append(f"labels: {first_line(e)}")
+    away = [(size, lang, how) for lang in LANGS for size, how in ((WIDE, "failed"), (WIDE, "late"), (PHONE, "failed"))]
+    for name, part in [("fonts", lambda: fonts(browser, url))] + [(f"Archivo {how}, {size[0]} {lang}", lambda s=size, x=lang, h=how: without_archivo(browser, url, s, x, h)) for size, lang, how in away]:
+        try:
+            problems += [f"{name}: {p}" for p in part()]
+        except Exception as e:  # noqa: BLE001 - a part that crashed is a failure of the check
+            problems.append(f"{name}: {first_line(e)}")
     for lang in LANGS:
         for name, part in (("1440x900", lambda: wide(browser, url, out, lang, shares)), ("rail", lambda: rail(browser, url, out, lang, shares)), ("bar", lambda: bar(browser, url, lang)), ("390x844", lambda: phone(browser, url, out, lang)), ("menu", lambda: menu(browser, url, lang)),
                            ("contrast", lambda: contrast(browser, url, lang))):

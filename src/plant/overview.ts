@@ -32,18 +32,20 @@ export interface Overview {
   view: View;
 }
 
-/** The overview from one side: the camera looks north (yaw 0) or east (a quarter turn to the left). */
-const overviewFrom = (layout: Layout, aspect: number, yaw: number): Overview => {
+/** A point that must be in the picture. */
+export interface Mark extends Point {
+  y: number;
+}
+
+/** The view that has all the points inside the picture, from one side: the camera looks north (yaw 0) or east (a quarter turn to the left). */
+const frameFrom = (marks: readonly Mark[], aspect: number, yaw: number): Overview => {
   const tanH = Math.tan((FOV * Math.PI) / 360);
   const tanW = tanH * aspect;
   const pitch = pitchFor(aspect);
   const [sin, cos] = [Math.sin(pitch), Math.cos(pitch)];
   const [sinY, cosY] = [Math.sin(yaw), Math.cos(yaw)];
   // each point as the camera sees the floor: `side` across the picture, `toward` along the floor to the camera
-  const points = [
-    ...layout.obstacles.flatMap((o) => [o.x, o.x + o.w].flatMap((x) => [o.z, o.z + o.d].flatMap((z) => [0, o.h + LABEL].map((y) => ({ x, y, z }))))),
-    ...layout.walk.nodes.map((n) => ({ x: n.x, y: 0, z: n.z })),
-  ].map((p) => ({ side: p.x * cosY - p.z * sinY, y: p.y - HEAD, toward: p.x * sinY + p.z * cosY }));
+  const points = marks.map((p) => ({ side: p.x * cosY - p.z * sinY, y: p.y - HEAD, toward: p.x * sinY + p.z * cosY }));
   const middle = (Math.min(...points.map((p) => p.side)) + Math.max(...points.map((p) => p.side))) / 2;
   const nearest = Math.max(...points.map((p) => p.toward));
   // the target slides along the floor, away from the camera: the place from which the floor fills the least of the height, which is where it stands in the middle of the picture
@@ -57,10 +59,20 @@ const overviewFrom = (layout: Layout, aspect: number, yaw: number): Overview => 
   return { at: { x: middle * cosY + best.toward * sinY, z: -middle * sinY + best.toward * cosY }, view: { yaw, pitch, dist: best.dist / LENS } };
 };
 
-/** From the south; in a cell higher than it is wide, from the west if that brings the floor much nearer (its long side then runs up the picture). */
-export const overviewOf = (layout: Layout, aspect: number): Overview => {
-  const south = overviewFrom(layout, aspect, 0);
+/** The view of some points, from the south; in a cell higher than it is wide, from the west if that brings them much nearer (their long side then runs up the picture). */
+export const frameOf = (marks: readonly Mark[], aspect: number): Overview => {
+  const south = frameFrom(marks, aspect, 0);
   if (aspect >= 1) return south;
-  const west = overviewFrom(layout, aspect, -Math.PI / 2);
+  const west = frameFrom(marks, aspect, -Math.PI / 2);
   return west.view.dist < 0.85 * south.view.dist ? west : south;
 };
+
+/** The opening view: everything that stands on the floor, with room for its label, and every crossing of the aisles. */
+export const overviewOf = (layout: Layout, aspect: number): Overview =>
+  frameOf(
+    [
+      ...layout.obstacles.flatMap((o) => [o.x, o.x + o.w].flatMap((x) => [o.z, o.z + o.d].flatMap((z) => [0, o.h + LABEL].map((y) => ({ x, y, z }))))),
+      ...layout.walk.nodes.map((n) => ({ x: n.x, y: 0, z: n.z })),
+    ],
+    aspect,
+  );

@@ -25,8 +25,8 @@ export const koDrill: Record<keyof typeof enDrill, string> = {
   "plant.link.arch": "기록 아키텍처 {given}은(는) 이 빌드에 없어 뺐습니다.",
   "plant.link.seed": "시드 {given}은(는) 음이 아닌 정수가 아니어서 기본 시드 {fallback}로 실행합니다.",
   "plant.link.actions": "조작 {given}은(는) 목록이 아니어서 뺐습니다.",
-  "plant.link.t": "시점 {given}은(는) 정수 초가 아니어서 시계는 실행의 처음에서 시작합니다.",
-  "plant.link.t_range": "시점 {given}은(는) {horizon}초에 끝나는 실행 밖에 있어 시계는 실행의 처음에서 시작합니다.",
+  "plant.link.t": "시점 {given}은(는) 정수 초가 아니어서 시계는 시점이 없는 링크와 같은 곳에서 시작합니다.",
+  "plant.link.t_range": "시점 {given}은(는) {horizon}초에 끝나는 실행 밖에 있어 시계는 시점이 없는 링크와 같은 곳에서 시작합니다.",
   "plant.link.schema": "링크는 스키마 {given}로 만들어졌고 이 빌드의 스키마로 읽었습니다.",
   "plant.link.engine": "링크는 엔진 {made}로 만들어졌고 엔진 {current}로 실행합니다.",
 };

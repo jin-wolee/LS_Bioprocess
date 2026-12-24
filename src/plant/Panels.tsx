@@ -139,7 +139,7 @@ function Analyzer({ plan, p, drill, onPick }: { plan: ScenePlan; p: AnalyzerPane
   );
 }
 
-function Sample({ p, drill, fields, lens, following, onFollow, onOpenRecord }: { p: SamplePanel; drill: Drill; fields: PlantRecordState | null; lens: string; following: boolean; onFollow: () => void; onOpenRecord: () => void }) {
+function Sample({ p, drill, fields, lens, following, onFollow, onTrail, onOpenRecord }: { p: SamplePanel; drill: Drill; fields: PlantRecordState | null; lens: string; following: boolean; onFollow: () => void; onTrail: ((sample_id: string) => void) | null; onOpenRecord: () => void }) {
   const mine = fields !== null && fields.sample_id === p.id ? fields : null;
   const row = mine?.view?.nodes.find((n) => n.table === "sample");
   return (
@@ -191,6 +191,11 @@ function Sample({ p, drill, fields, lens, following, onFollow, onOpenRecord }: {
         </dl>
       )}
       <div class="plant-panel-actions">
+        {onTrail && p.phase !== "skipped" && (
+          <button type="button" data-panel-action="trail" onClick={() => onTrail(p.id)}>
+            <T k="plant.trail.start" />
+          </button>
+        )}
         {p.phase !== "planned" && p.phase !== "skipped" && p.phase !== "gone" && (
           <button type="button" data-panel-action="follow" aria-pressed={following} onClick={onFollow}>
             <T k={following ? "plant.panel.unfollow" : "plant.panel.follow"} />
@@ -213,7 +218,7 @@ const HEADING = {
   reactor: "plant.panel.reactor", sample: "plant.panel.sample", analyzer: "plant.panel.analyzer", staff: "plant.panel.staff", lot: "plant.panel.lot", equipment: "plant.panel.equipment", confirm: "plant.panel.confirm",
 } as const satisfies Record<Panel["kind"], Key>;
 
-export function Panels({ plan, playback, pick, lens, fields, following, drill, onClose, onPick, onFollow, onOpenRecord, onFields, onFieldsClose }: Handlers & {
+export function Panels({ plan, playback, pick, lens, fields, following, drill, onClose, onPick, onFollow, onTrail, onOpenRecord, onFields, onFieldsClose }: Handlers & {
   plan: ScenePlan;
   drill: Drill;
   playback: Playback;
@@ -222,6 +227,8 @@ export function Panels({ plan, playback, pick, lens, fields, following, drill, o
   fields: PlantRecordState | null;
   following: boolean;
   onFollow: () => void;
+  /** Follows the sample of the panel (section 14); null when that is not offered (the guided scene runs, or it is followed already). */
+  onTrail: ((sample_id: string) => void) | null;
   onOpenRecord: (architecture: string, sample_id: string) => void;
   /** The sample panel reads the rows of its sample from the lens hall, once the hall stands a card of it; leaving the panel (or a sample without a card) closes the request. */
   onFields: (architecture: string, sample_id: string) => void;
@@ -272,7 +279,7 @@ export function Panels({ plan, playback, pick, lens, fields, following, drill, o
       {(panel.kind === "lot" || panel.kind === "equipment" || panel.kind === "confirm") && <ItemPanel p={panel} drill={drill} />}
       {panel.kind === "staff" && <Staff p={panel} drill={drill} onPick={onPick} />}
       {panel.kind === "analyzer" && <Analyzer plan={plan} p={panel} drill={drill} onPick={onPick} />}
-      {panel.kind === "sample" && <Sample p={panel} drill={drill} fields={fields} lens={lens} following={following} onFollow={onFollow} onOpenRecord={() => onOpenRecord(lens, panel.id)} />}
+      {panel.kind === "sample" && <Sample p={panel} drill={drill} fields={fields} lens={lens} following={following} onFollow={onFollow} onTrail={onTrail} onOpenRecord={() => onOpenRecord(lens, panel.id)} />}
     </section>
   );
 }

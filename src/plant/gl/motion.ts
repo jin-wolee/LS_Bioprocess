@@ -11,6 +11,7 @@ import { buildStaffMotion } from "./motion_staff.ts";
 import { buildTubeMotion } from "./motion_tubes.ts";
 import { buildVesselMotion } from "./motion_vessels.ts";
 import type { Paint } from "./paint.ts";
+import { KEY_UP } from "./stage.ts";
 
 // Everything on the floor that follows the clock (docs/design/plant_ui.md section 4.2), drawn from one call of `sceneAt` for each new clock reading: the reactors, the analyzers, the tubes, the
 // staff and the floor light. Each part owns instanced meshes with a fixed capacity and rewrites the instances it shows; none of them reads the wall clock, so a paused scene at a fixed instant is
@@ -19,6 +20,8 @@ import type { Paint } from "./paint.ts";
 export interface Lights {
   fill: HemisphereLight;
   key: DirectionalLight;
+  /** Gives the background the colour of the floor in a light that shows `share` of it. */
+  ground(share: number): void;
 }
 
 export interface Motion {
@@ -33,6 +36,9 @@ export interface Motion {
 const FILL = { lit: 1.45, dim: 0.95 };
 const KEY = { lit: 2.1, dim: 0.35 };
 const mix = (dim: number, lit: number, daylight: number): number => dim + (lit - dim) * daylight;
+/** How much of its own colour a matte face that looks up shows in the light of the moment: the fill and the key, over pi, as the renderer adds them. The background has the colour this gives the floor, so that the
+ *  floor has no edge (section 14.8). */
+export const litShare = (daylight: number): number => (mix(FILL.dim, FILL.lit, daylight) + mix(KEY.dim, KEY.lit, daylight) * KEY_UP) / Math.PI;
 
 export const buildMotion = (layout: Layout, plan: ScenePlan, lights: Lights, labels: Labels, paint: Paint, disposables: (BufferGeometry | Material)[]): Motion => {
   const group = new Group();
@@ -52,6 +58,7 @@ export const buildMotion = (layout: Layout, plan: ScenePlan, lights: Lights, lab
       labels.follow(staff(state));
       lights.fill.intensity = mix(FILL.dim, FILL.lit, state.daylight);
       lights.key.intensity = mix(KEY.dim, KEY.lit, state.daylight);
+      lights.ground(litShare(state.daylight));
       cards.light(state.daylight);
     },
   };

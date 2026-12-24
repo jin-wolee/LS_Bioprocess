@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from qa_checks import RING_JS, VIEWPORTS, Result, apply_state, open_page
 
-DOORS = {"door-sample": "lab/#/lineage", "door-records": "lab/#/home", "door-plant": "lab/#/plant"}  # the route of each door; tests/test_explainer_rework.py holds the query of the first
+DOORS = {"door-sample": "lab/#/plant", "door-records": "lab/#/home", "door-plant": "lab/#/plant"}  # the route of each door; tests/test_explainer_rework.py holds the query of the first
 OPENING = ["h1", "#timeline .tl-body", "#timeline figcaption", "#join-result", ".notice", "#doors"]  # the parts of the opening, from the top; the fold of the steps lies between the readings and the notice
 
 

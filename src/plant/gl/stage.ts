@@ -4,7 +4,7 @@ import type { Layout } from "../layout.ts";
 import type { Tier } from "../scene_types.ts";
 import type { Paint } from "./paint.ts";
 
-// The stage of the plant (docs/design/plant_ui.md sections 9 and 13.5): the canvas and its renderer, the ground of the page behind everything, one key light with soft shadows and a low even fill, and the freeing
+// The stage of the plant (docs/design/plant_ui.md sections 9, 13.5 and 14.8): the canvas and its renderer, the colour of the floor behind everything, one key light with soft shadows and a low even fill, and the freeing
 // of all of it. Nothing here knows what is drawn on it.
 //
 // P6a keeps the renderer and its canvas from one scene to the next (`kept`): an operator action makes a new plan and so a new scene, and a new renderer would compile its programs again, which takes
@@ -19,7 +19,14 @@ export interface Stage {
   scene: ThreeScene;
   fill: HemisphereLight;
   key: DirectionalLight;
+  /** Gives the background the colour of the floor in a light that shows `share` of it. */
+  ground(share: number): void;
 }
+
+/** Where the key light stands from the middle of the floor, in spans of it. */
+const KEY_AT = { x: -0.5, y: 0.85, z: 0.42 };
+/** The cosine of the angle between the key light and a face that looks up. */
+export const KEY_UP = KEY_AT.y / Math.hypot(KEY_AT.x, KEY_AT.y, KEY_AT.z);
 
 let kept: { canvas: HTMLCanvasElement; renderer: WebGLRenderer; name: string; tier: Tier } | null = null;
 
@@ -53,12 +60,14 @@ export const buildStage = (host: HTMLElement, layout: Layout, tier: Tier, paint:
   host.prepend(canvas);
 
   const scene = new ThreeScene();
-  scene.background = paint.live("ground");
+  const floor = paint.live("floor");
+  const ground = floor.clone();
+  scene.background = ground;
   const fill = new HemisphereLight();
   scene.add(fill);
   const key = new DirectionalLight();
   const span = Math.max(layout.width, layout.depth);
-  key.position.set(layout.width / 2 - span * 0.5, span * 0.85, layout.depth / 2 + span * 0.42);
+  key.position.set(layout.width / 2 + span * KEY_AT.x, span * KEY_AT.y, layout.depth / 2 + span * KEY_AT.z);
   key.target.position.set(layout.width / 2, 0, layout.depth / 2);
   key.castShadow = tier === "high";
   key.shadow.mapSize.set(2048, 2048);
@@ -68,7 +77,7 @@ export const buildStage = (host: HTMLElement, layout: Layout, tier: Tier, paint:
   Object.assign(key.shadow.camera, { left: -span * 0.6, right: span * 0.6, top: span * 0.5, bottom: -span * 0.5, near: 1, far: span * 2.4 });
   key.shadow.camera.updateProjectionMatrix();
   scene.add(key, key.target);
-  return { canvas, renderer, name, scene, fill, key };
+  return { canvas, renderer, name, scene, fill, key, ground: (share) => void ground.copy(floor).multiplyScalar(share) };
 };
 
 const SHADOW_EVERY = 3; // frames: how often the shadows are drawn again while things move

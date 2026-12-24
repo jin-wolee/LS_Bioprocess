@@ -8,6 +8,7 @@ import { flagMatrix } from "./flags_board.ts";
 import { LiveLog } from "./LiveLog.tsx";
 import type { Playback } from "./playback.ts";
 import { sceneAt } from "./scene_at.ts";
+import { TrailTable } from "./TrailSection.tsx";
 import { useSlowClock } from "./usePlayback.ts";
 import { clockOf, hallRowsAt, onDuty } from "./view.ts";
 
@@ -15,7 +16,7 @@ import { clockOf, hallRowsAt, onDuty } from "./view.ts";
 // their queue and lamp, the record halls with their cards shown and knowable), which follows the clock about once a second of wall time while it plays and at once when it is paused or sought; and a polite live region
 // with the log of events. It is built from the plan alone, so it is the whole plant when WebGL is missing (then the clock stays at the plan's start). Every number is a label.
 
-export function TextAlternative({ plan, playback, flags, lens }: { plan: ScenePlan; playback: Playback; flags: readonly string[]; lens: string }) {
+export function TextAlternative({ plan, playback, flags, lens, trail }: { plan: ScenePlan; playback: Playback; flags: readonly string[]; lens: string; /** The followed sample (section 14.5), or null, and how the mode is left. */ trail: { sample: number | null; leave: () => void } }) {
   const shown = useSlowClock(playback, 1);
   const at = Math.floor(shown.t);
   const state = useMemo(() => sceneAt(plan, at), [plan, at]);
@@ -31,6 +32,7 @@ export function TextAlternative({ plan, playback, flags, lens }: { plan: ScenePl
       <T as="h3" k="plant.log.heading" />
       <LiveLog plan={plan} playback={playback} ready={() => <T k="plant.text.live" parts={{ ...counts(), clock: clockPart() }} />} />
       <T as="h3" k="plant.text.at" parts={{ clock: clockPart() }} />
+      {trail.sample !== null && <TrailTable plan={plan} playback={playback} sample={trail.sample} onLeave={trail.leave} />}
       {staff.length === 0 ? <T as="p" k="plant.text.staff.none" /> : <T as="p" k="plant.text.staff" parts={{ staff: <Label>{staff.join(", ")}</Label> }} />}
 
       <div class="plant-table-wrap">

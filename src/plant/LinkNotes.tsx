@@ -14,22 +14,25 @@ const KEY: Record<LinkNote["field"], Key> = {
   seed: "plant.link.seed",
   actions: "plant.link.actions",
   t: "plant.link.t",
+  follow: "plant.link.follow",
   schema: "plant.link.schema",
 };
 
-export function LinkNotes({ notes, fallbackSeed, outside, horizon, engine }: {
+export function LinkNotes({ notes, fallbackSeed, outside, horizon, unknown = null, engine }: {
   notes: readonly LinkNote[];
   /** The seed the page ran instead of a bad one. */
   fallbackSeed: number;
   /** The instant of the link when it lies outside the run, and the horizon of the run. */
   outside: string | null;
   horizon: number | null;
+  /** The sample the link follows when the run does not hold it (known once the plan has arrived). */
+  unknown?: string | null;
   /** The engine version the link was made with, and the build's. */
   engine: { made: string | null; current: string };
 }) {
   const differs = engine.made !== null && engine.made !== engine.current;
   const range = outside !== null && horizon !== null;
-  if (notes.length === 0 && !range && !differs) return null;
+  if (notes.length === 0 && !range && unknown === null && !differs) return null;
   return (
     <section class="plant-link-notes notice" role="note" aria-labelledby="plant-link-heading" data-plant-link-notes>
       <T as="h2" k="plant.link.heading" id="plant-link-heading" />
@@ -42,6 +45,11 @@ export function LinkNotes({ notes, fallbackSeed, outside, horizon, engine }: {
         {range && (
           <li data-link-note="t_range">
             <T k="plant.link.t_range" parts={{ given: <Label>{outside}</Label>, horizon: <Label>{horizon}</Label> }} />
+          </li>
+        )}
+        {unknown !== null && (
+          <li data-link-note="follow">
+            <T k="plant.link.follow" parts={{ given: <Label>{unknown}</Label> }} />
           </li>
         )}
         {differs && (

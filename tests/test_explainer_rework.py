@@ -108,15 +108,14 @@ def test_the_first_door_names_the_sample_of_the_case_and_the_run_of_the_guided_t
     href, _ = door("door-sample")
     path, query = href.split("?", 1)
     q = urllib.parse.parse_qs(query)
-    plant = urllib.parse.parse_qs(q["plant"][0])
     trace = json.loads((REPO / "tests" / "fixtures" / "trace" / "single_sample_trace.json").read_text(encoding="utf-8"))
     tour = (REPO / "src" / "plant" / "tour.ts").read_text(encoding="utf-8")
     spec = re.search(r'scenario: "(\w+)", settings: \{\}, architectures: \[([^\]]*)\], seeds: \[(\d+)\]', tour)
-    assert path == "lab/#/lineage" and set(q) == {"from", "sample", "plant"} and q["from"] == ["plant"]
-    assert q["sample"] == ["U03-D10-2"] and '"U03-D10-2"' in json.dumps(trace)
+    assert path == "lab/#/plant" and set(q) == {"scenario", "arch", "seed", "follow"}  # the plant opens following the sample (plant_ui.md section 14.6)
+    assert q["follow"] == ["U03-D10-2"] and '"U03-D10-2"' in json.dumps(trace)
     assert "`U03-D10-2`" in (REPO / "docs" / "case" / "sc03_feed_in_gap.md").read_text(encoding="utf-8")
-    assert plant == {"scenario": [spec.group(1)], "arch": [",".join(re.findall(r'"(\w+)"', spec.group(2)))], "seed": [spec.group(3)]}
-    assert plant["scenario"] == ["sc03_feed_in_gap"] and plant["arch"] == ["a_manual,b_lims_lite,c_context"] and plant["seed"] == ["1"]
+    assert {k: q[k] for k in ("scenario", "arch", "seed")} == {"scenario": [spec.group(1)], "arch": [",".join(re.findall(r'"(\w+)"', spec.group(2)))], "seed": [spec.group(3)]}
+    assert q["scenario"] == ["sc03_feed_in_gap"] and q["arch"] == ["a_manual,b_lims_lite,c_context"] and q["seed"] == ["1"]
 
 
 # ---- type ---------------------------------------------------------------------------------------------------

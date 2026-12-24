@@ -57,3 +57,11 @@ def test_the_keyboard_must_reach_everything_in_order():
 def test_the_limit_is_the_one_of_the_design():
     text = (Path(__file__).resolve().parents[1] / "docs/design/plant_ui.md").read_text(encoding="utf-8")
     assert f"at most {h.COVER_LIMIT:.0%} of what is under the header" in text
+
+
+def test_the_plant_asks_for_the_latin_archivo_and_sets_it():
+    mono, loaded = "ibm-plex-mono-400-latin-A1.woff2", [{"family": "Archivo", "status": "loaded"}]
+    assert h.archivo_problems([mono, "archivo-latin-B2.woff2"], loaded) == []
+    assert len(h.archivo_problems([mono], [{"family": "IBM Plex Mono", "status": "loaded"}])) == 2
+    assert len(h.archivo_problems(["archivo-latin-B2.woff2", "archivo-latin-ext-C3.woff2"], loaded)) == 1
+    assert len(h.archivo_problems(["archivo-latin-B2.woff2"], [{"family": "Archivo", "status": "unloaded"}])) == 1

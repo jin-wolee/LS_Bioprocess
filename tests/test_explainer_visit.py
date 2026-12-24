@@ -93,7 +93,7 @@ def test_the_link_to_github_is_an_anchor_the_reader_follows_and_not_a_resource_t
 
 def test_the_three_doors_are_plain_links_to_routes_of_the_lab_with_their_texts_in_both_languages():
     # they take the place of the large button into the plant and the small link to the lab beside it (P11): a first visit starts with one sample
-    want = {"door-sample": ("lab/#/lineage?", "p.cta.follow", FOLLOW_EN, FOLLOW_KO), "door-records": ("lab/#/home", "d.records", RECORDS_EN, RECORDS_KO), "door-plant": ("lab/#/plant", "d.plant", PLANT_EN, PLANT_KO)}
+    want = {"door-sample": ("lab/#/plant?", "p.cta.follow", FOLLOW_EN, FOLLOW_KO), "door-records": ("lab/#/home", "d.records", RECORDS_EN, RECORDS_KO), "door-plant": ("lab/#/plant", "d.plant", PLANT_EN, PLANT_KO)}
     for html in (source(), page()):
         at = [html.index(f'id="{ident}"') for ident in want]
         assert at == sorted(at)
@@ -201,7 +201,7 @@ def look(browser, size, lang):
 def test_a_reader_sees_the_doors_the_case_and_the_footer_link_in_the_language_chosen(browser, size, lang, texts):
     g, url = look(browser, size, lang)
     assert g["texts"] == texts
-    assert [h.split("?")[0] for h in g["hrefs"]] == [url + "lab/#/lineage", url + "lab/#/home", url + "lab/#/plant"]
+    assert [h.split("?")[0] for h in g["hrefs"]] == [url + "lab/#/plant", url + "lab/#/home", url + "lab/#/plant"]
     assert g["labHref"] == url + "lab/" and g["repoHref"] == REPO_URL
     assert g["scrollW"] <= g["innerW"], "horizontal scroll"
     # under the notice, one door under the other, each with its line directly below it

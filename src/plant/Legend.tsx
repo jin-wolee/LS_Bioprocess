@@ -6,6 +6,8 @@ import type { LegendShape, StateColour } from "./scene_colours.ts";
 // scene_colours.ts's, the table the scene itself takes its colours from. The shapes are drawn in code and repeat the words.
 
 const PATHS: Record<LegendShape, string> = {
+  line: "M0 6h14v2H0Z",
+  double: "M0 4h14v2H0ZM0 8h14v2H0Z",
   arrow: "M7 1 12 12H2Z",
   disc: "M7 4a6 3 0 1 1 0 6a6 3 0 1 1 0-6Z",
   ring: "M7 1.5a5.5 5.5 0 1 1 0 11a5.5 5.5 0 1 1 0-11Zm0 3a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5Z",

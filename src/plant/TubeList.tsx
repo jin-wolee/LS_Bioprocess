@@ -1,6 +1,7 @@
-import { useMemo } from "preact/hooks";
+import { useContext, useMemo } from "preact/hooks";
+import { text } from "../i18n/index.ts";
 import type { ScenePlan } from "../protocol.ts";
-import { Label, T } from "../ui/T.tsx";
+import { Label, LangContext, T } from "../ui/T.tsx";
 import type { Playback } from "./playback.ts";
 import { sceneAt } from "./scene_at.ts";
 import { useSlowClock } from "./usePlayback.ts";
@@ -12,7 +13,8 @@ import type { Picked } from "./view.ts";
 /** How many tubes the list offers: the clock can be moved to reach any other. */
 export const NEWEST = 12;
 
-export function TubeList({ plan, playback, onOpen }: { plan: ScenePlan; playback: Playback; onOpen: (p: Picked) => void }) {
+export function TubeList({ plan, playback, onOpen, onTrail }: { plan: ScenePlan; playback: Playback; onOpen: (p: Picked) => void; /** Follows a sample (section 14); null while that is not offered. */ onTrail: ((sample_id: string) => void) | null }) {
+  const lang = useContext(LangContext);
   const at = Math.floor(useSlowClock(playback, 1).t);
   const tubes = useMemo(
     () =>
@@ -36,7 +38,12 @@ export function TubeList({ plan, playback, onOpen }: { plan: ScenePlan; playback
               <li key={id}>
                 <button type="button" data-tube-sample={id} onClick={() => onOpen({ kind: "sample", index })}>
                   <T k="plant.tubes.open" parts={{ sample: <Label>{id}</Label> }} />
-                </button>
+                </button>{" "}
+                {onTrail && (
+                  <button type="button" data-trail-start={id} aria-label={text(lang, "plant.trail.start.named", { sample: id })} onClick={() => onTrail(id)}>
+                    <T k="plant.trail.start.short" />
+                  </button>
+                )}
               </li>
             );
           })}

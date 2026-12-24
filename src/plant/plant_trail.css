@@ -1,0 +1,25 @@
+/* The path of one sample (docs/design/plant_ui.md section 14): the section "This sample" of the rail, which stands where a panel stands and looks like one, and the labels of the scene while a sample is followed. The
+   first pen is the draw, the second the measurement. Nothing here animates. */
+.plant-trail-line { display: block; width: 100%; height: auto; margin: .25rem 0 .5rem; overflow: visible; }
+.plant-trail-line pattern path { stroke: var(--fg-2); stroke-width: 1.6; }
+.plant-trail-axis { stroke: var(--line-2); stroke-width: 1; fill: none; }
+.plant-trail-event { stroke: var(--fg); stroke-width: 1.4; fill: var(--fg); }
+.plant-trail-pen1 { fill: var(--pen1); }
+.plant-trail-pen2 { fill: var(--pen2); }
+.plant-trail code[data-pen="1"], [data-trail-table] code[data-pen="1"] { color: var(--pen1); }
+.plant-trail code[data-pen="2"], [data-trail-table] code[data-pen="2"] { color: var(--pen2); }
+.plant-trail-facts { margin: 0 0 .5rem; }
+.plant-trail-facts > div { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); gap: 0 12px; padding: 2px 0; }
+.plant-trail-facts dt { color: var(--fg-2); }
+.plant-trail-facts dd { margin: 0; overflow-wrap: anywhere; }
+.plant-trail-events { list-style: none; margin: 0; padding: 0; }
+.plant-trail-records { margin: 0; }
+.plant-trail-records > div { padding: .3rem 0; border-top: 1px solid var(--line); }
+.plant-trail-records dt { font-weight: 600; }
+.plant-trail-records dd { margin: 0; }
+.plant-trail-links { margin-top: .5rem; }
+
+/* the labels of the scene: the followed sample's in ink, the others step back and stay readable */
+.plant-labels[data-trail] .plant-label:not([data-trail-on]) { color: var(--fg-2); font-weight: 400; }
+.plant-label[data-trail-on] { font-weight: 700; }
+.plant-label-trail > span { display: block; }

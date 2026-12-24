@@ -6,11 +6,11 @@ import type { PlantAsk } from "./spec.ts";
 // the history, so a reload or a copied address reopens the same run with its actions. `hashchange` does not fire for it, so the route the page holds stays as it was. The check runs after every render of
 // the route, because the address can change under it without the spec changing (the navigation link of the plant, Home, Back) and must hold the spec again; `addressFor` writes nothing when it already does.
 
-export function useAddress(spec: PlantAsk | null, settled: boolean, engine: string): void {
+export function useAddress(spec: PlantAsk | null, settled: boolean, engine: string, follow: string | null): void {
   useEffect(() => {
     if (spec === null || !settled) return;
     try {
-      const next = addressFor(spec, engine, window.location.hash);
+      const next = addressFor(spec, engine, window.location.hash, follow);
       if (next !== null) window.history.replaceState(window.history.state, "", next);
     } catch {
       // an address that cannot be written (a sandboxed frame): the plant works without it

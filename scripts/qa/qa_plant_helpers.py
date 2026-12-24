@@ -19,10 +19,11 @@ PLANT_VIEWPORTS = {"1280": (1280, 720), "390": (390, 844)}
 # offer does not stand over what they measure; the check `plant_tour` opens it as a first visit finds it, with no storage.
 TOUR_SEEN_JS = "try { localStorage.setItem('plant.tour', 'seen'); } catch (e) { /* storage blocked */ }"
 
-# Budgets (docs/design/plant_ui.md section 8 and section 12, item 3, set by the author): the first load of the lab, the loader chunk inside it, the plant chunk fetched on entering.
+# Budgets (docs/design/plant_ui.md section 8 and section 12, item 3, set by the author): the first load of the lab, the loader chunk inside it, and what entering the plant adds: the chunk of the scene with its
+# styles and font files (raised from 200 KB on 2026-12-24 for Archivo, section 14.11).
 FIRST_LOAD_LIMIT = 300 * 1024
 LOADER_LIMIT = 4 * 1024
-PLANT_LIMIT = 200 * 1024
+PLANT_LIMIT = 280 * 1024
 # Frame interval in software WebGL at 1280 by 720: median and 95th percentile, over at least 300 frames after the first five are dropped (section 8).
 FRAMES = 300
 FRAMES_DROPPED = 5
@@ -35,8 +36,9 @@ ROUND_TRIP_MEASURED = ("action round trip: from the click on Apply (or on an und
                        "the scene has been made again and data-plant-calls has been written")
 # What the default scenario's plant holds, typed from the scenario file: 24 reactors in two bays of 12 (and so two sampling boards, P6a), two analyzers, four operators, one hall for each of the three presets A, B and C, and (P6b) the flags board.
 DEFAULT_OBJECTS = {"reactor": 24, "analyzer": 2, "staff": 4, "hall": 3, "board": 2, "flags": 1}
-# The plan opens on day 0, 08:00 (28800 s), when the first shift starts and the first reactor is inoculated; the clock plays from there once the scene is drawn.
-DEFAULT_START_S = 28800
+# Where the default plant opens when nothing names an instant (docs/design/plant_ui.md section 14.11), typed from its plan: day 4 at 09:16:18, where U23-D04-1 begins to wait in the lane for 226 s, on the first
+# weekday morning on which a sample waits for three minutes or longer while all 24 reactors are in culture; the clock plays from there once the scene is drawn. `opening_instant` computes it from the plan the page received.
+DEFAULT_OPENING_S = 4 * 86400 + 9 * 3600 + 16 * 60 + 18
 DEFAULT_HALLS = ["a_manual", "b_lims_lite", "c_context"]
 DAY_S = 86400
 
@@ -179,6 +181,20 @@ def not_blank(stats) -> bool:
 
 
 # ---- the clock and the motion -------------------------------------------------------------------------------------
+
+
+def board_rows(plan, t: int) -> int:
+    """The rows of the sampling boards at an instant (section 3.2): the samples planned for the day of the clock that are not drawn yet."""
+    return sum(1 for s in plan["samples"] if s["planned_s"] // DAY_S == t // DAY_S and (s["drawn_s"] is None or s["drawn_s"] > t))
+
+
+def opening_instant(plan) -> int:
+    """The rule of section 14.11 on a scene plan: the earliest second at which a sample begins to wait in the lane for three minutes or longer (from its arrival to the start of its first visit) on a weekday (day 0 is a Monday) before noon while every
+    reactor that is ever inoculated is in culture; else the opening of the first shift."""
+    cultures = [(u["start_s"], u["end_s"]) for u in plan["units"] if u["start_s"] is not None]
+    waits = [s["arrived_s"] for s in plan["samples"] if s["arrived_s"] is not None and s["visits"] and s["visits"][0]["started_s"] - s["arrived_s"] >= 180]
+    busy = [t for t in waits if t // DAY_S % 7 < 5 and t % DAY_S < DAY_S // 2 and all(a <= t and (b is None or t < b) for a, b in cultures)]
+    return min(busy) if busy else min(a for s in plan["staff"] for a, _ in s["on_duty"])
 
 
 def clock_reading(t: int) -> tuple[int, str]:

@@ -1,0 +1,54 @@
+import { beforeAll, describe, expect, it } from "vitest";
+import { runPlant } from "../../engine/src/experiments/assembly/lab/plant.ts";
+import type { PlantKept } from "../../engine/src/experiments/assembly/lab/plant.ts";
+import { sampleTruth } from "../../engine/src/experiments/assembly/lab/pick.ts";
+import { askQuestions } from "../../engine/src/experiments/assembly/lab/questions.ts";
+import type { ScenarioRun } from "../../engine/src/run.ts";
+import { labData } from "../../engine/tests/support/lab_data.ts";
+import type { ScenePlan } from "../protocol.ts";
+import { factsAt, followedIndex, trailOf } from "./trail.ts";
+import type { Says } from "./trail.ts";
+import { TOUR_SPEC } from "./tour.ts";
+
+// The sentences of the rail against the simulation (docs/design/plant_ui.md section 14.3): the page says which context a record joined from the plan alone (the slot of the card and the events of the vessel); the
+// Worker's own verdict of the same question (`askQuestions`, what the truth overlay shows) must agree with it, for every sample the feed-in-gap run drew, in each of the three records. The instants of
+// U03-D10-2 are typed from docs/design/single_sample_trace.md.
+
+let plan: ScenePlan;
+let kept: PlantKept;
+beforeAll(async () => {
+  const out = await runPlant(labData(), TOUR_SPEC);
+  if (!out.ok) throw new Error(out.message);
+  plan = out.answer.plan as ScenePlan;
+  kept = out.kept;
+}, 120_000);
+
+const VERDICT: Record<Says, string> = { own: "correct", before: "correct", same: "correct", after: "wrong", no_offer: "unanswerable", no_row: "-", no_result: "-", pending: "-" };
+
+describe("the sentences of the rail and the verdicts of the simulation", () => {
+  it("Given the end of the feed-in-gap run Then for every drawn sample and every record that holds a row of it the sentence says what the verdict says", () => {
+    const run = { events: kept.events } as unknown as ScenarioRun;
+    const wrong: string[] = [];
+    const seen = new Set<Says>();
+    for (const [i, s] of plan.samples.entries()) {
+      const truth = sampleTruth(run, s.id);
+      if (truth === null) continue;
+      for (const r of factsAt(plan, i, plan.horizon_s).records) {
+        seen.add(r.says);
+        const dataset = kept.halls.get(r.architecture)?.dataset;
+        if (r.says === "no_row" || !dataset) continue;
+        const verdict = askQuestions(dataset, truth).answers.process_context.verdict;
+        if (VERDICT[r.says] !== verdict) wrong.push(`${s.id} in ${r.architecture}: the rail says ${r.says}, the simulation ${verdict}`);
+      }
+    }
+    expect(wrong).toEqual([]);
+    expect([...seen].sort()).toEqual(["after", "before", "no_offer", "no_row", "own", "same"]); // the run holds every case but a pending one, so none is untested
+  });
+
+  it("Given the sample of the trace Then its draw, its hold, its feed and its measurement are the trace's, A and B joined the state after the feed and C the one before it", () => {
+    const i = followedIndex(plan, "U03-D10-2") as number;
+    const facts = factsAt(plan, i, trailOf(plan, i).whole_s as number);
+    expect(facts).toMatchObject({ state: "drawn", drawn_s: 899841, hold_s: 1046, lane_s: 0, measured: { state: "at", t: 901157 }, between: [{ t: 900000, kind: "feed" }] });
+    expect(facts.records.map((r) => [r.architecture, r.says])).toEqual([["a_manual", "after"], ["b_lims_lite", "after"], ["c_context", "before"]]);
+  });
+});

@@ -1,6 +1,7 @@
 import type { Layout } from "./layout.ts";
 import type { Playback } from "./playback.ts";
 import type { Theme } from "./scene_colours.ts";
+import type { TrailEventKind } from "./trail.ts";
 import type { ItemKind, ObjectKind, Picked } from "./view.ts";
 import type { ScenePlan, TruthPlaceholder } from "../protocol.ts";
 import type { BreakoutTruth } from "./breakout_at.ts";
@@ -54,6 +55,12 @@ export interface BreakoutData {
   captions: { label: string; origin: string; reached: string; clock: string };
 }
 
+/** What the scene needs to draw the path of a followed sample (section 14.2): the sample (an index into the plan's `samples`) and the words of the marks at its vessel in the page's language: the name of each event, the template of a mark ({event}, {clock}) and of a clock reading. */
+export interface TrailData {
+  sample: number;
+  words: Record<TrailEventKind, string> & { event: string; clock: string };
+}
+
 export interface Scene {
   /** The name the graphics driver gives its renderer, for the status line. */
   renderer: string;
@@ -65,6 +72,8 @@ export interface Scene {
   setPick(picked: Picked | null): void;
   /** Keeps the camera on the tube of a sample (an index into the plan's `samples`) until the reader moves it; null stops. Not while the clock plays under reduced motion: then it cuts to the tube at each step (section 9). */
   setFollow(sample: number | null): void;
+  /** Follows a sample: its path is drawn, everything else steps back and the camera goes to its way; null leaves, and the scene and the camera are as they were (section 14.1). */
+  setTrail(data: TrailData | null): void;
   /** The truth overlay: the placeholders on the rails of the halls, or null for none (the switch is off). */
   setOverlay(data: OverlayData | null): void;
   /** The truth overlay of a break-out case (P7c): the origin and the units reached from their instants, or null for none (the switch is off, or nothing is answered). */

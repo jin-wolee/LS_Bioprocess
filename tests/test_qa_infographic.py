@@ -255,9 +255,9 @@ def test_thumb_centre_runs_from_half_a_thumb_inside_the_left_end_to_half_a_thumb
 
 
 def test_door_problems_names_a_door_that_is_missing_hidden_or_leads_elsewhere():
-    good = {"door-sample": {"href": "http://h/lab/#/lineage?x=1", "shown": True, "line": "a line"}, "door-records": {"href": "http://h/lab/#/home", "shown": True, "line": "b"},
+    good = {"door-sample": {"href": "http://h/lab/#/plant?x=1", "shown": True, "line": "a line"}, "door-records": {"href": "http://h/lab/#/home", "shown": True, "line": "b"},
             "door-plant": {"href": "http://h/lab/#/plant", "shown": True, "line": "Without WebGL, a text version"}}
     assert qx.door_problems(good, "http://h/") == []
     bad = {"door-sample": {**good["door-sample"], "href": "http://h/lab/"}, "door-records": {**good["door-records"], "shown": False}}
-    assert qx.door_problems(bad, "http://h/") == ["door-sample leads to lab/, not lab/#/lineage", "door-records is not on screen", "door-plant is missing"]
+    assert qx.door_problems(bad, "http://h/") == ["door-sample leads to lab/, not lab/#/plant", "door-records is not on screen", "door-plant is missing"]
     assert qx.door_problems({**good, "door-plant": {**good["door-plant"], "line": "Walk"}}, "http://h/") == ["the line of door-plant does not say what happens without WebGL"]

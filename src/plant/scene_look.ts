@@ -116,6 +116,9 @@ export interface SceneState {
 
 // ---- geometry of the things the layout does not place ------------------------------------------------------
 
+/** The height of the top of the intake lane's table in metres (a tube stands on it: LOOK.level.lane is just above). */
+export const LANE_TOP = 0.68;
+
 /** The z of the tray of the intake lanes: the lane drawn in front of the bench. */
 export const trayZ = (l: Layout): number => l.bench.z + l.bench.d + 0.45;
 /** The length of a lane's tray in metres: 2.4 m for each analyzer it serves, less 0.4 m. */

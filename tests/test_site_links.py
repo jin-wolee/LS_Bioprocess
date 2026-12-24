@@ -39,4 +39,4 @@ def test_the_committed_page_carries_the_link_and_its_korean_text():
 def test_the_page_has_no_other_address_than_its_anchors_the_cited_sources_the_repository_and_the_lab():
     page = (INFOGRAPHIC / "src" / "body.html").read_text(encoding="utf-8")
     others = {h.split("?")[0] for h in re.findall(r'<a\b[^>]*\bhref="([^"]*)"', page) if not h.startswith(("#", "https://", "http://"))}
-    assert others == {"lab/", "lab/#/lineage", "lab/#/home", "lab/#/plant"}
+    assert others == {"lab/", "lab/#/home", "lab/#/plant"}

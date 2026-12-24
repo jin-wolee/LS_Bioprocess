@@ -16,6 +16,7 @@ import { Tour } from "./Tour.tsx";
 import { TourText } from "./TourText.tsx";
 import { flagMatrix } from "./flags_board.ts";
 import { TimeBar } from "./TimeBar.tsx";
+import { TrailSection } from "./TrailSection.tsx";
 import { TubeList } from "./TubeList.tsx";
 import { drillOf } from "./drill.ts";
 import { objectTimes } from "./events.ts";
@@ -25,11 +26,13 @@ import { layoutOf } from "./layout.ts";
 import { webgl2 } from "./loader.ts";
 import { hallsOfPlan } from "./plant_state.ts";
 import type { PlantState } from "./plant_state.ts";
-import { openingOf } from "./opening.ts";
+import { openingInstant, openingOf } from "./opening.ts";
 import { createPlayback } from "./playback.ts";
 import { useAddress } from "./useAddress.ts";
 import { useOpening } from "./useOpening.ts";
 import { useTour } from "./useTour.ts";
+import { useTrail } from "./useTrail.ts";
+import { wholeAt } from "./trail.ts";
 import { DEFAULT_PLANT, hallsOf, isCase, scenarioOf } from "./spec.ts";
 import type { PlantAsk } from "./spec.ts";
 import { narrow, reducedMotion, tierOf, useScene } from "./useScene.ts";
@@ -88,12 +91,14 @@ export function PlantRoute({ plant, check, link, engine, architectures, flags, o
   // the picked object and the sample the camera follows; a new plan has none
   const [picked, setPicked] = useState<Picked | null>(null);
   const [following, setFollowing] = useState<number | null>(null);
+  // the sample whose path the scene draws (section 14), which is not the tube the camera follows
+  const trail = useTrail(plan, link?.follow ?? null);
   const layout = useMemo(() => (plan ? layoutOf(plan.layout) : null), [plan]);
   const objects = useMemo(() => (plan ? objectsOf(plan) : []), [plan]);
-  const playback = useMemo(() => (plan ? createPlayback(plan, false) : null), [plan]);
+  const playback = useMemo(() => (plan ? createPlayback(plan, false, openingInstant(plan)) : null), [plan]);
   // the instant the clock opens at: after an action, its resume_at; else the link's, else where the reader left; an instant outside the run is not used (the notes say so)
   const wanted = useMemo(
-    () => (plan ? openingOf({ resume: plant.act.resume, epoch: answer?.epoch ?? null, linkT: link?.t ?? null, viewT: plant.view?.t ?? null, horizon: plan.horizon_s }) : { t: null, fault: null, play: null }),
+    () => (plan ? openingOf({ resume: plant.act.resume, epoch: answer?.epoch ?? null, linkT: link?.t ?? null, viewT: plant.view?.t ?? null, followT: wholeAt(plan, link?.follow ?? null), horizon: plan.horizon_s }) : { t: null, fault: null, play: null }),
     [plan, link?.t, plant.view?.t, plant.act.resume],
   );
   // an action request is in flight: the bar waits; the board the reader asked for from the objects list opens the form of the move of a draw on its bay
@@ -104,8 +109,8 @@ export function PlantRoute({ plant, check, link, engine, architectures, flags, o
   // the rail shows its sections from the start where it has a column of its own; on a phone they are a sheet over the foot of the scene, closed until the reader opens it, and one sheet stands there at a time
   const [rail, setRail] = useState(() => !narrow());
   useEffect(() => {
-    if (narrow() && (picked !== null || plant.record !== null)) setRail(false);
-  }, [picked?.kind, picked?.index, plant.record?.id]);
+    if (narrow() && (picked !== null || plant.record !== null || trail.sample !== null)) setRail(false);
+  }, [picked?.kind, picked?.index, plant.record?.id, trail.sample]);
 
   // a pick opens the panel of an object and closes the record of a card (one panel at a time); it ends a follow
   const choose = (p: Picked | null): void => {
@@ -117,7 +122,7 @@ export function PlantRoute({ plant, check, link, engine, architectures, flags, o
   const absences = plant.truth.on ? plant.truth.halls?.view : null;
   const breakout = plant.truth.on ? plant.truth.breakout?.view : null;
   const { scene, renderer, mounted } = useScene({
-    host, webgl, plan, layout, playback, halls, lens, picked, following, flags, absences, breakout, lang,
+    host, webgl, plan, layout, playback, halls, lens, picked, following, trail: trail.sample, flags, absences, breakout, lang,
     handlers: {
       // a click on a card opens its record, and the lens goes to the hall the card is in; a click on an object opens its panel
       card: (architecture, sample) => {
@@ -133,13 +138,23 @@ export function PlantRoute({ plant, check, link, engine, architectures, flags, o
   });
 
   useOpening(playback, wanted.t, wanted.play, scene.kind === "ready", reducedMotion(), lens, onLeave);
-  useAddress(plant.spec, plant.running === null && plan !== null, engine);
+  useAddress(plant.spec, plant.running === null && plan !== null, engine, trail.id);
   // the guided scene (P8b, plant_ui.md section 3.5): it asks for its own run when the plant on screen is another, then frames each step with the clock, the pick, the record and the overlay
   const settled = plant.running === null && plant.act.pending === null; // no request is in flight: the plan on screen is the answer to `spec`
   const tour = useTour({
     plan: full, playback, spec, settled, epoch: answer?.epoch ?? null, sceneReady: scene.kind === "ready", inCase: isCase(spec), truthOn: plant.truth.on, lens,
     frame: (key) => mounted.current?.focus(key), choose, openRecord: onCard, closeRecord: onCardClose, setTruth: onTruth, ask: (asked) => onAct(asked, false),
   });
+  // following a sample closes the panel it was asked from; the guided scene has a sample of its own, so the two are never on together
+  const startTrail = tour.step !== null ? null : (id: string): void => {
+    choose(null);
+    onCardClose();
+    trail.follow(id);
+  };
+  const startTour = (): void => {
+    trail.leave();
+    tour.start();
+  };
   const tourTruth = plant.truth.on && tour.sample !== null && plant.truth.sample?.sample_id === tour.sample.id ? plant.truth.sample.view : null;
 
   // the page state of section 10, written from the clock
@@ -204,7 +219,7 @@ export function PlantRoute({ plant, check, link, engine, architectures, flags, o
   const intro = (
     <>
       <Intro webgl={webgl} planned={plan !== null} breakout={isCase(spec)} scenario={scenarioOf(spec)} problem={plant.problem} scene={scene} state={state} renderer={renderer} />
-      <LinkNotes notes={link?.notes ?? []} fallbackSeed={link?.spec.seed ?? DEFAULT_PLANT.seed} outside={wanted.fault} horizon={plan?.horizon_s ?? null} engine={{ made: link?.engine ?? null, current: engine }} />
+      <LinkNotes notes={link?.notes ?? []} fallbackSeed={link?.spec.seed ?? DEFAULT_PLANT.seed} outside={wanted.fault} horizon={plan?.horizon_s ?? null} unknown={trail.unknown} engine={{ made: link?.engine ?? null, current: engine }} />
     </>
   );
   const drill = drillOf({ spec, engine, architectures }, () => Math.floor(playback?.get().t ?? 0));
@@ -233,6 +248,7 @@ export function PlantRoute({ plant, check, link, engine, architectures, flags, o
             data-plant-truth={!plant.truth.on ? "off" : locked ? "locked" : "on"}
             data-plant-pick={plan && picked ? keyOf(plan, picked) : undefined}
             data-plant-follow={plan && following !== null ? (plan.samples[following] as ScenePlan["samples"][number]).id : undefined}
+            data-plant-trail={plan && trail.sample !== null ? (trail.id ?? undefined) : undefined}
             data-plant-tour={tour.step === null ? undefined : tour.waiting ? "waiting" : tour.steps[tour.step]?.id}
             data-run-hash={answer ? answer.hashes.truth : undefined}
             data-cells-hash={answer ? JSON.stringify(answer.hashes.cells) : undefined}
@@ -246,7 +262,7 @@ export function PlantRoute({ plant, check, link, engine, architectures, flags, o
           {full && playback && (
             <Hud
               plan={full} playback={playback} scenario={scenarioOf(spec)} check={check} lens={lens} onLens={chooseLens} truth={{ on: plant.truth.on, locked }} onTruth={onTruth} spec={spec} busy={busy} onAct={onAct}
-              open={rail} onOpen={setRail} offer={tour.offer} onTour={tour.start} onLater={tour.decline}
+              open={rail} onOpen={setRail} offer={tour.offer} onTour={startTour} onLater={tour.decline}
             >
               {plant.record && <RecordPanel record={plant.record} drill={drill} onClose={onCardClose} truth={plant.truth} />}
               {picked && (
@@ -261,6 +277,7 @@ export function PlantRoute({ plant, check, link, engine, architectures, flags, o
                   onClose={() => choose(null)}
                   onPick={pickAndLook}
                   onFollow={() => setFollowing((now) => (now === null && picked.kind === "sample" ? picked.index : null))}
+                  onTrail={trail.sample !== null && picked.kind === "sample" && picked.index === trail.sample ? null : startTrail}
                   onOpenRecord={(architecture, sample_id) => {
                     choose(null);
                     onCard(architecture, sample_id);
@@ -269,6 +286,7 @@ export function PlantRoute({ plant, check, link, engine, architectures, flags, o
                   onFieldsClose={onFieldsClose}
                 />
               )}
+              {trail.sample !== null && <TrailSection plan={full} playback={playback} sample={trail.sample} drill={drill} byReader={trail.byReader} covered={picked !== null || plant.record !== null} onLeave={trail.leave} />}
             </Hud>
           )}
           {full && playback && (
@@ -284,9 +302,9 @@ export function PlantRoute({ plant, check, link, engine, architectures, flags, o
       {plan && full && playback && (
         <div class="plant-after">
           <ObjectsList objects={objects} onLook={scene.kind === "ready" ? look : null} onPoint={(key) => mounted.current?.point(key)} matrix={webgl ? flagMatrix(full, flags) : null} onCell={webgl && scene.kind === "ready" ? pickCell : null} />
-          {webgl && <TubeList plan={full} playback={playback} onOpen={pickAndLook} />}
+          {webgl && <TubeList plan={full} playback={playback} onOpen={pickAndLook} onTrail={startTrail} />}
           {webgl && <CardList plan={full} playback={playback} lens={lens} onOpen={(architecture, sample_id) => { choose(null); onCard(architecture, sample_id); }} />}
-          <TextAlternative plan={full} playback={playback} flags={flags} lens={lens} />
+          <TextAlternative plan={full} playback={playback} flags={flags} lens={lens} trail={trail} />
           <TourText plan={full} spec={settled ? spec : null} engine={engine} />
         </div>
       )}

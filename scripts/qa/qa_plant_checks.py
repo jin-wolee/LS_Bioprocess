@@ -12,20 +12,20 @@ from pathlib import Path
 from qa_checks import Result, first_line
 from qa_lab_browser import NUMBERS_JS, open_lab, wait_final
 from qa_lab_helpers import LAB_THEMES, LANGS, cross_origin, number_offenders, request_gzip_total, served_path
-from qa_plant_browser import LIST_JS, hud_click, open_plant, pause, seek, settle, wait_scene
+from qa_plant_browser import LIST_JS, RECORD_PLANT_JS, hud_click, open_plant, pause, plant_messages, seek, settle, wait_scene
 from qa_plant_halls import open_first_card, record_figure_problems
 from qa_plant_helpers import (
-    CLOSEUP_INSTANT_S, DEFAULT_OBJECTS, DEFAULT_SPEED, DEFAULT_START_S, FIRST_LOAD_LIMIT, LOADER_LIMIT, PLANT_LIMIT, PLANT_VIEWPORTS,
-    counts_problems, hash_problems, size_problems, split_requests, three_in,
+    CLOSEUP_INSTANT_S, DEFAULT_OBJECTS, DEFAULT_OPENING_S, DEFAULT_SPEED, FIRST_LOAD_LIMIT, LOADER_LIMIT, PLANT_LIMIT, PLANT_VIEWPORTS,
+    board_rows, counts_problems, hash_problems, plan_from_messages, size_problems, split_requests, three_in,
 )
 
-# A day-0 reading of the HUD clock while the first hour of the run plays: day 0, 08:00 to 08:59 (the clock plays from the opening of the first shift once the scene is drawn).
-FIRST_HOUR = re.compile(r"day 0 08:\d\d")
+# A reading of the HUD clock in the first hour that plays: day 4, 09:16 to 10:16 (the clock plays from the busy morning of section 14.11 once the scene is drawn).
+FIRST_HOUR = re.compile(r"day 4 (09|10):\d\d")
 
 
 def check_plant_load(browser, url, out: Path) -> Result:
     """Given the built lab, Home loads without the plant chunk; entering the plant requests it; no request to another origin; no console error; the status line names the renderer; the page state is
-    in the attributes of the plant host: the clock plays at the default speed from the opening of the first shift."""
+    in the attributes of the plant host: the clock plays at the default speed from the busy morning the plant opens on (section 14.11)."""
     problems: list[str] = []
     with open_lab(browser, url, PLANT_VIEWPORTS["1280"]) as (page, errors, requests):
         page.wait_for_selector("#main[data-ready=true]", timeout=60_000)
@@ -50,14 +50,14 @@ def check_plant_load(browser, url, out: Path) -> Result:
             problems.append("the status line does not say the scene is ready")
         if state["epoch"] != "1":
             problems.append(f"data-plant-epoch is {state['epoch']}, expected 1 (the first plan asked for)")
-        if not (state["t"] or "").lstrip("-").isdigit() or not DEFAULT_START_S <= int(state["t"]) < DEFAULT_START_S + 3600:
-            problems.append(f"data-plant-t is {state['t']}, expected the first hour of the run from {DEFAULT_START_S}")
+        if not (state["t"] or "").lstrip("-").isdigit() or not DEFAULT_OPENING_S <= int(state["t"]) < DEFAULT_OPENING_S + 3600:
+            problems.append(f"data-plant-t is {state['t']}, expected the hour from the opening of the plant at {DEFAULT_OPENING_S}")
         if state["playing"] != "true" or state["speed"] != str(DEFAULT_SPEED):
             problems.append(f"the clock is playing={state['playing']} at speed {state['speed']}, expected playing at {DEFAULT_SPEED}")
         problems += hash_problems(state["runHash"], state["cellsHash"])
         clock = page.inner_text("[data-plant-clock]")
         if not FIRST_HOUR.search(clock):
-            problems.append(f"the HUD clock reads '{clock}', expected 08:00 to 08:59 of day 0")
+            problems.append(f"the HUD clock reads '{clock}', expected 09:16 to 10:16 of day 4")
         elsewhere = cross_origin(requests, url)
         problems += [f"request to another origin: {u}" for u in elsewhere]
         problems += [f"console: {e[:140]}" for e in errors]
@@ -67,21 +67,25 @@ def check_plant_load(browser, url, out: Path) -> Result:
 
 
 def check_size(browser, url, root: Path) -> Result:
-    """The first load of Home (every file of a cold load but the plant chunk, which it must not request), the loader chunk inside it, and the plant chunk that entering the plant requests."""
+    """The first load of Home (every file of a cold load but the plant chunk, which it must not request), the loader chunk inside it, and everything that entering the plant adds: the chunk of the scene
+    with its styles and its font files."""
     with open_lab(browser, url, PLANT_VIEWPORTS["1280"]) as (page, _, requests):
         wait_final(page)
         home = split_requests(served_path(u, url) for u in requests)
         page.click("#enter-plant")
         wait_scene(page)
-        entered = split_requests(served_path(u, url) for u in requests)
+        page.evaluate("document.fonts.ready.then(() => true)")
+        asked = list(dict.fromkeys(p for p in (served_path(u, url) for u in requests) if p))
+        entered = split_requests(asked)
     first = request_gzip_total(home["first"], root)
     loader = request_gzip_total(home["loader"], root) if home["loader"] else None
-    plant = request_gzip_total(entered["plant"], root) if entered["plant"] else None
+    added = [p for p in asked if p not in home["first"]]
+    plant = request_gzip_total(added, root) if entered["plant"] else None
     problems = size_problems(first, loader, plant)
     problems += [f"{p} holds three.js: it must be in the plant chunk only" for p in three_in(home["first"], root)]
     if home["plant"]:
         problems.append(f"a cold load of Home requested the plant chunk: {home['plant']}")
-    detail = f"first load {first / 1024:.1f} KB gzip over {len(home['first'])} files (limit {FIRST_LOAD_LIMIT // 1024} KB); loader {loader} B (limit {LOADER_LIMIT // 1024} KB); plant chunk {(plant or 0) / 1024:.1f} KB (limit {PLANT_LIMIT // 1024} KB)"
+    detail = f"first load {first / 1024:.1f} KB gzip over {len(home['first'])} files (limit {FIRST_LOAD_LIMIT // 1024} KB); loader {loader} B (limit {LOADER_LIMIT // 1024} KB); plant chunk with its styles and fonts {(plant or 0) / 1024:.1f} KB over {len(added)} files (limit {PLANT_LIMIT // 1024} KB)"
     return Result("size", not problems, detail + (f" | {problems[0]}" if problems else ""), {"first": first, "loader": loader, "plant": plant, "problems": problems})
 
 
@@ -149,7 +153,7 @@ def check_plant_fallback(pw, url, out: Path) -> Result:
     problems: list[str] = []
     browser = pw.chromium.launch(headless=True, args=["--disable-3d-apis"])
     try:
-        with open_lab(browser, url, PLANT_VIEWPORTS["1280"]) as (page, errors, requests):
+        with open_lab(browser, url, PLANT_VIEWPORTS["1280"], init_script=RECORD_PLANT_JS) as (page, errors, requests):
             page.wait_for_selector("#main[data-ready=true]", timeout=60_000)
             entry = page.get_attribute("#enter-plant", "data-plant-entry")
             if entry != "text":
@@ -164,11 +168,12 @@ def check_plant_fallback(pw, url, out: Path) -> Result:
             if page.query_selector("#plant") is not None:
                 problems.append("the plant host exists without WebGL")
             rows = page.evaluate("Object.fromEntries([...document.querySelectorAll('[data-plant-table]')].map(t => [t.dataset.plantTable, t.querySelectorAll('tbody tr').length]))")
-            # the sampling boards list the samples planned for the day of the clock, and nothing is planned on day 0 (the first draws are the day after an inoculation): the table is there with no row;
+            # the sampling boards list the samples planned for the day of the clock and not drawn yet, at the instant the plant opens on (section 14.11), where the clock stays without WebGL;
             # the flags board (P6b) has a row for each flag of the build
+            boards = board_rows(plan_from_messages(plant_messages(page), 1), DEFAULT_OPENING_S)
             flags = page.evaluate("document.getElementById('main').dataset.flags.split(',').length")
-            if rows != {"reactors": DEFAULT_OBJECTS["reactor"], "analyzers": DEFAULT_OBJECTS["analyzer"], "halls": DEFAULT_OBJECTS["hall"], "boards": 0, "flags": flags}:
-                problems.append(f"the text alternative holds the rows {rows}")
+            if rows != {"reactors": DEFAULT_OBJECTS["reactor"], "analyzers": DEFAULT_OBJECTS["analyzer"], "halls": DEFAULT_OBJECTS["hall"], "boards": boards, "flags": flags}:
+                problems.append(f"the text alternative holds the rows {rows}, the plan has {boards} rows on the boards")
             listed = page.evaluate(LIST_JS)
             if listed != DEFAULT_OBJECTS:
                 problems.append(f"the objects list holds {listed}")

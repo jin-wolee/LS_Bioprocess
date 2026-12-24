@@ -83,11 +83,11 @@ Three plain links under the opening, each with one line that says what the reade
 
 | Door | Target | What opens |
 |---|---|---|
-| Follow one sample | `lab/#/lineage?from=plant&sample=U03-D10-2&plant=<scenario sc03_feed_in_gap, the three presets, seed 1>` | The Lineage screen on the sample of `docs/case/sc03_feed_in_gap.md`, asked for at once. It is the drill-down address of `plant_ui.md` section 7. |
+| Follow one sample | `lab/#/plant?scenario=sc03_feed_in_gap&arch=<the three presets>&seed=1&follow=U03-D10-2` | The plant, following the sample of `docs/case/sc03_feed_in_gap.md` at the instant its way is whole (`plant_ui.md` section 14). Without WebGL the same facts are a table. |
 | Compare the records | `lab/#/home` | Home, whose card runs one case under two records and asks both the same questions (`lab_ui.md` section 26). |
 | Walk the plant | `lab/#/plant` | The plant. Its line says that without WebGL a text version takes its place. |
 
-The sample, the scenario, the seed and the records in the first address are held by a test to the single-sample fixture and to the run of the guided tour, so a change there cannot leave the door behind. The address says `from=plant` because Lineage reads a sample from its address in that form only; the bar "Opened from the plant" is therefore shown to a reader who came from the explainer. An address of Lineage's own (scenario, seed, sample) would remove it; that is a change to the lab and not part of this rework.
+The sample, the scenario, the seed and the records in the first address are held by a test to the single-sample fixture and to the run of the guided tour, so a change there cannot leave the door behind. Until 2026-12-24 this door led to the Lineage screen by the address of a drill-down (`from=plant`), which showed the bar "Opened from the plant" to a reader who came from the explainer. An address of Lineage's own (scenario, seed, sample) would remove it; that is a change to the lab and not part of this rework.
 
 ### 1.9 Texts
 

@@ -24,8 +24,8 @@ export const enDrill = {
   "plant.link.arch": "The record architecture {given} is not one this build offers and was left out.",
   "plant.link.seed": "The seed {given} is not a whole number from zero up, so the default seed {fallback} is run.",
   "plant.link.actions": "The actions {given} are not a list and were left out.",
-  "plant.link.t": "The instant {given} is not a whole number of seconds, so the clock opens at the start of the run.",
-  "plant.link.t_range": "The instant {given} lies outside the run, which ends at {horizon} seconds, so the clock opens at the start of the run.",
+  "plant.link.t": "The instant {given} is not a whole number of seconds, so the clock opens where it does for a link with no instant.",
+  "plant.link.t_range": "The instant {given} lies outside the run, which ends at {horizon} seconds, so the clock opens where it does for a link with no instant.",
   "plant.link.schema": "The link was made for the schema {given}; it was read as this build's schema.",
   "plant.link.engine": "The link was made with the engine {made}; it runs with the engine {current}.",
 } as const;

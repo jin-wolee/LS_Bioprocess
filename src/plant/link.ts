@@ -9,6 +9,8 @@ import type { PlantAsk } from "./spec.ts";
 //
 // P7c ("As built in P7c"): a break-out case is `case=<scenario id>` in place of `scenario=` and the keys of the run form, with `arch`, `seed`, `actions` and `t` as in any link. `askFromQuery` reads
 // either kind; `plantFromQuery` reads the run form only.
+//
+// Section 14.6: `follow=<sample id>`, the sample the plant opens following, in either kind. It is the page's own state, like `t`: no part of the spec, so two links that differ in it are the same run.
 
 const CAPTURE: readonly CapturePath[] = ["manual_transcription", "adapter_ingest"];
 
@@ -22,7 +24,7 @@ export interface Known {
 
 /** A key of the link whose value the page could not use, and the value as given. */
 export interface LinkNote {
-  field: "case" | "scenario" | "settings" | "capture" | "arch" | "seed" | "actions" | "t" | "schema";
+  field: "case" | "scenario" | "settings" | "capture" | "arch" | "seed" | "actions" | "t" | "follow" | "schema";
   given: string;
 }
 
@@ -30,6 +32,8 @@ export interface PlantLink<S extends PlantAsk = PlantSpec> {
   spec: S;
   /** The instant of the run the clock opens at, whole seconds; null when the link has none (or has a bad one, which is in `notes`). Whether it lies inside the run is `instantIn`'s. */
   t: number | null;
+  /** The sample the plant opens following (`follow=`, section 14.6), an id; null when the link has none (or a value that is no id, which is in `notes`). Whether the run holds it is known with the plan. */
+  follow: string | null;
   /** The sample of a drill-down (`sample=`). */
   sample: string | null;
   /** The link came from the plant (`from=plant`). */
@@ -44,8 +48,8 @@ export type AskLink = PlantLink<PlantAsk>;
 
 const encode = (value: string): string => encodeURIComponent(value).replaceAll("%2C", ",");
 
-/** The query of a plant: the keys that differ from the defaults (settings, lists, capture path, actions, instant) only when they are there. `t` is whole seconds of the run. A case is its case, halls, seed, actions and instant. */
-export const plantQuery = (spec: PlantAsk, { engine, t }: { engine: string; t?: number | null }): string => {
+/** The query of a plant: the keys that differ from the defaults (settings, lists, capture path, actions, instant, the followed sample) only when they are there. `t` is whole seconds of the run. A case is its case, halls, seed, actions, instant and followed sample. */
+export const plantQuery = (spec: PlantAsk, { engine, t, follow }: { engine: string; t?: number | null; follow?: string | null }): string => {
   const pairs: [string, string][] = [];
   if (isCase(spec)) pairs.push(["case", spec.case], ["arch", spec.architectures.join(",")], ["seed", String(spec.seed)]);
   else {
@@ -60,6 +64,7 @@ export const plantQuery = (spec: PlantAsk, { engine, t }: { engine: string; t?: 
   const out = pairs.map(([k, v]) => `${k}=${encode(v)}`);
   if (spec.actions.length > 0) out.push(`actions=${encodeURIComponent(JSON.stringify(spec.actions))}`);
   if (t !== undefined && t !== null) out.push(`t=${t}`);
+  if (follow !== undefined && follow !== null) out.push(`follow=${encode(follow)}`);
   out.push("schema=1", `engine=${encode(engine)}`);
   return out.join("&");
 };
@@ -117,6 +122,14 @@ const instantFrom = (q: URLSearchParams, note: Note): number | null => {
   return null;
 };
 
+const followFrom = (q: URLSearchParams, note: Note): string | null => {
+  const id = q.get("follow");
+  if (id === null) return null;
+  if (/^[\w-]{1,64}$/.test(id)) return id;
+  note("follow", id.slice(0, 64));
+  return null;
+};
+
 const schemaFrom = (q: URLSearchParams, note: Note): void => {
   const schema = q.get("schema");
   if (schema !== null && schema !== "1") note("schema", schema);
@@ -151,6 +164,7 @@ export const plantFromQuery = (query: string, known: Known, fallback: PlantSpec 
   const seed = seedFrom(q, fallback.seed, note);
   const actions = actionsFrom(q, note);
   const t = instantFrom(q, note);
+  const follow = followFrom(q, note);
   schemaFrom(q, note);
 
   const lists: { bay_profiles?: string[]; analyzer_profiles?: string[] } = {};
@@ -160,6 +174,7 @@ export const plantFromQuery = (query: string, known: Known, fallback: PlantSpec 
   return {
     spec: { run: { schema_version: "1", scenario, settings, ...lists, ...(capture && { capture_path: capture }), architectures, seeds: [seed] }, seed, actions },
     t,
+    follow,
     sample: q.get("sample"),
     from: q.get("from") === "plant",
     engine: q.get("engine"),
@@ -180,7 +195,7 @@ export const askFromQuery = (query: string, known: Known, fallback: PlantSpec = 
   if (given === null) return plantFromQuery(query, known, fallback);
   const offered = known.breakout ?? null;
   if (offered === null || !offered.cases.includes(given) || hasRunKey(q)) {
-    return { spec: fallback, t: null, sample: null, from: q.get("from") === "plant", engine: q.get("engine"), notes: [{ field: "case", given }] };
+    return { spec: fallback, t: null, follow: null, sample: null, from: q.get("from") === "plant", engine: q.get("engine"), notes: [{ field: "case", given }] };
   }
   const notes: LinkNote[] = [];
   const note: Note = (field, field_given) => void notes.push({ field, given: field_given });
@@ -188,9 +203,10 @@ export const askFromQuery = (query: string, known: Known, fallback: PlantSpec = 
   const seed = seedFrom(q, offered.seed, note);
   const actions = actionsFrom(q, note);
   const t = instantFrom(q, note);
+  const follow = followFrom(q, note);
   schemaFrom(q, note);
   const spec: PlantCaseSpec = { case: given, architectures, seed, actions };
-  return { spec, t, sample: q.get("sample"), from: q.get("from") === "plant", engine: q.get("engine"), notes };
+  return { spec, t, follow, sample: q.get("sample"), from: q.get("from") === "plant", engine: q.get("engine"), notes };
 };
 
 /** The instant of a link against the run it opens: kept when it lies from the start of the run to its horizon, else none and the value as given. */

@@ -21,7 +21,7 @@ HASH = "a" * 64
 def test_the_budgets_are_the_ones_of_the_design():
     assert qp.FIRST_LOAD_LIMIT == 300 * 1024
     assert qp.LOADER_LIMIT == 4 * 1024
-    assert qp.PLANT_LIMIT == 200 * 1024
+    assert qp.PLANT_LIMIT == 280 * 1024
     assert (qp.FRAMES, qp.FRAMES_DROPPED) == (300, 5)
     assert (qp.MEDIAN_LIMIT_MS, qp.P95_LIMIT_MS) == (50.0, 80.0)
     assert qp.PLANT_VIEWPORTS == {"1280": (1280, 720), "390": (390, 844)}
@@ -99,10 +99,10 @@ def test_requests_are_split_by_role_and_deduplicated():
 
 
 @pytest.mark.parametrize("first, loader, plant, expected", [
-    (300 * 1024, 4096, 200 * 1024, 0),  # on the limits
-    (300 * 1024 + 1, 4096, 200 * 1024, 1),
+    (300 * 1024, 4096, 280 * 1024, 0),  # on the limits
+    (300 * 1024 + 1, 4096, 280 * 1024, 1),
     (160_000, 4097, 140_000, 1),
-    (160_000, 1044, 200 * 1024 + 1, 1),
+    (160_000, 1044, 280 * 1024 + 1, 1),
     (160_000, None, 140_000, 1),  # the loader was not asked for
     (160_000, 1044, None, 1),  # entering the plant did not request the chunk: nothing was measured
     (400_000, 9_000, 300_000, 3),
@@ -147,9 +147,36 @@ def test_a_screenshot_is_blank_when_it_has_no_spread_or_almost_no_colours(std, c
     assert qp.not_blank({"std": std, "colours": colours}) is ok
 
 
-# ---------- the plan opens at the first shift ----------
-def test_the_plan_opens_at_eight_on_day_zero_and_the_halls_are_the_three_presets():
-    assert qp.DEFAULT_START_S == 8 * 3600
+# ---------- the plant opens on a busy morning (plant_ui.md section 14.11) ----------
+def opening_plan(arrived, started, cultures=((28_800, 900_000), (115_200, None))):
+    return {"units": [{"start_s": a, "end_s": b} for a, b in cultures], "staff": [{"on_duty": [[28_800, 46_800]]}, {"on_duty": [[46_800, 64_800]]}],
+            "samples": [{"arrived_s": arrived, "visits": [{"started_s": started}]}, {"arrived_s": None, "visits": []}]}
+
+
+@pytest.mark.parametrize("arrived, started, want", [
+    (205_000, 205_180, 205_000),  # day 2 (a Wednesday) at 08:56: it waits for three minutes, both reactors are in culture
+    (205_000, 205_179, 28_800),  # a second less: the first shift
+    (100_000, 100_300, 28_800),  # day 1 at 03:46, before the second reactor is inoculated
+    (220_000, 220_300, 28_800),  # day 2 at 13:06, in the afternoon
+    (464_400, 464_700, 28_800),  # day 5 at 09:00, a Saturday
+    (900_000, 900_300, 28_800),  # day 10 at 10:00, the second the first reactor is harvested
+])
+def test_the_plant_opens_when_a_sample_first_waits_on_a_weekday_morning_with_every_reactor_in_culture(arrived, started, want):
+    assert qp.opening_instant(opening_plan(arrived, started)) == want
+
+
+def test_a_reactor_that_is_never_inoculated_does_not_count():
+    assert qp.opening_instant(opening_plan(205_000, 205_300, ((28_800, None), (None, None)))) == 205_000
+
+
+def test_the_boards_hold_the_samples_of_the_day_that_are_not_drawn():
+    day = 86_400
+    plan = {"samples": [{"planned_s": day + 100, "drawn_s": day + 200}, {"planned_s": day + 300, "drawn_s": day + 500}, {"planned_s": day + 400, "drawn_s": None}, {"planned_s": 2 * day, "drawn_s": None}]}
+    assert [qp.board_rows(plan, t) for t in (0, day, day + 200, day + 500, 2 * day)] == [0, 3, 2, 1, 1]
+
+
+def test_the_default_plant_opens_on_day_four_and_the_halls_are_the_three_presets():
+    assert qp.DEFAULT_OPENING_S == 378_978 and qp.clock_reading(qp.DEFAULT_OPENING_S) == (4, "09:16")
     assert qp.DEFAULT_HALLS == ["a_manual", "b_lims_lite", "c_context"]
 
 

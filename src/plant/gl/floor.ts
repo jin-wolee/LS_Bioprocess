@@ -3,14 +3,17 @@ import type { Layout, Point } from "../layout.ts";
 import type { Paint } from "./paint.ts";
 import { placed } from "./place.ts";
 
-// The floor of the plant, drawn in code (docs/design/plant_ui.md sections 2 and 13.5: procedural, no asset file): a plain slab on the ground of the page and the
+// The floor of the plant, drawn in code (docs/design/plant_ui.md sections 2 and 13.5: procedural, no asset file): a plain slab with no edge in view and the
 // aisles along the walk graph. Nothing else: no tiles, no walls, no windows, so nothing stands between the camera and the run, and nothing is drawn that says nothing.
+
+/** Metres the slab runs on past the working floor on each side, which is room for the shadows. Beyond it the background has the same colour (stage.ts), so no edge shows (section 14.8). */
+const BEYOND = 12;
 
 export const buildRoom = (layout: Layout, paint: Paint): Group => {
   const room = new Group();
   const { width, depth } = layout;
 
-  const floor = new Mesh(new PlaneGeometry(width, depth), paint.matte("floor"));
+  const floor = new Mesh(new PlaneGeometry(width + 2 * BEYOND, depth + 2 * BEYOND), paint.matte("floor"));
   floor.rotation.x = -Math.PI / 2;
   floor.position.set(width / 2, 0, depth / 2);
   floor.receiveShadow = true;

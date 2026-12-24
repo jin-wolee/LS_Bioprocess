@@ -36,7 +36,6 @@ describe("the colours of the scene", () => {
       expect(COLOURS[theme][c], c).toBe(page[c]);
       expect(page[c], c).toBe(explainer[c]);
     }
-    expect(COLOURS[theme].ground).toBe(page.bg);
     expect(COLOURS[theme].ink).toBe(page.fg);
     expect([page.bg, page.fg, page["fg-2"], page.line]).toEqual([explainer.bg, explainer.fg, explainer["fg-2"], explainer.line]);
   });
@@ -51,6 +50,27 @@ describe("the colours of the scene", () => {
       if ((STATE_COLOURS as readonly string[]).includes(name)) expect(chroma(hex), name).toBeGreaterThan(60);
       else expect(chroma(hex), name).toBeLessThanOrEqual(26);
     }
+  });
+});
+
+/** The contrast of two colours as WCAG 2 defines it (relative luminance of sRGB). */
+const luminance = (hex: string): number => {
+  const [r, g, b] = channels(hex).map((c) => c / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)) as [number, number, number];
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const contrast = (a: string, b: string): number => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
+  return (hi + 0.05) / (lo + 0.05);
+};
+
+describe("the vessels and what they stand on (section 14.8)", () => {
+  it("Given black on white Then the contrast is 21, so the arithmetic of this test is that of WCAG", () => {
+    expect(contrast("#000000", "#ffffff")).toBeCloseTo(21, 9);
+  });
+  it.each(["light", "dark"] as const)("Given the %s theme Then the head plate of a vessel stands at 3 to 1 or more against the floor and against the plinth", (theme) => {
+    const { cap, floor, plinth } = COLOURS[theme];
+    expect(contrast(cap, floor)).toBeGreaterThanOrEqual(3);
+    expect(contrast(cap, plinth)).toBeGreaterThanOrEqual(3);
   });
 });
 

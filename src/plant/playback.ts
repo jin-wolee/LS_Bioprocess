@@ -24,11 +24,12 @@ export interface Playback {
   subscribe(listener: () => void): () => void;
 }
 
-export const createPlayback = (plan: ScenePlan, playing: boolean): Playback => {
+/** `at`: the instant the clock is made at. A run played to its end begins again at the opening of its first shift, wherever it was opened. */
+export const createPlayback = (plan: ScenePlan, playing: boolean, at = startInstant(plan)): Playback => {
   const horizon = plan.horizon_s;
   const start = startInstant(plan);
   const times = eventTimes(plan);
-  let clock = startClock(start, playing);
+  let clock = startClock(at, playing);
   const listeners = new Set<() => void>();
   const set = (next: Clock): void => {
     if (next.t === clock.t && next.speed === clock.speed && next.playing === clock.playing) return;

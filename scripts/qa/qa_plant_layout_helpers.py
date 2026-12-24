@@ -63,6 +63,15 @@ def phone_problems(scroll_y: float, centres: list[float], scene: dict | None, wi
     return problems
 
 
+def archivo_problems(files: list[str], faces: list[dict]) -> list[str]:
+    """Entering the plant asks for one file of Archivo, the latin one, and the page has set text in it."""
+    asked = sorted(set(f for f in files if f.startswith("archivo")))
+    problems = [] if len(asked) == 1 and asked[0].startswith("archivo-latin-") and not asked[0].startswith("archivo-latin-ext") else [f"entering the plant asked for the Archivo files {asked}, expected the latin one"]
+    if not any(f["family"] == "Archivo" and f["status"] == "loaded" for f in faces):
+        problems.append("no text of the plant is set in the page's own Archivo")
+    return problems
+
+
 def reach_problems(reached: list[str], wanted: list[str]) -> list[str]:
     """Every selector of `wanted` was met by Tab, and for the first time in the order given."""
     missing = [w for w in wanted if w not in reached]

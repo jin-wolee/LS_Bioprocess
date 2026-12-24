@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 // column of the guided scene are cells of their own. What may be placed by `position: absolute` is only what is over the scene on purpose (the canvas, its labels, the loading line), the ticks of the scrubber,
 // and three sheets that stand on an edge: a form and the other actions on the bar, and the menu under the header. The check `plant_layout` measures the boxes in a browser.
 
-const FILES = ["plant_tokens.css", "plant.css", "plant_rail.css", "plant_act.css", "plant_tour.css"];
+const FILES = ["plant_tokens.css", "plant.css", "plant_rail.css", "plant_act.css", "plant_tour.css", "plant_trail.css"];
 const css = FILES.map((name) => readFileSync(new URL(`./${name}`, import.meta.url), "utf8")).join("\n").replace(/\/\*[\s\S]*?\*\//g, "");
 
 interface Rule { media: string; selector: string; body: string }

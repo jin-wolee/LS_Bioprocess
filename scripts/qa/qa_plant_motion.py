@@ -11,10 +11,10 @@ from qa_checks import Result, first_line
 from qa_lab_browser import open_lab
 from qa_lab_conditions import load_average, of_page, problems as conditions_problems, summary as conditions_summary
 from qa_lab_helpers import LANGS
-from qa_plant_browser import FRAMES_JS, blank_page, hud_click, open_plant, pause, pixel_diff, pixel_stats, seek, settle, state, wait_scene
+from qa_plant_browser import FRAMES_JS, RECORD_PLANT_JS, blank_page, hud_click, open_plant, pause, pixel_diff, pixel_stats, plant_messages, seek, settle, state, wait_scene
 from qa_plant_helpers import (
-    BUSY_START_S, DAY_S, DEFAULT_SPEED, DEFAULT_START_S, FIXED_INSTANT_S, FRAMES, FRAMES_DROPPED, FRAMES_MEASURED, MEDIAN_LIMIT_MS, P95_LIMIT_MS, PLANT_VIEWPORTS, SHOT_INSTANTS, SPEEDS,
-    clock_reading, frame_intervals, frame_stats, frames_over, frames_short, motion_problems, not_blank, repro_problems, shot_digest, shots_problems,
+    BUSY_START_S, DAY_S, DEFAULT_OPENING_S, DEFAULT_SPEED, FIXED_INSTANT_S, FRAMES, FRAMES_DROPPED, FRAMES_MEASURED, MEDIAN_LIMIT_MS, P95_LIMIT_MS, PLANT_VIEWPORTS, SHOT_INSTANTS, SPEEDS,
+    clock_reading, frame_intervals, frame_stats, frames_over, frames_short, motion_problems, not_blank, opening_instant, plan_from_messages, repro_problems, shot_digest, shots_problems,
 )
 from qa_timing import over_limit
 
@@ -161,18 +161,22 @@ def korean_controls(browser, url, problems: list[str]) -> None:
 
 
 def reduced_motion_starts_paused(browser, url, problems: list[str]) -> None:
-    """Given prefers-reduced-motion (section 9), the plant is drawn and the clock stays at the opening of the first shift until the reader plays it."""
-    with open_lab(browser, url, PLANT_VIEWPORTS["1280"]) as (page, _, _):
+    """Given prefers-reduced-motion (section 9), the plant is drawn and the clock stays at the instant the plant opens on until the reader plays it, which
+    is the one the rule of section 14.11 gives for the plan the page received."""
+    with open_lab(browser, url, PLANT_VIEWPORTS["1280"], init_script=RECORD_PLANT_JS) as (page, _, _):
         page.wait_for_selector("#main[data-ready=true]", timeout=60_000)
         page.emulate_media(reduced_motion="reduce")
         page.click("#enter-plant")
         s = wait_scene(page)
         page.wait_for_timeout(1000)
         again = state(page)
-        if (s["playing"], again["playing"]) != ("false", "false") or again["t"] != str(DEFAULT_START_S):
-            problems.append(f"reduced motion: playing={again['playing']}, t={again['t']}, expected paused at {DEFAULT_START_S}")
+        if (s["playing"], again["playing"]) != ("false", "false") or again["t"] != str(DEFAULT_OPENING_S):
+            problems.append(f"reduced motion: playing={again['playing']}, t={again['t']}, expected paused at {DEFAULT_OPENING_S}")
+        rule = opening_instant(plan_from_messages(plant_messages(page), int(s["epoch"])))
+        if rule != DEFAULT_OPENING_S:
+            problems.append(f"the rule of the opening gives {rule} for the default plan, expected {DEFAULT_OPENING_S}")
         page.click("[data-time=play]")
-        page.wait_for_function("(t) => Number(document.querySelector('#plant').dataset.plantT) > t", arg=DEFAULT_START_S, timeout=10_000)
+        page.wait_for_function("(t) => Number(document.querySelector('#plant').dataset.plantT) > t", arg=DEFAULT_OPENING_S, timeout=10_000)
 
 
 def check_plant_clock(browser, url, out: Path) -> Result:

@@ -27,6 +27,9 @@ export interface Labels {
   pointer(id: string | null, at?: { x: number; y: number; z: number }): void;
   /** Where the figures of the staff are (in the order of the plan's `staff`; an operator who is off duty has x and z that are NaN): their id tags follow them. */
   follow(places: readonly { x: number; z: number }[]): void;
+  /** While one sample is followed (section 14.2): the vessel it came from and the analyzer it is in or was in keep their ids in ink (null: not yet) and every other label steps back; `note` is the label of the events at the
+   *  vessel, a line for each. Null: no sample is followed. Written when it changes, not every frame. */
+  trail(marks: { vessel: number | null; analyzer: number | null; note: { at: { x: number; y: number; z: number }; lines: readonly (readonly Node[])[] } | null } | null): void;
   /** The labels of the truth overlay (P5b): one element over each place given, which the caller fills; null removes them. Returns the elements, in the order of the places. */
   overlay(places: readonly { x: number; y: number; z: number }[] | null): HTMLElement[];
   /** Labels whose content and place change with the clock (P7c): `count` elements the caller fills; `set(at)` puts one at a place, `set(null)` hides it. */
@@ -55,7 +58,7 @@ export const buildLabels = (host: HTMLElement, layout: Layout, plan: ScenePlan):
   layer.setAttribute("aria-hidden", "true");
   host.appendChild(layer);
 
-  // `clamp`: a label that grows upward from its place (the sign of a hall, with the flags it has on) is kept inside the layer instead of being cut at the top of the view (P8a); `h` is its height, measured when it changes
+  // `clamp`: a label that grows upward from its place (the sign of a hall, with the flags it has on) is kept inside the layer instead of being cut at the top of the view (P8a) or at its sides; `h` is its height, measured when it changes
   type Item = { el: HTMLElement; at: Vector3; on: boolean; clamp?: boolean; h?: number; w?: number; box?: LabelBox | null };
   const items: Item[] = [];
   const add = (text: string, kind: string, x: number, y: number, z: number, on = true): Item => {
@@ -68,13 +71,13 @@ export const buildLabels = (host: HTMLElement, layout: Layout, plan: ScenePlan):
     items.push(item);
     return item;
   };
-  for (const b of layout.bays) {
+  const bays = layout.bays.flatMap((b) => {
     const own = plan.units.filter((u) => u.bay === b.index + 1);
     const first = own[0];
     const last = own[own.length - 1];
     // on the front edge of the plinth, as a caption under the bay
-    if (first && last) add(first === last ? first.id : `${first.id} – ${last.id}`, "bay", b.footprint.x + b.footprint.w / 2, 0, b.footprint.z + b.footprint.d + 0.9);
-  }
+    return first && last ? [add(first === last ? first.id : `${first.id} – ${last.id}`, "bay", b.footprint.x + b.footprint.w / 2, 0, b.footprint.z + b.footprint.d + 0.9)] : [];
+  });
   const vessels = layout.vessels.map((v) => {
     const { radius, height } = vesselShape((layout.bays[v.bay] as { profile: string }).profile);
     const front = !layout.vessels.some((o) => o.bay === v.bay && o.x === v.x && o.z > v.z);
@@ -110,11 +113,18 @@ export const buildLabels = (host: HTMLElement, layout: Layout, plan: ScenePlan):
     return rows;
   });
 
+  // the events at the vessel of a followed sample (section 14.2)
+  const note = add("", "trail", 0, 0, 0, false);
+  let followed: Item[] = [];
+
   const staff = plan.staff.map((s) => add(s.id, "staff", 0, STAFF_HEAD, 0, false));
   // the labels of the truth overlay: made when the overlay is switched on, removed when it is switched off
   let absences: Item[] = [];
 
   const v = new Vector3();
+  const stand = (el: HTMLElement, x: number, y: number): void => {
+    el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
+  };
   const place = (camera: PerspectiveCamera, width: number, height: number, item: Item): void => {
     const { el, at, on } = item;
     item.box = null;
@@ -136,9 +146,13 @@ export const buildLabels = (host: HTMLElement, layout: Layout, plan: ScenePlan):
     if (hidden) return;
     let y = (-v.y * 0.5 + 0.5) * height;
     if (item.clamp) y = Math.max(y, (item.h ??= el.offsetHeight) + 4);
-    const x = (v.x * 0.5 + 0.5) * width;
+    let x = (v.x * 0.5 + 0.5) * width;
+    if (item.clamp && Math.abs(v.x) <= 1) {
+      const half = (item.w ??= el.offsetWidth) / 2 + 2;
+      x = Math.min(width - half, Math.max(half, x));
+    }
     item.box = { x, y, w: 0, h: 0 };
-    el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
+    stand(el, x, y);
   };
   return {
     tubes(count) {
@@ -220,6 +234,25 @@ export const buildLabels = (host: HTMLElement, layout: Layout, plan: ScenePlan):
     vessels(tagged) {
       for (const [i, item] of vessels.entries()) item.on = tagged.includes(i);
     },
+    trail(marks) {
+      for (const item of followed) delete item.el.dataset.trailOn;
+      note.on = marks !== null && marks.note !== null;
+      if (marks?.note) {
+        const { at, lines } = marks.note;
+        note.at.set(at.x, at.y, at.z);
+        note.el.replaceChildren(...lines.map((line) => {
+          const el = document.createElement("span");
+          el.append(...line);
+          return el;
+        }));
+        delete note.w;
+        delete note.h;
+      }
+      followed = marks === null ? [] : [marks.vessel === null ? undefined : vessels[marks.vessel], marks.analyzer === null ? undefined : analyzers[marks.analyzer], note].flatMap((item) => (item ? [item] : []));
+      for (const item of followed) item.el.dataset.trailOn = "";
+      if (marks === null) delete layer.dataset.trail;
+      else layer.dataset.trail = "";
+    },
     pointer(id, at) {
       pointed.on = id !== null && at !== undefined;
       if (id !== null && pointed.el.textContent !== id) pointed.el.textContent = id;
@@ -235,10 +268,16 @@ export const buildLabels = (host: HTMLElement, layout: Layout, plan: ScenePlan):
     update(camera, width, height) {
       for (const item of items) place(camera, width, height, item);
       for (const item of absences) place(camera, width, height, item);
-      // the names of the halls (the lens first) and of the analyzers give way to one another in a small scene; a size is read once, when the label changes
-      const crowd = [...signs.map((s) => s.item)].sort((a, b) => Number(b.el.dataset.lens) - Number(a.el.dataset.lens)).concat(analyzers);
+      // the names that belong to the followed sample, the halls (the lens first), the analyzers and the ranges of the bays make room for one another in a small scene: one that would touch another goes up until it
+      // stands free (section 14.8); a size is read once, when the label changes
+      const halls = signs.map((s) => s.item).sort((a, b) => Number(b.el.dataset.lens) - Number(a.el.dataset.lens));
+      const crowd = [...new Set([...followed, ...halls, ...analyzers, ...bays])];
       const room = roomFor(crowd.map((item) => (item.box ? { ...item.box, w: (item.w ??= item.el.offsetWidth), h: (item.h ??= item.el.offsetHeight) } : null)));
-      for (const [i, item] of crowd.entries()) if (item.box && !room[i]) item.el.style.visibility = "hidden";
+      for (const [i, item] of crowd.entries()) {
+        const up = room[i];
+        if (item.box && up === null) item.el.style.visibility = "hidden";
+        else if (item.box && up) stand(item.el, item.box.x, item.box.y - up);
+      }
     },
     dispose() {
       layer.remove();

@@ -16,6 +16,7 @@ import { enPlant } from "./en_plant.ts";
 import { enResults } from "./en_results.ts";
 import { enSetup } from "./en_setup.ts";
 import { enTour } from "./en_tour.ts";
+import { enTrail } from "./en_trail.ts";
 
 export const enBase = {
   "breakout.refused.heading": "The Break-out screen is not offered in this build",
@@ -106,7 +107,7 @@ export const enBase = {
   "grade.provisional": "provisional",
 } as const;
 
-const dictionary = { ...enBase, ...enSetup, ...enResults, ...enNotes, ...enLineage, ...enChallenge, ...((import.meta.env.VITE_LAB_LOCAL === "1" || BREAKOUT_PUBLIC) ? enBreakout : {}), ...((import.meta.env.VITE_LAB_LOCAL === "1" || POOL_PUBLIC) ? enPool : {}), ...enPlant, ...enDrill, ...enAct, ...enItems, ...enTour, ...enOneFlag } as const;
+const dictionary = { ...enBase, ...enSetup, ...enResults, ...enNotes, ...enLineage, ...enChallenge, ...((import.meta.env.VITE_LAB_LOCAL === "1" || BREAKOUT_PUBLIC) ? enBreakout : {}), ...((import.meta.env.VITE_LAB_LOCAL === "1" || POOL_PUBLIC) ? enPool : {}), ...enPlant, ...enDrill, ...enAct, ...enItems, ...enTour, ...enTrail, ...enOneFlag } as const;
 
 export type Key = keyof typeof dictionary | keyof typeof enBreakout | keyof typeof enPool;
 export const en = dictionary as Record<Key, string>;
