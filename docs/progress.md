@@ -4371,3 +4371,10 @@ The full Node run also exposed the same wording dependency in the eleven-archite
 - Gate: the orchestrator applied the executor's patch for the two plant QA spots (the answer allowing them had not reached it), ran `bash scripts/check_all.sh --manual --plant`: PASS, and read the screenshots of Home, Results and Lineage. The executor's runs: lab QA 22 of 22, the three-engine check 15 of 15, `npx vitest run src` 5,789, `uv run --frozen pytest -q` 1,691. No engine source, pin, golden or fixture changed.
 - Seen and left: Home has an empty right half and two buttons of equal weight; the Results table repeats the record's name in every cell; Setup, Break-out and Notes are long. In the plant's opening scene a moving tube can still cross a row label (`src/plant/gl/`).
 - Next: the README pictures; ruling 2 (a hold time over its limit on the floor); the push and the merge are the author's.
+
+## 2026-12-24 — After v1.0: the README's pictures after the rework (executor Sonnet; orchestrator review, committed)
+
+- `scripts/media/make_media.py` regenerated the ten screenshots and two GIFs of `docs/media/` and the explainer's opening picture (`site/infographic/media/plant.jpg`, now 1024 by 540, so the `height` in `body.html` follows). No file is over 3 MB. The script lost three key presses that zoomed out for the older layout. README text and captions did not change.
+- Gate: the orchestrator ran `bash scripts/check_all.sh --manual --lab --plant` on this tree: PASS, which is also the first full run on the final state of the previous entry. The orchestrator read the plant and Results pictures.
+- Seen and left for the next batch: the Results picture starts in the middle of a paragraph; in the tour's table the column name `b_lims_lite` breaks inside the word; in step 5 of the tour the label of a record hall is cut at the left edge of the scene.
+- Next, as the author asked (chat, verbatim): "버그를 총체적으로 직접 돌려보면서 검토해봐." and, on the follow view saying how much the reactor changed and on a feed the visitor adds, "그렇게 하도록 해."

@@ -46,9 +46,6 @@ def plant_shot(browser, url: str, path: Path, lang: str) -> None:
         seek(page, ACTION_AT)
         scroll_plant(page)
         page.evaluate("document.activeElement.blur()")
-        for key in ("-", "-", "t"):  # a little further back and tilted down, so the halls and the floor are both in the picture
-            page.keyboard.press(key)
-            page.wait_for_timeout(120)
         settle(page, 3)
         page.wait_for_timeout(2200)
         settle_camera(page)
